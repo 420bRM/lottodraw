@@ -10,7 +10,9 @@
           "휴대폰에서 메뉴가 화면 아래로 내려왔습니다. 어느 쪽에서든 엄지로 바로 옮겨 다닐 수 있습니다.",
           "공지사항을 만들었습니다. 새 공지가 있으면 머리글의 종 단추에 빨간 점이 뜹니다.",
           "번호 생성기에 '직전 회차 번호' 막대를 더했습니다(로그인 회원). 직전 회차 당첨번호가 딱 1개 · 2개 · 3개 든 조합만 만듭니다.",
-          "로그인 창에서 LottoHex 땅따먹기 게임을 소개합니다."
+          "로그인 창에서 LottoHex 땅따먹기 게임을 소개합니다.",
+          "휴대폰 머리글의 로그인 · 랭킹 · 5개월 통계 · KO/EN 단추가 좁은 화면이나 로그인한 상태에서도 한 줄에 들어갑니다.",
+          "화면 오른쪽 아래 MAP · 낮/밤 단추가 뒤가 은은하게 비치는 반투명 단추로 바뀌었습니다."
         ]
       },
       "en": {
@@ -19,7 +21,9 @@
           "On phones the menu now sits at the bottom of the screen, within reach of your thumb on every page.",
           "We added this notices page. A red dot on the bell button in the header means there is something new.",
           "The number generator has a new 'From last draw' slider (members). It makes only sets with exactly 1, 2 or 3 of the last draw's winning numbers.",
-          "The sign-in window now introduces LottoHex, the territory game."
+          "The sign-in window now introduces LottoHex, the territory game.",
+          "On phones, the sign-in, ranking, five-month stats and KO/EN buttons in the header now stay on one line, even on narrow screens or when signed in.",
+          "The MAP and day/night buttons at the bottom right are now frosted, see-through buttons."
         ]
       }
     },
