@@ -20,6 +20,9 @@
     else boot();
 
     function boot() {
+        try { bootInner(); } finally { document.documentElement.classList.remove('tab-early'); }   // 아래 메뉴를 만들었든 못 만들었든 그리기 전 표시는 지운다(js/i18n.js)
+    }
+    function bootInner() {
         if (document.getElementById('theme-btn')) return;
         const STORE = 'lottodraw.theme';
         const root = document.documentElement;

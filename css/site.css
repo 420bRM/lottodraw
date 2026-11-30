@@ -2321,6 +2321,14 @@ html.chat-kb .chat-panel { transform: translateY(calc(-1 * var(--chat-kb, 0px)))
     html.has-tabbar .map-fab { bottom: calc(62px + var(--tabbar-h)); }
     html.has-tabbar .acct-toast { bottom: calc(20px + var(--tabbar-h)); }
 }
+@media (max-width: 599px) {
+    /* 아래 메뉴를 만들기 전(js/i18n.js html.tab-early): 위 메뉴를 감추고 아래 메뉴 자리를 미리 칠해 둔다 — 쪽을 넘길 때 위 메뉴가 잠깐 보였다 사라지지 않게(2026-12-01 사장님) */
+    html.tab-early .nav { display: none; }
+    html.tab-early body:has(nav.nav) { padding-bottom: 60px; }
+    html.tab-early:not(.has-tabbar) body:has(nav.nav)::after { content: ''; position: fixed; left: 0; right: 0; bottom: 0; z-index: 88; height: 60px; border-top: 1px solid var(--line); background: var(--surface, #fff); }
+    /* 추첨 방송 타이머는 휴대폰에서 생성기(첫 화면 제목 줄)에만 — 다른 쪽 한 줄 띠는 감춘다(2026-12-01 사장님) */
+    .dc-strip { display: none !important; }
+}
 @media print { .tabbar, .notice-strip, .notice-btn { display: none !important; } }
 
 /* ───── 떠 있는 MAP · 낮/밤 단추를 반투명 유리로(2026-11-30 사장님 — "MAP 이랑 밤낮 모드 버튼을 반투명으로, 메뉴바는 투명도 없이") ─────
