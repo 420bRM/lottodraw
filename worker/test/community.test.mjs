@@ -248,6 +248,10 @@ test('번호 생성기 설정: 로그인한 회원만 저장 · 다듬어 저장
     const runOdd = await call(env, 'POST', '/api/me/generator', { headers: auth(s), body: { gen: { run: 4, pop: 9 } } });
     assert.equal(runOdd.data.user.gen.run, 0, '연속번호는 2 · 3 만');
     assert.equal(runOdd.data.user.gen.pop, 3, '나눠 가질 사람 줄이기는 0~3');
+    // 직전 회차 번호(2026-11-30): 1 · 2 · 3 만, 그 밖은 끔
+    assert.equal(g.carry, 0, '없으면 끔');
+    assert.equal((await call(env, 'POST', '/api/me/generator', { headers: auth(s), body: { gen: { carry: 2 } } })).data.user.gen.carry, 2);
+    assert.equal((await call(env, 'POST', '/api/me/generator', { headers: auth(s), body: { gen: { carry: 4 } } })).data.user.gen.carry, 0);
     // 패턴 번호: pv 2(2026-11-13 개편)면 1~20, 없으면 예전 1~16
     const pv2 = await call(env, 'POST', '/api/me/generator', { headers: auth(s), body: { gen: { pat: [20, 17, 21, 1], pv: 2 } } });
     assert.deepEqual(pv2.data.user.gen.pat, [1, 17, 20]);

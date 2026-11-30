@@ -1829,6 +1829,10 @@ details.pchart[open] > .pchart-fold { margin-bottom: 8px; }
 .acct-lead { margin: 0 0 8px; }
 .acct-lead.is-short { text-align: center; }   /* 체험이 없을 때의 한 줄 "로그인하여 100% 즐기기" */
 .acct-perks { margin: 0 0 16px; padding-left: 20px; color: var(--muted); font-size: var(--fs-4); }
+.acct-perks .acct-perk-hex { color: var(--text, #222); }   /* LottoHex 줄은 맨 위, 육각 표시(2026-11-30 사장님) */
+.acct-perks .acct-perk-hex::marker { content: '⬢ '; color: #8338ec; }
+.acct-perks .acct-perk-hex b { color: #8338ec; }
+:root[data-theme="dark"] .acct-perks .acct-perk-hex b, :root[data-theme="dark"] .acct-perks .acct-perk-hex::marker { color: #b48cff; }
 .acct-inapp { margin: 0 0 12px; padding: 12px 12px; border-radius: 10px; background: var(--tint-warm, #fff4e5); color: var(--text); font-size: var(--fs-4); line-height: var(--lh-body); text-align: left; }   /* 앱 안 브라우저 안내(js/account.js inAppBox) */
 .acct-inapp p { margin: 0 0 8px; }
 .acct-inapp .acct-inapp-t { font-weight: 700; }
@@ -2242,3 +2246,58 @@ html.chat-kb .chat-panel { transform: translateY(calc(-1 * var(--chat-kb, 0px)))
 .blog-shot.is-phone { max-width: 300px; }
 .blog-shot.is-crop { max-width: 390px; }
 .blog-shot figcaption { margin-top: 8px; color: var(--muted, #666); font-size: var(--fs-5); line-height: var(--lh-body); }
+
+/* ───── 공지사항(js/theme.js notices · notice.html — 2026-11-30 사장님 "메뉴 자리가 부족하니 푸터 등 적절한 자리") ─────
+   머리글 종 단추(새 공지면 빨간 점, 다른 머리글 단추와 같은 28px) · 바닥글 메뉴 끝 · 첫 화면 머리글 아래 한 줄 */
+.banner-right .notice-btn { order: 3; }
+.banner-right .lang-switch { order: 4; }
+@media (max-width: 599px) {   /* 휴대폰: 둘째 줄(로그인 · 랭킹 · 5개월 통계 · 언어)은 꽉 차 있어 첫 줄 회차 번호의 오른쪽 끝에 */
+    .banner-right .latest-callout { flex: 1 1 calc(100% - 40px); }
+    .banner-right .notice-btn { order: 0; margin-left: auto; }
+}
+.notice-btn {
+    position: relative; display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box; width: 28px; height: 28px;
+    border: 1px solid var(--line); border-radius: 6px; background: var(--surface, #fff); color: var(--text);
+}
+.notice-btn svg { width: 16px; height: 16px; }
+.notice-btn:hover, .notice-btn[aria-current="page"] { border-color: var(--brand); color: var(--brand); }
+.notice-btn.is-new::after { content: ''; position: absolute; top: -4px; right: -4px; width: 8px; height: 8px; border: 2px solid var(--surface, #fff); border-radius: 50%; background: #e0283a; }
+.notice-strip { display: flex; align-items: center; gap: 8px; margin: 8px 16px 0; padding: 4px 4px 4px 12px; border-radius: 10px; background: var(--soft, #f3f6fd); }
+.notice-strip a { display: flex; align-items: center; gap: 8px; flex: 1; min-width: 0; padding: 4px 0; color: var(--text); font-size: var(--fs-4); line-height: var(--lh-tight); text-decoration: none; }
+.notice-strip a:hover span { color: var(--brand); }
+.notice-strip b { flex: none; padding: 0 8px; border: 1px solid var(--brand); border-radius: 999px; color: var(--brand); font-size: var(--fs-5); }
+.notice-strip span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.notice-strip button { flex: none; width: 28px; height: 28px; padding: 0; border: 0; background: none; color: var(--muted); font-size: var(--fs-2); /* 예외: 기호(×) */ line-height: 1; cursor: pointer; }
+.notice-list { display: grid; gap: 16px; margin: 16px 0 24px; padding: 0; list-style: none; }
+.notice-item { padding: 16px 20px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface, #fff); scroll-margin-top: 16px; }
+.notice-item:target { border-color: var(--brand); box-shadow: 0 0 0 2px var(--brand); }
+.notice-item h2 { margin: 0 0 4px; font-size: var(--fs-2); line-height: var(--lh-tight); }
+.notice-item time { color: var(--muted); font-size: var(--fs-5); }
+.notice-item ul { margin: 8px 0 0; padding-left: 20px; line-height: var(--lh-body); }
+.notice-item li + li { margin-top: 4px; }
+
+/* ───── 휴대폰 아래 메뉴(js/theme.js tabbar — 2026-11-30 사장님, truevolumes.com 방식) ─────
+   위 메뉴(nav.nav)를 감추고 화면 아래에 고정한다. 떠 있는 단추(채팅 · 낮/밤 · MAP)와 알림은 그 위로 올린다 */
+.tabbar { display: none; }
+@media (max-width: 599px) {
+    html.has-tabbar { --tabbar-h: 60px; }
+    html.has-tabbar .nav { display: none; }
+    html.has-tabbar body { padding-bottom: var(--tabbar-h); }
+    .tabbar {
+        position: fixed; left: 0; right: 0; bottom: 0; z-index: 88; display: grid; grid-template-columns: repeat(var(--tabs, 6), minmax(0, 1fr));
+        box-sizing: border-box; height: var(--tabbar-h); padding: 4px 4px; border-top: 1px solid var(--line); background: var(--surface, #fff);
+    }
+    .tabbar a {
+        display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; min-width: 0; padding: 4px 0;
+        color: var(--text); font-size: var(--fs-5); font-weight: bold; line-height: var(--lh-tight); text-decoration: none;
+    }
+    .tabbar a svg { flex: none; width: 20px; height: 20px; }
+    .tabbar a span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .tabbar a[aria-current="page"] { color: var(--brand); }
+    html.has-tabbar .chat-fab { bottom: calc(12px + var(--tabbar-h)); }
+    html.has-tabbar .chat-panel { bottom: calc(10px + var(--tabbar-h)); }
+    html.has-tabbar .theme-btn { bottom: calc(12px + var(--tabbar-h)); }
+    html.has-tabbar .map-fab { bottom: calc(62px + var(--tabbar-h)); }
+    html.has-tabbar .acct-toast { bottom: calc(20px + var(--tabbar-h)); }
+}
+@media print { .tabbar, .notice-strip, .notice-btn { display: none !important; } }

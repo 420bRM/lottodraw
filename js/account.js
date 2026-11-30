@@ -296,8 +296,10 @@
                 el('li', { text: tr('acct.perk2', '♥ 좋아요 · $ 대박 기원 남기기') }),
                 el('li', { text: tr('acct.perk3', '다른 기기에서 로그인해도 체험 이어 쓰기') }),
             ] : [
+                // LottoHex(2026-11-30 사장님 — "로그인 창에 로또헥스 내용 추가"): 맨 위에, 육각 표시와 함께
+                el('li', { className: 'acct-perk-hex' }, [el('b', { text: 'LottoHex' }), ' ', tr('acct.perkHex', '땅따먹기 게임 — 판매점에 다녀와 육각 블록 차지 · 칭호 · 분기 랭킹')]),
                 el('li', { text: tr('acct.perkChart', 'TOP 50 회차별 당첨금 그래프 보기') }),
-                el('li', { text: tr('acct.perkGen', '5게임 동시 생성 · 당첨 조합 제외 · 설정 저장') }),
+                el('li', { text: tr('acct.perkGen', '5게임 동시 생성 · 당첨 조합 제외 · 직전 회차 번호 넣기 · 설정 저장') }),
                 el('li', { text: tr('acct.perk2', '♥ 좋아요 · $ 대박 기원 남기기') }),
                 el('li', { text: tr('acct.perkTalk', '실시간 채팅 · 블로그 댓글 · 랭킹') }),
             ]),

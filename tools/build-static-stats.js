@@ -234,6 +234,9 @@ const ROUND_SHOP_NTH = (() => {
 
 // 당첨번호 중복 — 회차와 회차를 통째로 견준다 (페이지는 아래 repeatPage). lotto-data.json 만 쓰므로 늘 만든다
 const REPEAT_FILE = 'statistics-repeat.html';
+// 공지사항(2026-11-30 사장님): notices.json(손으로 · PR 로 더한다) → notice.html. 머리글 종 단추 · 첫 화면 한 줄은 js/theme.js 가 같은 파일을 읽는다
+const NOTICE_FILE = 'notice.html';
+const NOTICES = (() => { try { return JSON.parse(read('notices.json')).items || []; } catch (e) { return []; } })();
 const REPEAT_SINCE = '2026-10-18';   // 중복 페이지와 링크 · 확률 페이지 문단을 넣은 날
 const REPEAT = (() => {
     const order = draws.slice().sort((a, b) => a.round - b.round);
@@ -432,8 +435,8 @@ ${NAV.map(([href, name, key]) => `            <li><a href="${base}${href}"${href
 ${o.scope ? `        <p class="stat-scope">${o.scope}</p>\n` : ''}${o.lead ? `        <p class="stat-lead">${o.lead}</p>\n` : ''}
 ${o.body.filter(Boolean).join('\n\n')}
 
-        <p class="page-disclaimer" data-i18n="disclaimer.page">지난 추첨 기록을 정리한 것이며 다음 회차를 예측하지 않습니다. 어떤 6개를 고르든 1등 확률은 1/8,145,060으로 같습니다. 당첨번호 출처: 동행복권.</p>
-    </main>
+${o.disclaimer === false ? '' : `        <p class="page-disclaimer" data-i18n="disclaimer.page">지난 추첨 기록을 정리한 것이며 다음 회차를 예측하지 않습니다. 어떤 6개를 고르든 1등 확률은 1/8,145,060으로 같습니다. 당첨번호 출처: 동행복권.</p>
+`}    </main>
 
     <footer class="footer">
         <ul class="footer-nav">
@@ -454,6 +457,27 @@ ${(o.scripts || []).map(src => `<script src="${base}${src}" defer></script>\n`).
 </body>
 </html>
 `;
+}
+
+/* ───── 공지사항 ───── */
+
+// 맨 위가 가장 최근. 공지마다 id(n-날짜) 를 달아 첫 화면 한 줄 · 종 단추가 그 자리로 보낸다. 영어는 data-i18n-en
+function noticePage() {
+    const items = NOTICES.map(n => `            <li class="notice-item" id="n-${esc(n.id)}">
+                <h2 data-i18n-en="${esc(n.en.title)}">${esc(n.ko.title)}</h2>
+                <time datetime="${esc(n.date)}">${esc(n.date.replace(/-/g, '.'))}</time>
+                <ul>
+${n.ko.body.map((t, i) => `                    <li data-i18n-en="${esc(n.en.body[i] || '')}">${esc(t)}</li>`).join('\n')}
+                </ul>
+            </li>`).join('\n');
+    return shell({
+        file: NOTICE_FILE, title: '공지사항', h1: '공지사항', h1En: 'Notices',
+        desc: 'lottodraw.kr 공지사항 — 새 기능 · 바뀐 점 · 운영 안내를 알립니다.',
+        crumbs: [[null, '공지사항', null, 'Notices']],
+        lead: '<span data-i18n-en="New features, changes and announcements, newest first.">새 기능 · 바뀐 점 · 운영 안내를 최근 것부터 알립니다.</span>',
+        disclaimer: false,
+        body: [`        <ol class="notice-list">\n${items}\n        </ol>`],
+    });
 }
 
 /* ───── 통계 12종 ───── */
@@ -3936,6 +3960,7 @@ function updateSitemap(blog) {
             entry('/tax.html', TIER ? UPDATED : kept('/tax.html'), TIER ? 'weekly' : 'yearly', '0.7'),   // 2·3등 표가 매주 바뀐다
             entry('/report.html', UPDATED, 'weekly', '0.7'),   // 내 번호 성적표(2026-10-21) — 회차가 늘 때마다 계산 범위가 바뀐다
             entry('/about.html', atLeast('/about.html', ABOUT_SINCE), 'monthly', '0.5'),
+            entry('/' + NOTICE_FILE, (NOTICES[0] && NOTICES[0].date) || UPDATED, 'weekly', '0.4'),
             entry('/privacy.html', kept('/privacy.html'), 'yearly', '0.3'),
             entry('/terms.html', kept('/terms.html'), 'yearly', '0.3'),
             entry('/contact.html', kept('/contact.html'), 'yearly', '0.3'),
@@ -3996,6 +4021,7 @@ if (STORE_MAP_READY()) {
     if (write(LOTTOHEX_FILE, storeMapPage(STORE_MAP, 'hex'))) changed++;
 }
 if (write(REPEAT_FILE, repeatPage())) changed++;
+if (NOTICES.length && write(NOTICE_FILE, noticePage())) changed++;
 if (POP) {
     if (write('popularity.json', popularityJson())) changed++;
     if (write('popularity.csv', popularityCsv())) changed++;
