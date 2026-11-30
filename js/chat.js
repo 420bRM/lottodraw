@@ -266,6 +266,30 @@
         }
     }
 
+    // 휴대폰 키보드(2026-11-28 사장님 — "채팅창이 키보드에 가려 글자를 쳐야 보인다"): 입력칸에 있는 동안 창을 키보드 바로 위로 올린다.
+    // 키보드가 덮는 높이 = 화면(레이아웃) 높이 − 보이는 화면(visualViewport)의 아래 끝. 요즘 iOS · 안드로이드 모두 키보드는 보이는 화면만 줄이고
+    // 바닥에 붙은 창(position: fixed)은 그대로 두어 키보드 밑에 깔린다. 올리는 만큼은 --chat-kb(css/site.css html.chat-kb)
+    const vv = window.visualViewport;
+    let kbLift = 0;
+    function kbFit() {
+        const html = document.documentElement;
+        const on = !!vv && !panel.hidden && document.activeElement === input && (vv.scale || 1) < 1.05;   // 손가락으로 키운 화면은 키보드가 아니다
+        const cover = on ? Math.max(0, window.innerHeight - vv.height - vv.offsetTop) : 0;
+        let lift = 0;
+        if (cover > 60) {   // 주소창이 줄고 느는 만큼은 키보드가 아니다
+            lift = Math.max(0, Math.round(cover + 8 - (parseFloat(getComputedStyle(panel).bottom) || 0)));
+            html.style.setProperty('--chat-vh', Math.round(vv.height) + 'px');
+        }
+        html.style.setProperty('--chat-kb', lift + 'px');
+        html.classList.toggle('chat-kb', lift > 0);
+        if (lift !== kbLift) { kbLift = lift; list.scrollTop = list.scrollHeight; }   // 올라가도 마지막 말이 보이게
+    }
+    if (vv) { vv.addEventListener('resize', kbFit); vv.addEventListener('scroll', kbFit); }
+    input.addEventListener('focus', () => { kbFit(); setTimeout(kbFit, 350); });   // 키보드는 조금 늦게 다 올라온다
+    input.addEventListener('blur', () => setTimeout(kbFit, 0));
+    // 보내기 단추를 눌러도 입력칸에서 초점이 빠지지 않게 — 키보드가 내려가며 창이 내려앉아 단추가 손끝에서 비켜 가지 않고, 이어 쓸 수 있다
+    sendBtn.addEventListener('mousedown', e => e.preventDefault());
+
     // 별명을 정하거나 바꾸면 서버에 다시 알린다
     window.addEventListener('lottodraw:account', () => {
         renderGate();

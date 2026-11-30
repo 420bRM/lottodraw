@@ -1835,6 +1835,17 @@ details.pchart[open] > .pchart-fold { margin-bottom: 8px; }
 .acct-inapp-btns { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0 !important; }
 .acct-inapp-done { color: var(--muted); font-size: var(--fs-5); }
 .acct-gbtn { display: flex; justify-content: center; min-height: 44px; margin-bottom: 12px; color: var(--muted); font-size: var(--fs-4); text-align: center; }
+/* LottoHex 에서 여는 로그인 창(js/store-map.js hexLoginOpts — 2026-11-28 사장님): 동의 묶음을 다 체크해야 구글 단추가 열린다 */
+.acct-gwrap { position: relative; }
+.acct-gwrap.is-locked .acct-gbtn { opacity: .35; filter: grayscale(1); }
+.acct-gwrap.is-locked::after { content: ''; position: absolute; inset: 0; cursor: not-allowed; }
+.acct-lock-hint { margin: -4px 0 8px; color: var(--muted); font-size: var(--fs-5); text-align: center; }
+.acct-lock-hint[hidden] { display: none; }
+.acct-hex { margin: 0 0 16px; padding: 12px 16px 8px; border-radius: 10px; background: var(--soft, #f3f6fd); }
+.acct-hex-t { margin: 0 0 4px; font-size: var(--fs-4); font-weight: bold; line-height: var(--lh-tight); }
+.acct-hex .sm-terr-agree { margin: 8px 0; font-size: var(--fs-4); }
+.acct-hex .sm-agree-links { margin: 8px 0 0; }
+.acct-toast-btn { margin: 0; padding: 0; border: 0; background: none; color: #9cc3ff; font: bold var(--fs-3) var(--font); text-decoration: underline; cursor: pointer; }
 .acct-err { margin: 0 0 8px; color: var(--error); font-size: var(--fs-4); }
 .acct-fine { margin: 0; color: var(--muted); font-size: var(--fs-5); line-height: var(--lh-body); }
 
@@ -2035,6 +2046,9 @@ details.pchart[open] > .pchart-fold { margin-bottom: 8px; }
     border: 1px solid var(--line); border-radius: 14px; background: var(--surface, #fff); box-shadow: 0 10px 30px rgba(0, 0, 0, 0.25); overflow: hidden;
 }
 .chat-panel[hidden] { display: none; }
+/* 휴대폰 키보드가 열리면 그 바로 위로(js/chat.js kbFit — 2026-11-28 사장님). 보이는 화면보다 크면 줄인다 */
+.chat-panel { transition: transform .2s ease; }
+html.chat-kb .chat-panel { transform: translateY(calc(-1 * var(--chat-kb, 0px))); max-height: calc(var(--chat-vh, 100dvh) - 16px); }
 .chat-head { display: flex; align-items: center; justify-content: space-between; padding: 12px 12px; background: var(--brand-bg, var(--brand)); color: #fff; }
 .chat-online { font-size: var(--fs-5); opacity: 0.85; }
 .chat-x { width: 28px; height: 28px; border: 0; background: none; color: #fff; font-size: var(--fs-1); line-height: 1; cursor: pointer; }

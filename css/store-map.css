@@ -409,6 +409,13 @@ body.sm-full #theme-btn { display: none !important; }
 .sm-terr-consent { font-size: var(--fs-5); }
 .sm-terr-agree { display: flex; gap: 8px; align-items: flex-start; margin: 8px 0; font-size: var(--fs-5); font-weight: bold; cursor: pointer; }
 .sm-terr-agree input { margin-top: 4px; }
+/* 동의 묶음(js/store-map.js agreeHtml — 2026-11-28 사장님 "한 번에"): 맨 위 전체 동의 줄 아래로 한 줄씩 */
+.sm-agree-all { padding-bottom: 8px; border-bottom: 1px solid var(--line, #ddd); }
+.sm-agree-items .sm-terr-agree { font-weight: normal; }
+.sm-agree-links { margin: 4px 0 0; }
+.sm-agree-nick { display: flex; flex-direction: column; gap: 4px; margin: 0; font-size: var(--fs-4); font-weight: bold; }
+.sm-agree-nick input { box-sizing: border-box; width: 100%; padding: 8px 12px; border: 1px solid var(--line, #ddd); border-radius: 8px; background: var(--surface, #fff); color: var(--fg, #333); font: var(--fs-input) var(--font); }
+.sm-agree-nick-note { margin: 4px 0 8px; }
 .sm-terr-btns, .sm-terr-leave-p { margin: 8px 0 0; }
 .sm-terr-msg { margin: 4px 0 0; color: #c41f30; font-size: var(--fs-5); }
 .sm-terr-msg:empty { display: none; }
@@ -796,7 +803,7 @@ html.sm-enter-hex #sm-hexfx .sm-hexfx-ico, html.sm-enter-store #sm-storefx .sm-s
    오른쪽은 지도 단추 줄(전체 화면 · 나침반 · 내 위치 · i)을 비운다. 카드 · 근처 목록이 같은 자리에 뜨면 잠시 숨긴다(chat-dock-busy) */
 @media (max-width: 899px) {
     html.chat-docked .chat-panel { left: 8px; right: 66px; bottom: var(--chat-dock, 92px); width: auto; height: var(--chat-h, min(24dvh, 200px)); border: 0; border-radius: 12px;
-        background: rgba(10, 14, 22, .24); box-shadow: none; color: #fff; -webkit-backdrop-filter: blur(1.5px); backdrop-filter: blur(1.5px); transition: bottom .25s ease; }
+        background: rgba(10, 14, 22, .24); box-shadow: none; color: #fff; -webkit-backdrop-filter: blur(1.5px); backdrop-filter: blur(1.5px); transition: bottom .25s ease, transform .2s ease; }
     html.chat-docked .chat-head { padding: 4px 4px 0 12px; background: transparent; text-shadow: 0 1px 2px rgba(0, 0, 0, .7); }
     html.chat-docked .chat-head b { font-size: var(--fs-5); }
     html.chat-docked .chat-online { font-size: var(--fs-5); }
