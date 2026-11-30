@@ -661,7 +661,7 @@ test('랭킹 색인: 볼 때 회원 기록을 다 읽지 않고, 점수 · 별�
     const react = (sub, id) => call(env, 'POST', '/api/reactions', { body: { id, type: 'h' }, headers: auth(s[sub]) });
     const board = async () => (await call(env, 'GET', '/api/ranking')).data.top.map(x => [x.rank, x.nick, x.points]);
     await react('B', 'index-stat-sum');   // B 12점, 나머지 출석 10점
-    assert.deepEqual(await board(), [[1, '다라', 12], [2, '가나', 10], [2, '마바', 10]], '같은 점수는 같은 순위, 먼저 가입한 회원이 위');
+    assert.deepEqual(await board(), [[1, '다라', 12], [2, '가나', 10], [3, '마바', 10]], '같은 점수면 먼저 가입한 회원이 위, 순위도 하나씩(2026-11-28)');
 
     // 줄을 만든 뒤에는 랭킹을 봐도 회원 기록을 훑지 않는다
     const reads = env.COMMUNITY._reads;
@@ -669,14 +669,14 @@ test('랭킹 색인: 볼 때 회원 기록을 다 읽지 않고, 점수 · 별�
     await board(); await board();
     assert.equal(reads.rows, 0, '로그인하지 않은 랭킹은 저장소를 읽지 않는다');
     const meC = (await call(env, 'GET', '/api/ranking', { headers: auth(s.C) })).data;
-    assert.deepEqual([meC.me.rank, meC.me.of, meC.me.nick, meC.me.total, meC.total], [2, 4, null, 10, 3], '별명 없는 C 는 자기를 끼워 센다');
+    assert.deepEqual([meC.me.rank, meC.me.of, meC.me.nick, meC.me.total, meC.total], [3, 4, null, 10, 3], '별명 없는 C 는 자기를 끼워 센다(같은 10점 가나보다 늦게, 마바보다 먼저 가입)');
     assert.ok(reads.rows <= 3, '세션 · 내 기록만 읽는다: ' + reads.rows);
     assert.deepEqual(reads.lists, []);
 
     await react('D', 'index-stat-sum'); await react('D', 'index-stat-gap');
     assert.deepEqual(await board(), [[1, '마바', 14], [2, '다라', 12], [3, '가나', 10]]);
     await react('D', 'index-stat-gap');   // 취소
-    assert.deepEqual(await board(), [[1, '다라', 12], [1, '마바', 12], [3, '가나', 10]]);
+    assert.deepEqual(await board(), [[1, '다라', 12], [2, '마바', 12], [3, '가나', 10]]);
     await call(env, 'POST', '/api/admin/members/B/clear-nick', { headers: asAdmin });
     await call(env, 'POST', '/api/admin/members/A/staff', { headers: asAdmin });
     assert.deepEqual(await board(), [[1, '마바', 12]], '별명이 지워진 B · 운영자 A 는 빠진다');
@@ -696,7 +696,7 @@ test('랭킹 색인: 볼 때 회원 기록을 다 읽지 않고, 점수 · 별�
     await call(env, 'POST', '/api/me/nickname', { body: { nickname: '사아' }, headers: auth(s.C) });
     env.COMMUNITY.restart();
     reads.lists.length = 0;
-    assert.deepEqual(await board(), [[1, '가나', 10], [1, '사아', 10]]);
+    assert.deepEqual(await board(), [[1, '가나', 10], [2, '사아', 10]]);
     assert.deepEqual(reads.lists, ['u:', 'b:']);
     env.COMMUNITY.restart();
     reads.lists.length = 0;
@@ -711,9 +711,10 @@ function scanRanking(map, sub, limit) {
         const u = map.get(k);
         if (!u.staff) all.push({ sub: u.sub, nick: u.nick || null, createdAt: u.createdAt || 0, s: score(u) });
     }
-    all.sort((a, b) => (b.s.total - a.s.total) || (a.createdAt - b.createdAt));
+    const ord = (a, b) => (b.s.total - a.s.total) || (a.createdAt - b.createdAt) || (a.sub < b.sub ? -1 : a.sub > b.sub ? 1 : 0);
+    all.sort(ord);
     const named = all.filter(x => x.nick);
-    const rankOf = (list, x) => list.findIndex(y => y.s.total === x.s.total) + 1;
+    const rankOf = (list, x) => list.indexOf(x) + 1;   // 줄의 자리 그대로(같은 점수는 먼저 가입한 순, 2026-11-28)
     const top = named.slice(0, limit).map(x => ({ rank: rankOf(named, x), nick: x.nick, points: x.s.total, days: x.s.days }));
     let me = null;
     const mine = sub && all.find(x => x.sub === sub);
@@ -721,7 +722,7 @@ function scanRanking(map, sub, limit) {
         const pool = mine.nick ? named : named.concat([mine]);
         const pub = Object.assign({}, mine.s);
         delete pub.chats; delete pub.comments;
-        me = Object.assign({ rank: rankOf(pool.sort((a, b) => (b.s.total - a.s.total) || (a.createdAt - b.createdAt)), mine), of: pool.length, nick: mine.nick }, pub);
+        me = Object.assign({ rank: rankOf(pool.sort(ord), mine), of: pool.length, nick: mine.nick }, pub);
     }
     return { top, me, total: named.length };
 }
@@ -767,7 +768,7 @@ test('랭킹 색인: 무작위로 점수 · 별명 · 운영자 · 탈퇴를 바
             for (const who of [null, subs[rnd(subs.length)]]) {
                 const want = scanRanking(ns._m, who, 10);
                 assert.deepEqual(await op('ranking', { sub: who, limit: 10 }), want, `${i}번째 바꾼 뒤 (${who})`);
-                if (want.total >= 5 && want.top.some((x, j) => j && x.rank === want.top[j - 1].rank)) tied++;
+                if (want.total >= 5 && want.top.some((x, j) => j && x.points === want.top[j - 1].points)) tied++;
             }
         }
     }

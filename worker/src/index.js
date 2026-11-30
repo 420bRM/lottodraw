@@ -832,17 +832,18 @@ async function getTerritory(request, env) {
     return json(request, env, r, 200, sub ? {} : { 'Cache-Control': 'public, max-age=60' }, !sub);
 }
 
-// 참여: 동의 문구 판(v)을 그대로 보내야 한다. 별명이 있어야 한다. 지금까지 다녀온 곳도 이번 시즌 것이면 바로 센다
+// 참여: 동의 문구 판(v)을 그대로 보내야 한다. 별명이 있어야 한다(autoNick: true 면 없을 때 자동 별명을 붙인다). 지금까지 다녀온 곳도 이번 시즌 것이면 바로 센다
 async function territoryJoin(request, env) {
     const s = await sessionUser(request, env);
     await limited(env.REACT_LIMIT, s.hash);
     const body = await readJson(request);
     if (body.agree !== true || body.v !== terrConsent(env)) throw new HttpError(400, 'need_consent', 'LottoHex 참여에 동의해 주세요.');
-    if (!s.user.nick) throw new HttpError(409, 'need_nick', 'LottoHex에는 별명으로 나옵니다. 별명을 먼저 정해 주세요.');
+    const autoNick = body.autoNick === true;
+    if (!s.user.nick && !autoNick) throw new HttpError(409, 'need_nick', 'LottoHex에는 별명으로 나옵니다. 별명을 먼저 정해 주세요.');
     const map = await cellMap(siteUrl(env)).catch(() => { throw new HttpError(503, 'cells_unavailable', '블록 자료를 불러오지 못했습니다. 잠시 뒤 다시 해 주세요.'); });
     const cells = {};
     for (const id of Object.keys(s.user.visits || {})) { const c = map.get(id); if (c) cells[id] = c; }
-    const r = await community(env, 'terrJoin', { sub: s.sub, now: Date.now(), v: terrConsent(env), cells });
+    const r = await community(env, 'terrJoin', { sub: s.sub, now: Date.now(), v: terrConsent(env), cells, autoNick });
     if (r.error === 'need_nick') throw new HttpError(409, 'need_nick', 'LottoHex에는 별명으로 나옵니다. 별명을 먼저 정해 주세요.');
     if (r.error) throw new HttpError(401, 'need_login', '다시 로그인해 주세요.');
     return json(request, env, { user: r.user });

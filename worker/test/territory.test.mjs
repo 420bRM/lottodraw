@@ -1047,3 +1047,24 @@ test('LottoHex 칸 알림 메일(2026-11-12): 처음엔 지난번 칸만 적고,
         assert.equal(env.COMMUNITY._m.get('hs:m2'), undefined);
     } finally { globalThis.fetch = base; }
 });
+
+test('LottoHex 한 번에 시작(2026-11-28): autoNick 이면 별명이 없을 때 자동 별명을 붙이고 참여한다', async () => {
+    const env = await fresh();
+    const s = await member(env, '3801');
+    const j = await join(env, s, { agree: true, v: TERR_CONSENT, autoNick: true });
+    assert.equal(j.status, 200, JSON.stringify(j.data));
+    assert.ok(j.data.user.nick, '자동 별명이 붙는다');
+    assert.equal(j.data.user.nickAuto, true);
+    assert.equal(j.data.user.terr.v, TERR_CONSENT, '참여까지');
+    assert.equal(j.data.user.nickDue, null, '자동 별명 대기열에서 빠진다');
+    const t = await terr(env, s);
+    assert.equal(t.data.me.joined, true);
+    const r = await call(env, 'POST', '/api/me/nickname', { headers: auth(s), body: { nickname: '새별명' } });
+    assert.equal(r.status, 200, JSON.stringify(r.data));
+    assert.equal(r.data.cost, 0, '자동 별명은 한 번 포인트 없이 바꾼다');
+    // 별명이 이미 있으면 그대로 쓴다
+    const s2 = await member(env, '3802', '있는별명');
+    const j2 = await join(env, s2, { agree: true, v: TERR_CONSENT, autoNick: true });
+    assert.equal(j2.data.user.nick, '있는별명');
+    assert.equal(j2.data.user.nickAuto, false);
+});

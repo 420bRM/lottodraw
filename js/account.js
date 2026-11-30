@@ -217,7 +217,7 @@
         let box = document.getElementById('acct-toast');
         if (!box) { box = el('div', { id: 'acct-toast', className: 'acct-toast', role: 'status' }); document.body.appendChild(box); }
         box.textContent = message;
-        if (link) { box.appendChild(document.createTextNode(' ')); box.appendChild(el('a', { href: link.href, text: link.text })); }
+        if (link) { box.appendChild(document.createTextNode(' ')); box.appendChild(link.on ? el('button', { type: 'button', className: 'acct-toast-btn', text: link.text, on: { click: () => { box.hidden = true; link.on(); } } }) : el('a', { href: link.href, text: link.text })); }
         box.hidden = false;
         clearTimeout(toastTimer);
         toastTimer = setTimeout(() => { box.hidden = true; }, link ? 9000 : 4000);
@@ -271,20 +271,27 @@
         ]);
     }
 
-    async function openLogin(reason) {
+    // opts(2026-11-28 사장님 — LottoHex 를 로그인 한 번으로 시작): { extra(setLock) → 창에 넣을 동의 묶음, after(got) → 로그인 직후 · 새로 고치기 전에 할 일(돌려준 값은 새로 고친 뒤 알림에) }.
+    // setLock(true) 이면 구글 단추를 잠근다(동의를 다 해야 열림)
+    async function openLogin(reason, opts) {
         closeModal();
         adEvent('o');   // 광고로 들어온 사람이 로그인 창을 열어 봄
+        opts = opts || {};
         const slot = el('div', { className: 'acct-gbtn' }, [el('span', { className: 'acct-wait', text: tr('acct.loading', '구글 로그인 단추를 불러오는 중…') })]);
         const err = el('p', { className: 'acct-err', role: 'alert', hidden: '' });
+        const lockHint = el('p', { className: 'acct-lock-hint', hidden: '', text: tr('acct.lockHint', '위 항목에 모두 동의하면 구글 로그인 단추가 열립니다.') });
+        const gwrap = el('div', { className: 'acct-gwrap' }, [slot]);
+        const setLock = on => { gwrap.classList.toggle('is-locked', !!on); gwrap.setAttribute('aria-disabled', on ? 'true' : 'false'); lockHint.hidden = !on; };
+        const extra = opts.extra ? opts.extra(setLock) : null;
         const days = (login && login.trialDays) || 0;   // 가입 체험 일수 — 서버가 끄면(2026-10-11~ 기본) 0, 체험 이야기를 빼고 가입하면 되는 일만
         const box = el('div', { className: 'acct-dialog', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'acct-title' }, [
             el('button', { type: 'button', className: 'acct-x', 'aria-label': tr('acct.close', '닫기'), text: '×', on: { click: closeModal } }),
             el('h2', { id: 'acct-title', text: tr('acct.title', '로그인 · 가입') }),
             reason ? el('p', { className: 'acct-reason', text: reason }) : null,
-            el('p', { className: days ? 'acct-lead' : 'acct-lead is-short', text: days
+            extra ? null : el('p', { className: days ? 'acct-lead' : 'acct-lead is-short', text: days
                 ? tr('acct.lead', '가입과 로그인은 무료이고, 구글 계정으로 바로 가입됩니다. 처음 가입하면 이용권 기능(5개월 통계 · 상세 분석 4종 · TOP 50 그래프 도구)을 {days}일 동안 열어 드립니다. {days}일이 지나도 무료 기능은 그대로 씁니다.', { days })
                 : tr('acct.leadFree', '로그인하면 이런 기능을 쓸 수 있습니다') }),
-            el('ul', { className: 'acct-perks' }, days ? [
+            extra ? extra : el('ul', { className: 'acct-perks' }, days ? [
                 el('li', { text: tr('acct.perk1', '{days}일 무료 체험 (계정당 한 번)', { days }) }),
                 el('li', { text: tr('acct.perk2', '♥ 좋아요 · $ 대박 기원 남기기') }),
                 el('li', { text: tr('acct.perk3', '다른 기기에서 로그인해도 체험 이어 쓰기') }),
@@ -295,9 +302,10 @@
                 el('li', { text: tr('acct.perkTalk', '실시간 채팅 · 블로그 댓글 · 랭킹') }),
             ]),
             IN_APP ? inAppBox() : null,
-            slot,
+            gwrap,
+            lockHint,
             err,
-            el('p', { className: 'acct-fine' }, [
+            extra ? null : el('p', { className: 'acct-fine' }, [
                 tr('acct.fine1', '만 14세 이상만 가입할 수 있습니다. 구글에서는 이메일 주소만 받습니다. 가입하면 '),
                 el('a', { href: root + 'terms.html#members', text: tr('acct.terms', '이용약관') }),
                 tr('acct.and', '과 '),
@@ -314,7 +322,7 @@
             await loadGis();
             window.google.accounts.id.initialize({
                 client_id: login.google,
-                callback: resp => onCredential(resp, err),
+                callback: resp => onCredential(resp, err, opts.after),
                 auto_select: false,
                 cancel_on_tap_outside: true,
                 use_fedcm_for_button: true,
@@ -326,21 +334,33 @@
         }
     }
 
-    async function onCredential(resp, errBox) {
+    async function onCredential(resp, errBox, after) {
         try {
             const got = await request('/api/auth/google', { method: 'POST', body: { credential: resp && resp.credential, ad: adForSignup() } });
             local.set(SESSION_STORE, { session: got.session, email: got.user.email });
             temp.del(ME_STORE);   // 새로 고친 뒤 내 정보와 내가 누른 좋아요를 다시 받는다
             const added = applyTrial(got.user.trial);
+            // 로그인 창이 맡긴 일(LottoHex 참여 등). 실패해도 로그인은 그대로 — 새로 고친 뒤 알림으로 알린다
+            let more = null;
+            if (after) { try { more = await after(got); } catch (e) { more = { fail: (e && e.message) || 'x' }; } }
+            const nickDone = !!(more && more.nick);
             if (got.trialNew) {
-                reloadWith({ kind: 'trial', until: got.user.trial && got.user.trial.expiresAt, askNick: !got.user.nick });
+                reloadWith({ kind: 'trial', until: got.user.trial && got.user.trial.expiresAt, askNick: !got.user.nick && !nickDone, more });
             } else {
-                reloadWith({ kind: added ? 'trialBack' : 'login', until: got.user.trial && got.user.trial.expiresAt, askNick: got.isNew && !got.user.nick });
+                reloadWith({ kind: added ? 'trialBack' : 'login', until: got.user.trial && got.user.trial.expiresAt, askNick: got.isNew && !got.user.nick && !nickDone, more });
             }
         } catch (e) {
             errBox.textContent = e.code === 'too_many' ? tr('acct.tooMany', '잠시 뒤 다시 시도해 주세요.') : tr('acct.fail', '로그인하지 못했습니다. 다시 시도해 주세요.');
             errBox.hidden = false;
         }
+    }
+
+    // LottoHex 참여 알림(로그인과 함께 · 참여 창). 자동 별명이 붙었으면 바로 바꿀 수 있게
+    function hexToast(m) {
+        if (m.auto && m.nick) local.set(AUTO_NICK_STORE, m.nick);   // "자동 별명이 붙었습니다" 알림을 따로 또 띄우지 않게
+        toast(m.auto ? tr('acct.hexInAuto', 'LottoHex에 참여했습니다. 별명은 "{nick}"입니다 — 한 번은 포인트 없이 바꿀 수 있습니다.', { nick: m.nick })
+            : tr('acct.hexIn', 'LottoHex에 참여했습니다. 다녀온 판매점에서 "다녀왔어요"를 누르면 블록을 차지합니다.'),
+            m.auto && me ? { text: tr('acct.nickChange', '별명 바꾸기'), on: () => openNick(false) } : null);
     }
 
     function showNote() {
@@ -350,10 +370,12 @@
         const go = { href: root + 'statistics.html', text: tr('acct.goStats', '5개월 통계 보기 →') };
         if (n.kind === 'trial') toast(tr('acct.welcome', '가입을 환영합니다! 5개월 통계와 상세 분석 4종이 {until}까지 열립니다.', { until: fmtDate(n.until) }), go);
         else if (n.kind === 'trialBack') toast(tr('acct.trialBack', '로그인했습니다. 무료 체험이 {until}까지 이어집니다.', { until: fmtDate(n.until) }), go);
+        else if (n.more && n.more.hex) hexToast(n.more);   // LottoHex 를 로그인과 함께 시작했다
+        else if (n.more && n.more.fail) toast(tr('acct.hexFail', '로그인했습니다. LottoHex 참여는 마치지 못했습니다 — 아래 판의 "참여하기"를 눌러 주세요.'));
         else if (n.kind === 'login') toast(tr('acct.loggedIn', '로그인했습니다.'));
         else if (n.kind === 'logout') toast(tr('acct.loggedOut', '로그아웃했습니다.'));
         else if (n.kind === 'deleted') toast(tr('acct.deleted', '탈퇴했습니다. 계정과 관련 기록을 모두 지웠습니다.'));
-        if (n.askNick && me) openNick(true);
+        if (n.askNick && me && !document.querySelector('#sm[data-hex]')) openNick(true);   // LottoHex 화면은 참여 창이 별명까지 함께 받는다
     }
 
     /* ───── 별명 ───── */
@@ -700,7 +722,8 @@
         const u = me && me.user;
         // 별명이 없으면 자동 별명이 붙기 전에 한 번 직접 정할 기회를 준다. 가입할 때 물었으면(openNick 이 적어 둔다) 다시 묻지 않는다 —
         // 이 기능 전에 가입한 회원 · 관리자가 별명을 지운 회원이 여기서 한 번 받는다
-        if (u && !u.nick && u.nickDue && !u.staff && local.get(NICK_ASK_STORE) !== u.nickDue && !document.getElementById('acct-modal')) openNick(true);
+        if (u && !u.nick && u.nickDue && !u.staff && local.get(NICK_ASK_STORE) !== u.nickDue && !document.getElementById('acct-modal')
+            && !document.querySelector('#sm[data-hex]')) openNick(true);   // LottoHex 화면은 참여 창이 별명까지 함께 받는다
         // 가입 3일 뒤 자동 별명이 붙은 뒤 처음 들르면 한 번 알린다
         if (u && u.nickAuto && local.get(AUTO_NICK_STORE) !== u.nick) {
             local.set(AUTO_NICK_STORE, u.nick);
@@ -710,7 +733,7 @@
         if (attendedToday && !document.getElementById('acct-toast')) toast(tr('acct.attended', '오늘 출석 +{n}P', { n: attendedToday }), { href: root + 'ranking.html', text: tr('acct.goRanking', '랭킹 보기 →') });
         renderReactions();
         // 이 파일이 붙이는 스크립트의 내용 지문(tools/asset-version.js 가 적는다 — 배포 직후 옛 파일을 쥐지 않게)
-        const LOAD_V = { 'chat.js': 'ecb36339', 'comments.js': '9fb9fe81' };
+        const LOAD_V = { 'chat.js': '654569c4', 'comments.js': '9fb9fe81' };
         const vq = name => (LOAD_V[name] ? '?v=' + LOAD_V[name] : '');
         // 실시간 채팅(js/chat.js) — 서버가 켜 두었을 때만, 관리자 페이지는 빼고
         if (chatOn && !/admin\.html$/.test(location.pathname)) document.head.appendChild(el('script', { src: root + 'js/chat.js' + vq('chat.js'), defer: '' }));
@@ -745,7 +768,7 @@
     };
 
     window.LottoAccount = {
-        openLogin: r => (login ? openLogin(r) : null),
+        openLogin: (r, o) => (login ? openLogin(r, o) : null),
         genLog: genLog,   // 홈 생성기 — 계정에 보관한 번호
         adEvent: e => adEvent(e),   // 광고 유입 집계: 'u' 지도 써 봄(js/store-map.js)
         inApp: () => IN_APP,
@@ -762,6 +785,17 @@
         // 홈 번호 생성기 설정 저장(gen = { inc, exc, pat, recent }, null 이면 지움). 저장한 뒤 내 정보를 새로 받는다
         // 서버가 돌려준 내 정보로 바로 바꾼다(다시 받지 않는다). 로그인이 끝났으면 이 브라우저에서도 로그아웃하고 머리글을 다시 그린다
         // 내 정보의 일부만 바꿔 이 탭에 저장해 둔다(서버가 일부만 돌려줄 때 — 예: 판매점 지도 다녀온 곳). 다음에 열 때 옛 정보로 그리지 않게
+        // 서버가 돌려준 내 정보 전체로 바꾸고 머리글 · 채팅도 따라오게(LottoHex 참여 창이 별명까지 정할 때)
+        applyUser: user => {
+            if (!me || !user) return;
+            me = Object.assign({}, me, { at: Date.now(), user });
+            temp.set(ME_STORE, me);
+            const s = local.get(SESSION_STORE);
+            if (s && user.nick) local.set(SESSION_STORE, Object.assign(s, { nick: user.nick }));
+            renderHeader();
+            window.dispatchEvent(new Event('lottodraw:account'));
+        },
+        hexToast: m => hexToast(m),
         patchUser: fields => {
             if (!me || !me.user) return;
             me = Object.assign({}, me, { user: Object.assign({}, me.user, fields) });

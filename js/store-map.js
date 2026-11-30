@@ -1519,13 +1519,13 @@
         askJoin();
     }
     // LottoHex 에 들어왔을 때 아직 참여 전이면 참여 창을 바로 띄운다(2026-11-09 사장님 — 휴대폰에서 아래 판을 올려야 "참여하기"가 보였다).
-    // 이 페이지에서 한 번, "나중에" · ×를 누르면 하루 동안은 저절로 띄우지 않는다(아래 판 "참여하기"는 그대로). 별명이 없으면 띄우지 않는다(참여하기가 별명 창으로)
+    // 이 페이지에서 한 번, "나중에" · ×를 누르면 하루 동안은 저절로 띄우지 않는다(아래 판 "참여하기"는 그대로). 별명이 없으면 참여 창이 함께 받는다(2026-11-28)
     const HEX_LATER = 'lottodraw.hex.later';
     let joinAsked = false;
     function askJoin() {
         if (joinAsked || !hexMode || !terr || (terr.me && terr.me.joined)) return;
         const A = account(), u = A && A.session() && A.me() && A.me().user;
-        if (!u || !u.nick) return;
+        if (!u) return;
         let later = 0;
         try { later = Number(localStorage.getItem(HEX_LATER)) || 0; } catch (e) { /* 이 기기에서만 */ }
         if (Date.now() - later < 86400000) return;
@@ -1634,7 +1634,13 @@
             bottom = (r ? window.innerHeight - r.top : 40) + 6;
             root.style.setProperty('--bl-h', (r ? Math.round(window.innerHeight - r.top) : 0) + 'px');   // 아래 판 높이 — 지도 단추 · 카드 · 근처 목록이 그 위로(css)
         }
-        html.style.setProperty('--chat-dock', Math.round(bottom) + 'px');
+        // 지도 정보(ⓘ)를 펼치면 출처 글이 화면 폭만큼 길게 나와 채팅 밑에 깔린다(2026-11-28 사장님) — 펼친 동안은 채팅을 그 위로 밀어 올린다.
+        // 높이(--chat-h)는 그대로 두고 바닥만 올려, 창이 통째로 미끄러져 올라간다(css transition: bottom)
+        const attr = root.querySelector('.maplibregl-ctrl-attrib');
+        if (attr && attr !== dockAttr) { dockAttr = attr; new MutationObserver(() => chatDock()).observe(attr, { attributes: true, attributeFilter: ['class', 'open'] }); }
+        const lift = attr && attr.classList.contains('maplibregl-compact-show') && attr.offsetHeight
+            ? Math.max(0, Math.round(window.innerHeight - attr.getBoundingClientRect().top + 6 - bottom)) : 0;
+        html.style.setProperty('--chat-dock', Math.round(bottom + lift) + 'px');
         // 위 끝은 오른쪽 지도 단추 줄(전체 화면 · 나침반 · 내 위치 …)의 위 끝에 맞춘다(2026-11-13 사장님). 단추 줄은 지도 바닥에 붙어 있고
         // LottoHex 에서는 margin-bottom 이 판 높이 + 10px(css .is-hex … ctrl-bottom-right) — 판이 움직이는 중에도 같은 값으로 셈한다
         const ctrl = root.querySelector('.maplibregl-ctrl-bottom-right');
@@ -1648,7 +1654,7 @@
         const info = document.getElementById('sm-info');
         html.classList.toggle('chat-dock-busy', [card, nearPanel, minePanel, document.getElementById('sm-fun')].some(el => el && !el.hidden) || !!(info && info.open));   // 이색 판매점 목록 · 시도별 안내도
     }
-    let dockRO = null, dockCtrl = null;
+    let dockRO = null, dockCtrl = null, dockAttr = null;
     function initChatDock() {
         const mo = new MutationObserver(() => chatDock());
         [card, nearPanel, minePanel, terrPanel, document.getElementById('sm-fun')].forEach(el => el && mo.observe(el, { attributes: true, attributeFilter: ['hidden'] }));
@@ -2330,8 +2336,6 @@
         const jb = terrPanel.querySelector('.sm-terr-join');
         if (jb) jb.addEventListener('click', async () => {
             if (!(await member(T('LottoHex는 로그인한 회원이 참여합니다.', 'Sign in to join LottoHex.')))) return;
-            const u = A.me() && A.me().user;
-            if (!u || !u.nick) { terrPanel.querySelector('.sm-terr-msg').textContent = T('LottoHex에는 별명으로 나옵니다. 별명을 먼저 정해 주세요.', 'You appear by nickname. Choose one first.'); if (A.openNick) A.openNick(false); return; }
             if (hexMobile()) { drawConsent(); return; }   // 휴대폰: 가운데 창만 띄우고 아래 판은 그대로
             terrView = 'consent';
             drawTerr();
@@ -2354,66 +2358,126 @@
         if (nk) nk.addEventListener('click', () => { terrNews = null; drawTerr(); });
     }
     // 참여 동의(2026-11-07 사장님 — "이 기능을 쓰려면 먼저 동의"). 서버는 동의 문구 판(TERR_V)과 동의한 때를 적는다.
-    // 2026-11-09 사장님 — 안내 문단 없이 동의 한 줄 + 이용약관 링크(칸 · 별명 공개 같은 내용은 이용약관 8번 · 처리방침 4번에). 위치 동의가 아직이면
-    // 위치 줄을 따로 한 줄 더(두 동의는 따로 받는다), 둘 다 체크해야 참여 — 위치로 인증한 곳만 세니 위치 동의 없이는 칸을 가질 수 없다
+    // 2026-11-28 사장님 — "동의를 여러 번에 걸쳐 묻지 말고 한 번에": 한 창에 별명(없을 때, 비우면 자동 별명) + 전체 동의(만 19세 · LottoHex 참여 · 위치정보).
+    // 위치로 인증한 곳만 세니 위치 동의 없이는 블록을 가질 수 없다. 로그인 전이면 로그인 창이 같은 묶음을 받는다(hexLoginOpts)
     function drawConsent() {
         const A = account(), g = gpsCfg(), needGeo = !!g && !geoAgreed();
+        const u = (A && A.me() && A.me().user) || {};
         const html = '<button type="button" class="sm-close" aria-label="' + T('닫기', 'Close') + '">×</button>' +
-            '<h3>' + T('LottoHex 참여', 'Join LottoHex') + '</h3>' +   // 시험판 표시 없이(2026-11-09 사장님)
-            '<label class="sm-terr-agree"><input type="checkbox"> ' + T('LottoHex 참여에 동의합니다. (만 19세 이상)', 'I agree to join LottoHex. (19 or older)') + '</label>' +
-            (needGeo ? geoAgreeLine(false) : '') +
-            '<p class="sm-terr-btns"><button type="button" class="sm-terr-ok" disabled>' + T('참여', 'Join') + '</button> <button type="button" class="sm-terr-cancel">' + T('나중에', 'Later') + '</button></p>' +
-            termsLine() +
+            '<h3>' + T('LottoHex 시작하기', 'Start LottoHex') + '</h3>' +   // 시험판 표시 없이(2026-11-09 사장님)
+            (u.nick ? '' : '<label class="sm-agree-nick"><span>' + T('별명', 'Nickname') + '</span><input type="text" maxlength="12" autocomplete="nickname" placeholder="' +
+                T('비워 두면 자동으로 붙습니다', 'Leave empty for an automatic one') + '"></label>' +
+                '<p class="sm-small sm-agree-nick-note">' + T('블록 · 랭킹에 이 별명으로 나옵니다.', 'Shown on blocks and the ranking.') + '</p>') +
+            agreeHtml(false, needGeo) +
+            '<p class="sm-terr-btns"><button type="button" class="sm-terr-ok" disabled>' + T('시작하기', 'Start') + '</button> <button type="button" class="sm-terr-cancel">' + T('나중에', 'Later') + '</button></p>' +
             '<p class="sm-terr-msg" role="status"></p>';
         // 휴대폰 LottoHex 모드는 화면 가운데 중간 크기 창(2026-11-08 사장님 — "대문짝만하다, 지도가 보이게"). PC 는 왼쪽 칸 그대로
         let pop = null, el = terrPanel;
         if (hexMobile()) {
             pop = document.getElementById('sm-consent-pop');
             if (!pop) { pop = document.createElement('div'); pop.id = 'sm-consent-pop'; pop.className = 'sm-consent-pop'; pop.setAttribute('role', 'dialog'); pop.setAttribute('aria-modal', 'true'); root.appendChild(pop); }
-            pop.setAttribute('aria-label', T('LottoHex 참여', 'Join LottoHex'));
+            pop.setAttribute('aria-label', T('LottoHex 시작하기', 'Start LottoHex'));
             el = pop;
         }
         el.innerHTML = html;
         el.hidden = false;
         el.scrollTop = 0;
         const ok = el.querySelector('.sm-terr-ok');
-        agreeBoxes(el, ok);
+        agreeWire(el, all => { ok.disabled = !all; });
         const back = () => { terrView = 'main'; if (pop) pop.hidden = true; else drawTerr(); try { localStorage.setItem(HEX_LATER, String(Date.now())); } catch (e) { /* 이 기기에서만 */ } };
         el.querySelector('.sm-close').addEventListener('click', back);
         el.querySelector('.sm-terr-cancel').addEventListener('click', back);
+        const msg = el.querySelector('.sm-terr-msg');
         ok.addEventListener('click', async () => {
             ok.disabled = true;
+            msg.textContent = '';
+            const nickIn = el.querySelector('.sm-agree-nick input'), nick = nickIn ? nickIn.value.trim() : '';
+            let step = 'nick';
             try {
+                if (nick) await A.call('/api/me/nickname', { method: 'POST', body: { nickname: nick } });
+                step = 'join';
                 if (needGeo) {
                     const r = await A.call('/api/me/geo', { method: 'POST', body: { agree: true, v: g.geoV } });
                     if (A.patchUser) A.patchUser({ geo: r.user.geo });
                 }
-                const join = v => A.call('/api/territory/join', { method: 'POST', body: { agree: true, v } });
-                const sent = terrV();
-                try { await join(sent); }
-                catch (e) {
-                    // 동의 판이 맞지 않음(2026-11-16 — 태블릿에서 "동의해 주세요"만 되풀이): 이 탭이 들고 있는 서버 설정이 옛것일 때
-                    // (위치 인증을 켜기 전에 열어 둔 탭 · 설정을 못 받은 채). 서버 설정을 새로 받아 판이 다르면 그 판으로 한 번 더
-                    if (!(e && e.code === 'need_consent')) throw e;
-                    const fresh = await fetch(apiBase() + '/api/config', { cache: 'no-store' }).then(r => r.json()).then(c => c && c.login && c.login.terrV).catch(() => null);
-                    if (!fresh || fresh === sent) throw e;
-                    await join(fresh);
-                }
-                await A.refresh().catch(() => null);
+                const r = await joinHex(!nick);
+                if (A.applyUser) A.applyUser(r.user); else await A.refresh().catch(() => null);
                 terrView = 'main';
                 if (pop) pop.hidden = true;
+                if (A.hexToast) A.hexToast({ hex: true, nick: r.user.nick, auto: !!r.user.nickAuto && !u.nick });
                 await loadTerr();
                 drawTerrLayers();
                 drawTerr();
                 terrPanel.scrollTop = 0;
-                if (!flyMine() && needGeo) geoStart();   // 칸이 아직 없으면 내 위치로(위치를 막 켰을 때)
+                if (!flyMine() && needGeo) geoStart();   // 블록이 아직 없으면 내 위치로(위치를 막 켰을 때)
             } catch (e) {
                 ok.disabled = false;
-                el.querySelector('.sm-terr-msg').textContent = e && e.code === 'need_consent'
-                    ? T('동의 문구가 바뀌었습니다. 화면을 새로고침한 뒤 다시 참여해 주세요.', 'The agreement has changed. Please reload the page and join again.')
-                    : (e && e.message) || T('참여하지 못했습니다.', 'Could not join.');
+                const c = e && e.code;
+                msg.textContent = step === 'nick' && c === 'taken_nick' ? T('이미 쓰고 있는 별명입니다. 다른 별명을 적거나 비워 두세요.', 'That nickname is taken. Try another or leave it empty.')
+                    : step === 'nick' && c === 'reserved_nick' ? T('쓸 수 없는 별명입니다. 다른 별명을 적거나 비워 두세요.', 'That nickname is not allowed. Try another or leave it empty.')
+                    : step === 'nick' && c === 'bad_nick' ? T('별명은 한글·영문·숫자·밑줄(_)로 2~12자, 띄어쓰기 없이 적어 주세요.', 'Use 2–12 letters, numbers or _ with no spaces.')
+                    : c === 'need_consent' ? T('동의 문구가 바뀌었습니다. 화면을 새로고침한 뒤 다시 시작해 주세요.', 'The agreement has changed. Please reload the page and try again.')
+                    : (e && e.message) || T('시작하지 못했습니다.', 'Could not start.');
+                if (step === 'nick' && nickIn) nickIn.focus();
             }
         });
+    }
+    // 동의 묶음(참여 창 · 로그인 창이 같이 쓴다). 맨 위 "전체 동의" 한 칸이 아래 칸을 모두 켜고 끈다. signup: 로그인 창 — 이용약관 · 개인정보 처리방침 줄을 더한다
+    function agreeHtml(signup, needGeo) {
+        const line = (ko, en) => '<label class="sm-terr-agree"><input type="checkbox"> <span>' + T(ko, en) + '</span></label>';
+        return '<div class="sm-agree">' +
+            '<label class="sm-terr-agree sm-agree-all"><input type="checkbox"> <span>' + T('전체 동의', 'Agree to all') + '</span></label>' +
+            '<div class="sm-agree-items">' +
+            line('만 19세 이상입니다.', 'I am 19 or older.') +
+            (signup ? line('이용약관 · 개인정보 처리방침에 동의합니다.', 'I agree to the Terms and the Privacy Policy.') : '') +
+            line('LottoHex 참여에 동의합니다.', 'I agree to join LottoHex.') +
+            (needGeo ? line('위치정보 서비스 이용에 동의합니다.', 'I agree to the location-based service.') : '') +
+            '</div>' +
+            '<p class="sm-small sm-agree-links"><a href="terms.html#location" target="_blank" rel="noopener">' + T('이용약관', 'Terms of Service') + '</a>' +
+            (signup ? ' · <a href="privacy.html#members" target="_blank" rel="noopener">' + T('개인정보 처리방침', 'Privacy Policy') + '</a>' : '') + '</p>' +
+            '</div>';
+    }
+    function agreeWire(box, onChange) {
+        const all = box.querySelector('.sm-agree-all input'), items = [...box.querySelectorAll('.sm-agree-items input')];
+        const sync = () => { const done = items.every(x => x.checked); all.checked = done; onChange(done); };
+        all.addEventListener('change', () => { items.forEach(x => { x.checked = all.checked; }); sync(); });
+        items.forEach(x => x.addEventListener('change', sync));
+        sync();
+    }
+    // 참여 부르기. 동의 판이 맞지 않으면(2026-11-16 — 태블릿에서 "동의해 주세요"만 되풀이: 이 탭이 들고 있는 서버 설정이 옛것) 설정을 새로 받아 그 판으로 한 번 더.
+    // autoNick: 별명이 없으면 서버가 자동 별명을 붙이고 참여한다(한 번은 포인트 없이 바꾼다)
+    async function joinHex(autoNick) {
+        const A = account();
+        const join = v => A.call('/api/territory/join', { method: 'POST', body: { agree: true, v, autoNick: !!autoNick } });
+        const sent = terrV();
+        try { return await join(sent); }
+        catch (e) {
+            if (!(e && e.code === 'need_consent')) throw e;
+            const fresh = await fetch(apiBase() + '/api/config', { cache: 'no-store' }).then(r => r.json()).then(c => c && c.login && c.login.terrV).catch(() => null);
+            if (!fresh || fresh === sent) throw e;
+            return join(fresh);
+        }
+    }
+    // LottoHex 에서 여는 로그인 창(2026-11-28 사장님 — "로그인과 동시에 모든 항목 체크"): 동의 묶음을 넣고, 다 체크해야 구글 단추가 열린다.
+    // 로그인하자마자(새로 고치기 전) 위치 동의 · 참여(별명이 없으면 자동 별명)까지 해서, 새로 고친 화면은 이미 참여한 상태
+    function hexLoginOpts() {
+        const g = gpsCfg();
+        return {
+            extra: setLock => {
+                const box = document.createElement('div');
+                box.className = 'acct-hex';
+                box.innerHTML = '<p class="acct-hex-t">' + T('동의하면 로그인과 함께 LottoHex를 바로 시작합니다.', 'Agree, and LottoHex starts as you sign in.') + '</p>' + agreeHtml(true, !!g);
+                agreeWire(box, done => setLock(!done));
+                return box;
+            },
+            after: async () => {
+                const A = account();
+                if (g) await A.call('/api/me/geo', { method: 'POST', body: { agree: true, v: g.geoV } });
+                const r = await joinHex(true);
+                const u = (r && r.user) || {};
+                return { hex: true, nick: u.nick || '', auto: !!u.nickAuto };
+            },
+        };
     }
     function initTerr() {
         const A = account();
@@ -3184,7 +3248,7 @@
     async function member(reason) {
         const A = window.LottoAccount;
         if (A && A.ready) await A.ready;
-        if (A && A.loginOn && A.loginOn() && !A.session()) { A.openLogin(reason); return false; }
+        if (A && A.loginOn && A.loginOn() && !A.session()) { A.openLogin(reason, hexMode ? hexLoginOpts() : undefined); return false; }   // LottoHex 에서는 동의 묶음을 함께
         return true;
     }
     // 1등 방식을 바꾸면 점 · 숫자를 다시 센다

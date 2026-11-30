@@ -241,11 +241,6 @@ function seat(list, x) {   // 줄에서 x 의 자리(이진 탐색)
     while (lo < hi) { const mid = (lo + hi) >> 1; if (order(list[mid], x) < 0) lo = mid + 1; else hi = mid; }
     return lo;
 }
-function above(list, total) {   // total 보다 점수가 높은 회원 수. 같은 점수는 같은 순위라 순위 = above + 1
-    let lo = 0, hi = list.length;
-    while (lo < hi) { const mid = (lo + hi) >> 1; if (list[mid].total > total) lo = mid + 1; else hi = mid; }
-    return lo;
-}
 
 export class Community {
     constructor(state) {
@@ -346,6 +341,21 @@ export class Community {
     async unqueueNick(user) {
         delete user.nickDue;
         await this.storage.delete('q:' + user.sub);
+    }
+    // 자동 별명 하나를 골라 회원 기록에 붙인다(겹치지 않는 것, 30번 안에). 저장은 부른 쪽이 한다
+    async giveAutoNick(user, now) {
+        let nick = null;
+        for (let i = 0; i < 30 && !nick; i++) {
+            const c = autoNickName();
+            if (!(await this.storage.get('n:' + c.toLowerCase()))) nick = c;
+        }
+        if (!nick) return null;
+        await this.storage.put('n:' + nick.toLowerCase(), user.sub);
+        user.nick = nick;
+        user.nickAt = now;
+        user.nickAuto = true;
+        await this.unqueueNick(user);
+        return nick;
     }
 
     // 답글 알림 한 줄 더하기(안 읽은 수 user.ntN 도 함께)
@@ -665,10 +675,11 @@ const OPS = {
     },
 
     // 영역 참여(동의). 별명이 있어야 한다(칸 · 랭킹에 별명으로 나온다). cells: { 판매점 번호: 칸 } — 지금 다녀온 곳의 칸(Worker 가 찾는다)
-    async terrJoin({ sub, now, v, cells }) {
+    // autoNick: 별명이 없으면 자동 별명을 바로 붙이고 참여한다(2026-11-28 사장님 — "LottoHex 시작 단계가 너무 많다", 한 번은 포인트 없이 바꾼다)
+    async terrJoin({ sub, now, v, cells, autoNick }) {
         const user = await this.storage.get('u:' + sub);
         if (!user) return { error: 'no_user' };
-        if (!user.nick) return { error: 'need_nick' };
+        if (!user.nick && !(autoNick && !user.staff && await this.giveAutoNick(user, now))) return { error: 'need_nick' };
         const first = !user.terr;
         user.terr = { at: first ? now : user.terr.at, v };
         if (user.ad && !user.ad.h) { user.ad.h = now; await this.adBump(user.ad, 'h', now); }   // 광고로 가입한 회원의 첫 LottoHex 참여(그만뒀다 다시 들어와도 한 번)
@@ -967,12 +978,14 @@ const OPS = {
     // 메모리의 랭킹 줄로 센다 — 회원이 몇 명이든 읽는 것은 내 기록 한 줄뿐이다.
     async ranking({ sub, limit }) {
         const list = await this.boardList();
-        const top = list.slice(0, limit || 50).map(x => Object.assign({ rank: above(list, x.total) + 1, nick: x.nick, points: x.total, days: x.days }, x.tt ? { tt: x.tt } : {}));   // tt: 단 칭호 [한, 영](있을 때만)
+        // 순위는 줄의 자리 그대로(2026-11-28 사장님 — "27등이 10명"처럼 같은 순위를 여럿 두지 않고, 같은 포인트면 먼저 가입한 회원이 앞)
+        const top = list.slice(0, limit || 50).map((x, i) => Object.assign({ rank: i + 1, nick: x.nick, points: x.total, days: x.days }, x.tt ? { tt: x.tt } : {}));   // tt: 단 칭호 [한, 영](있을 때만)
         let me = null;
         const user = sub && await this.storage.get('u:' + sub);
         if (user && !user.staff) {   // 운영자는 순위에서 뺀다
             const s = score(user);
-            me = Object.assign({ rank: above(list, s.total) + 1, of: list.length + (user.nick ? 0 : 1), nick: user.nick || null }, hideSecret(s));
+            // 줄에 있으면 그 자리, 별명이 없어 줄에 없으면 들어갈 자리(같은 포인트 · 가입 순 규칙 그대로)
+            me = Object.assign({ rank: seat(list, { sub, total: s.total, created: user.createdAt || 0 }) + 1, of: list.length + (user.nick ? 0 : 1), nick: user.nick || null }, hideSecret(s));
         }
         return { top, me, total: list.length };
     },
@@ -1223,17 +1236,8 @@ const OPS = {
                 await this.storage.delete('q:' + sub);
                 continue;
             }
-            let nick = null;
-            for (let i = 0; i < 30 && !nick; i++) {
-                const c = autoNickName();
-                if (!(await this.storage.get('n:' + c.toLowerCase()))) nick = c;
-            }
+            const nick = await this.giveAutoNick(user, now);
             if (!nick) continue;   // 다 겹치면 다음 시간에 다시
-            await this.storage.put('n:' + nick.toLowerCase(), sub);
-            user.nick = nick;
-            user.nickAt = now;
-            user.nickAuto = true;
-            await this.unqueueNick(user);
             await this.saveUser(user);
             named.push(nick);
         }
