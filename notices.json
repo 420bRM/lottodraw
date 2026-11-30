@@ -12,7 +12,7 @@
           "번호 생성기에 '직전 회차 번호' 막대를 더했습니다(로그인 회원). 직전 회차 당첨번호가 딱 1개 · 2개 · 3개 든 조합만 만듭니다.",
           "로그인 창에서 LottoHex 땅따먹기 게임을 소개합니다.",
           "휴대폰 머리글의 로그인 · 랭킹 · 5개월 통계 · KO/EN 단추가 좁은 화면이나 로그인한 상태에서도 한 줄에 들어갑니다.",
-          "화면 오른쪽 아래 MAP · 낮/밤 단추가 뒤가 은은하게 비치는 반투명 단추로 바뀌었습니다."
+          "화면 오른쪽 아래 MAP · 낮/밤 단추가 반투명으로 바뀌어 뒤 내용이 비쳐 보입니다."
         ]
       },
       "en": {
@@ -23,7 +23,7 @@
           "The number generator has a new 'From last draw' slider (members). It makes only sets with exactly 1, 2 or 3 of the last draw's winning numbers.",
           "The sign-in window now introduces LottoHex, the territory game.",
           "On phones, the sign-in, ranking, five-month stats and KO/EN buttons in the header now stay on one line, even on narrow screens or when signed in.",
-          "The MAP and day/night buttons at the bottom right are now frosted, see-through buttons."
+          "The MAP and day/night buttons at the bottom right are now see-through, so you can see the page behind them."
         ]
       }
     },
