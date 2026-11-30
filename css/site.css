@@ -1967,8 +1967,9 @@ details.pchart[open] > .pchart-fold { margin-bottom: 8px; }
 
 /* 판매점 지도 가는 길(js/theme.js): "MAP" 동그란 단추(낮/밤 단추 위, PC · 휴대폰) · 바닥글 아래 띠(생성기 본문과 같은 폭, 배경은 실제 지도 화면) */
 .map-fab { position: fixed; right: 16px; bottom: 66px; z-index: 89; display: inline-flex; align-items: center; justify-content: center; width: 40px; height: 40px;
-    border-radius: 50%; background: var(--brand-bg, var(--brand)); color: #fff; box-shadow: 0 4px 12px rgba(0, 48, 135, 0.3);
-    font: bold var(--fs-5)/1 var(--font); letter-spacing: .02em; text-decoration: none; }
+    box-sizing: border-box; border: 1px solid var(--line); border-radius: 50%; background: var(--surface, #fff); color: var(--brand); box-shadow: 0 4px 12px rgba(0, 0, 0, 0.18);
+    font: bold var(--fs-5)/1 var(--font); letter-spacing: .02em; text-decoration: none; }   /* 낮/밤 단추와 같은 색(2026-12-01 사장님 — "MAP 버튼 색상도 밤낮 버튼이랑 맞추자") */
+.map-fab:hover { border-color: var(--brand); }
 .map-band { display: flex; align-items: center; gap: 24px; box-sizing: border-box; width: calc(min(1440px, 100%) - 40px); min-height: 148px; margin: 0 auto 112px; padding: 24px 28px;   /* 아래 여백: 맨 아래까지 내려도 오른쪽 아래 떠 있는 단추(MAP · 낮/밤 · 채팅)에 가리지 않게 */
     border: 1px solid #dde2ea; border-radius: 12px; color: #333; text-decoration: none; box-shadow: 0 2px 10px rgba(0, 0, 0, .08);
     background: linear-gradient(90deg, #fff 0%, rgba(255, 255, 255, .96) 30%, rgba(255, 255, 255, .55) 52%, rgba(246, 246, 243, 0) 78%),
@@ -2324,17 +2325,13 @@ html.chat-kb .chat-panel { transform: translateY(calc(-1 * var(--chat-kb, 0px)))
 
 /* ───── 떠 있는 MAP · 낮/밤 단추를 반투명 유리로(2026-11-30 사장님 — "MAP 이랑 밤낮 모드 버튼을 반투명으로, 메뉴바는 투명도 없이") ─────
    BIGART 메뉴바(big-art-homepage .nav-glass)처럼 바탕을 비치게 깔고 뒤를 흐리게 · 채도 조금 올림 · 옅은 테두리.
-   MAP 은 파란 바탕 그대로 비치게, 낮/밤은 흰(밤엔 남색) 바탕. 흐림을 못 하는 브라우저는 예전처럼 불투명.
+   MAP 도 낮/밤과 같은 흰(밤엔 남색) 바탕 · 파란 글자(2026-12-01). 흐림을 못 하는 브라우저는 예전처럼 불투명.
    2026-12-01 사장님 — "투명도가 전혀 느껴지지 않는다": 흰 바탕 위에서도 뒤 글자가 비쳐 보이게 MAP 50% · 낮/밤 30%, 흐림은 3px 로 약하게 */
 @supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
-    .theme-btn {
+    :root[data-theme="dark"] .theme-btn { border-color: rgba(255, 255, 255, .18); background: rgba(22, 28, 38, .35); }
+    .theme-btn, .map-fab {
         border-color: rgba(31, 29, 26, .16); background: rgba(255, 255, 255, .3); box-shadow: 0 2px 8px rgba(0, 0, 0, .12);
         -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px);
     }
-    :root[data-theme="dark"] .theme-btn { border-color: rgba(255, 255, 255, .18); background: rgba(22, 28, 38, .35); }
-    .map-fab {
-        border: 1px solid rgba(255, 255, 255, .35); box-sizing: border-box; background: rgba(0, 48, 135, .5); box-shadow: 0 2px 8px rgba(0, 48, 135, .18);
-        -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px); text-shadow: 0 1px 2px rgba(0, 0, 0, .35);
-    }
-    :root[data-theme="dark"] .map-fab { background: rgba(43, 95, 208, .5); }
+    :root[data-theme="dark"] .map-fab { border-color: rgba(255, 255, 255, .18); background: rgba(22, 28, 38, .35); color: #ffd54a; }   /* 밤: 낮/밤 단추의 해 색과 같게 */
 }
