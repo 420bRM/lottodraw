@@ -466,7 +466,7 @@
                 menu.hidden = !open;
                 btn.setAttribute('aria-expanded', open ? 'true' : 'false');
                 if (open) placeMenu(menu, wrap);
-            } } }, [(me.user && me.user.nick) || tr('acct.mine', '내 계정')]);
+            } } }, [el('span', { className: 'acct-nick-t', text: (me.user && me.user.nick) || tr('acct.mine', '내 계정') })]);   // 휴대폰에서 자리가 모자라면 …(js/theme.js fitHead)
             const trial = me.user && me.user.trial;
             if (me.user && me.user.nick) menu.appendChild(el('p', { className: 'acct-nick', text: me.user.nick }));
             menu.appendChild(el('p', { className: 'acct-email', text: me.user ? me.user.email : '' }));
@@ -497,8 +497,8 @@
             });
         }
         // 랭킹은 메뉴가 아니라 계정 단추 옆에 묶어 둔다
-        const rank = el('a', { className: 'acct-rank', href: root + 'ranking.html', title: tr('nav.ranking', '랭킹') }, [
-            el('span', { 'aria-hidden': 'true', text: '🏆' }), ' ', tr('nav.ranking', '랭킹'),
+        const rank = el('a', { className: 'acct-rank', href: root + 'ranking.html', title: tr('nav.ranking', '랭킹'), 'aria-label': tr('nav.ranking', '랭킹') }, [
+            el('span', { 'aria-hidden': 'true', text: '🏆' }), ' ', el('span', { className: 'acct-rank-t', text: tr('nav.ranking', '랭킹') }),   // 휴대폰에서 자리가 모자라면 🏆 만(js/theme.js fitHead)
         ]);
         if (/(^|\/)ranking\.html$/.test(location.pathname)) rank.setAttribute('aria-current', 'page');
         wrap.appendChild(rank);

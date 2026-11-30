@@ -2255,6 +2255,14 @@ html.chat-kb .chat-panel { transform: translateY(calc(-1 * var(--chat-kb, 0px)))
     .banner-right .latest-callout { flex: 1 1 calc(100% - 40px); }
     .banner-right .notice-btn { order: 0; margin-left: auto; }
 }
+/* 휴대폰 머리글 둘째 줄이 넘쳐 KO/EN 이 다음 줄로 밀리면 차례로 줄인다(js/theme.js fitHead — 2026-11-30 사장님).
+   로그인한 사람은 별명 단추가 길어 390px 에서도 넘쳤다. 글자 크기는 그대로 두고 여백 · 글자 수만 */
+@media (max-width: 599px) {
+    .banner-right.fit-1 .lang-switch button { padding: 0 4px; }
+    .banner-right.fit-2 .acct-rank-t { display: none; }
+    .banner-right.fit-2 .acct-rank { padding: 0 8px; }
+    .banner-right.fit-3 .acct-nick-t { max-width: 72px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+}
 .notice-btn {
     position: relative; display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box; width: 28px; height: 28px;
     border: 1px solid var(--line); border-radius: 6px; background: var(--surface, #fff); color: var(--text);

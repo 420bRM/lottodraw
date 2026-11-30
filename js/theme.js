@@ -137,6 +137,26 @@
             }
             tabbar(navUl);
             notices();
+            fitHead();
+        }
+
+        // 휴대폰 머리글 둘째 줄(로그인 · 랭킹 · 5개월 통계 · KO/EN)이 한 줄에 들게(2026-11-30 사장님 — "한영 단추도 위로 올려 넣을 수 있을 것 같은데").
+        // 넘치면 차례로 줄인다: ① 언어 단추 여백 ② 랭킹은 🏆 만 ③ 긴 별명은 …(css .banner-right.fit-1 ~ 3). 로그인 단추 · 별명은 나중에 붙어 지켜본다
+        function fitHead() {
+            const right = document.querySelector('header.banner .banner-right');
+            if (!right || !window.matchMedia) return;
+            const phone = matchMedia('(max-width: 599px)');
+            const STEPS = ['fit-1', 'fit-2', 'fit-3'];
+            const fit = () => {
+                right.classList.remove(...STEPS);
+                const lang = right.querySelector('.lang-switch'), st = right.querySelector('.sticker');
+                if (!phone.matches || !lang || !st) return;
+                for (const c of STEPS) { if (lang.offsetTop <= st.offsetTop) break; right.classList.add(c); }
+            };
+            fit();
+            new MutationObserver(fit).observe(right, { childList: true, subtree: true, characterData: true });
+            window.addEventListener('resize', fit);
+            if (document.fonts && document.fonts.ready) document.fonts.ready.then(fit);
         }
 
         // 휴대폰 아래 메뉴(2026-11-30 사장님 — "메뉴를 아래로 내리기, truevolumes.com 방식"): 위 메뉴(nav.nav)의 링크로 화면 아래 고정 탭을 만든다.
