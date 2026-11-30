@@ -81,6 +81,27 @@ const hi = CS.scan({ include: inc, exclude: exc });
 check(`고정수 3·10·20 · 제외수 1·2·45: 전체 ${directTotal.toLocaleString()}개`, hi.total === directTotal, hi.total);
 check('같은 조건(패턴 20개 · AC 7 이상 · 2개 연속)의 남은 수가 직접 센 것과 같다', CS.count(hi, { pat: ALL_MASK, acMin: 7, run: 2 }).ok === direct, CS.count(hi, { pat: ALL_MASK, acMin: 7, run: 2 }).ok + ' vs ' + direct);
 
+// 3-1) 직전 회차 번호 딱 n개(2026-11-30): 고정수에 든 직전 번호는 n 에 들어가고, 제외수에 든 직전 번호는 못 고른다 — 직접 센 것과 같다
+{
+    const last = [3, 9, 19, 23, 28, 44], inc2 = [3, 10], exc2 = [1, 2, 19];
+    const free2 = []; for (let x = 1; x <= 45; x++) if (!inc2.includes(x) && !exc2.includes(x)) free2.push(x);
+    for (const want of [1, 2, 3]) {
+        let tot = 0, ok = 0;
+        for (let a = 0; a < free2.length; a++) for (let b = a + 1; b < free2.length; b++) for (let c = b + 1; c < free2.length; c++) for (let d = c + 1; d < free2.length; d++) {
+            const s = inc2.concat([free2[a], free2[b], free2[c], free2[d]]).sort((x, y) => x - y);
+            if (CS.carryOf(s, last) !== want) continue;
+            tot++;
+            if (!box.patternHit(s, new Set(ALL_IDS)) && box.acOf(s) >= 7) ok++;
+        }
+        const h = CS.scan({ include: inc2, exclude: exc2, carry: { nums: last, n: want } });
+        check(`직전 번호 딱 ${want}개(고정 3 · 제외 19): 전체 ${tot.toLocaleString()}개 · 패턴 20개 + AC 7 이상 ${ok.toLocaleString()}개`,
+            h.total === tot && CS.count(h, { pat: ALL_MASK, acMin: 7 }).ok === ok, h.total + ' / ' + CS.count(h, { pat: ALL_MASK, acMin: 7 }).ok);
+        const sp = CS.sample({ include: inc2, exclude: exc2, carry: { nums: last, n: want }, cond: { pat: ALL_MASK, acMin: 7 }, k: 5 });
+        check(`직전 번호 딱 ${want}개: 뽑힌 5개가 모두 딱 ${want}개`, sp.picks.length === 5 && sp.picks.every(x => CS.carryOf(x, last) === want && inc2.every(n => x.includes(n)) && !exc2.some(n => x.includes(n))));
+    }
+    check('직전 번호를 고정수로 n개보다 많이 두면 0개', CS.scan({ include: [3, 9], carry: { nums: last, n: 1 } }).total === 0);
+}
+
 // 4) 정확 표집: 뽑힌 조합이 조건을 지키고, 지난 당첨 조합은 빼고, 겹치지 않는다
 const past = { '1,2,3,4,5,6': 9999 };
 const sm = CS.sample({ include: [7], exclude: [], cond: { pat: ALL_MASK, acMin: 9, acExact: true, run: 3 }, past, k: 5 });

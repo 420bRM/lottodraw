@@ -135,6 +135,100 @@
                 li.insertBefore(hx, li.firstChild);
                 navUl.appendChild(li);
             }
+            tabbar(navUl);
+            notices();
+        }
+
+        // 휴대폰 아래 메뉴(2026-11-30 사장님 — "메뉴를 아래로 내리기, truevolumes.com 방식"): 위 메뉴(nav.nav)의 링크로 화면 아래 고정 탭을 만든다.
+        // 아이콘 + 짧은 이름. 휴대폰(599px 밑)에서만 보이고 그때 위 메뉴를 감춘다(css html.has-tabbar) — 이 파일이 못 돌면 위 메뉴가 그대로 남는다.
+        // 메뉴는 1,300쪽에 박혀 있어 여기서 만든다. 판매점 지도 · LottoHex 는 머리글 오른쪽 위에 있어 넣지 않는다
+        function tabbar(ul) {
+            if (!ul || document.getElementById('tabbar')) return;
+            const I = d => '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">' + d + '</svg>';
+            const TAB = {
+                'nav.index': ['tab.gen', '생성기', I('<rect x="4" y="4" width="16" height="16" rx="4"/><path d="M9 9h.01M15 9h.01M9 15h.01M15 15h.01M12 12h.01" stroke-width="2.6"/>')],
+                'nav.draws': ['tab.draws', '당첨번호', I('<circle cx="6" cy="7" r="2"/><circle cx="6" cy="12" r="2"/><circle cx="6" cy="17" r="2"/><path d="M11 7h9M11 12h9M11 17h9"/>')],
+                'nav.topPrize': ['tab.top', 'TOP 50', I('<path d="M8 4h8v5a4 4 0 0 1-8 0zM8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4M12 13v4M8 20h8M10 17h4"/>')],
+                'nav.tax': ['tab.tax', '실수령액', I('<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8 7h8"/><path d="M8.5 12h.01M12 12h.01M15.5 12h.01M8.5 16h.01M12 16h.01M15.5 16h.01" stroke-width="2.4"/>')],
+                'nav.blog': ['tab.blog', '블로그', I('<path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5M9 12h7M9 16h5"/>')],
+                'nav.about': ['tab.about', '소개', I('<circle cx="12" cy="12" r="9"/><path d="M12 11v6"/><path d="M12 7.5h.01" stroke-width="2.6"/>')],
+            };
+            const bar = document.createElement('nav');
+            bar.id = 'tabbar';
+            bar.className = 'tabbar';
+            bar.setAttribute('aria-label', tr('tab.aria', '아래 메뉴'));
+            ul.querySelectorAll(':scope > li:not(.nav-map) > a').forEach(a => {
+                const t = TAB[a.dataset.i18n];
+                const x = document.createElement('a');
+                x.href = a.getAttribute('href');
+                if (a.getAttribute('aria-current')) x.setAttribute('aria-current', a.getAttribute('aria-current'));
+                x.innerHTML = (t ? t[2] : I('<circle cx="12" cy="12" r="3"/>')) + '<span></span>';
+                x.lastChild.textContent = t ? tr(t[0], t[1]) : a.textContent.trim();
+                bar.appendChild(x);
+            });
+            if (!bar.children.length) return;
+            bar.style.setProperty('--tabs', String(bar.children.length));
+            document.body.appendChild(bar);
+            // 배포 직후 옛 site.css 를 쥔 브라우저: 모양 없는 메뉴가 페이지 끝에 붙는다 — 그때는 빼고 위 메뉴를 그대로 둔다(다음에 열 때 생긴다)
+            if (getComputedStyle(bar).display === 'block') { bar.remove(); return; }
+            root.classList.add('has-tabbar');
+        }
+
+        // 공지사항(2026-11-30 사장님 — "메뉴 자리가 부족하니 푸터 등 적절한 자리"): 머리글 종 단추(새 공지가 있으면 빨간 점) · 바닥글 메뉴 끝 "공지사항" ·
+        // 첫 화면 머리글 아래 한 줄(새 공지가 있을 때만, × 로 닫음). 목록은 notice.html(notices.json 에서 tools/build-static-stats.js 가 만든다).
+        // 읽은 공지는 이 브라우저에 적는다(lottodraw.notice.seen = 가장 최근에 본 공지 번호). 14일이 지난 공지는 새 공지로 알리지 않는다
+        function notices() {
+            const SEEN = 'lottodraw.notice.seen';
+            const page = base + 'notice.html';
+            const foot = document.querySelector('footer.footer .footer-nav');
+            if (foot && !foot.querySelector('a[href$="notice.html"]')) {
+                const li = document.createElement('li');
+                li.innerHTML = '<a></a>';
+                li.firstChild.href = page;
+                li.firstChild.textContent = tr('footer.notice', '공지사항');
+                foot.appendChild(li);
+            }
+            const right = document.querySelector('header.banner .banner-right');
+            let bell = null;
+            if (right && !right.querySelector('.notice-btn')) {
+                bell = document.createElement('a');
+                bell.className = 'notice-btn';
+                bell.href = page;
+                bell.setAttribute('aria-label', tr('notice.title', '공지사항'));
+                bell.title = bell.getAttribute('aria-label');
+                bell.innerHTML = '<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 16v-5a6 6 0 0 1 12 0v5l2 2H4z"/><path d="M10 20.5a2 2 0 0 0 4 0"/></svg>';
+                const lang = right.querySelector('.lang-switch');
+                right.insertBefore(bell, lang || null);
+            }
+            const onPage = /(^|\/)notice\.html$/.test(location.pathname);
+            fetch(base + 'notices.json', { cache: 'no-cache' }).then(r => (r.ok ? r.json() : null)).then(d => {
+                const top = d && d.items && d.items[0];
+                if (!top) return;
+                let seen = '';
+                try { seen = localStorage.getItem(SEEN) || ''; } catch (e) { /* 이 페이지에서만 */ }
+                const mark = () => { try { localStorage.setItem(SEEN, top.id); } catch (e) { /* 이 페이지에서만 */ } if (bell) bell.classList.remove('is-new'); };
+                if (onPage) { mark(); return; }
+                const fresh = top.id > seen && Date.now() - Date.parse(top.date + 'T00:00:00+09:00') < 14 * 86400000;
+                if (!fresh) return;
+                if (bell) { bell.classList.add('is-new'); bell.setAttribute('aria-label', tr('notice.new', '공지사항 (새 공지)')); }
+                // 첫 화면에만 한 줄 띠(머리글 바로 아래)
+                const home = document.querySelector('main.home-main');
+                const head = document.querySelector('header.banner');
+                if (!home || !head) return;
+                const en = window.I18N && window.I18N.lang === 'en' && top.en ? top.en : top.ko;
+                const strip = document.createElement('div');
+                strip.className = 'notice-strip';
+                strip.innerHTML = '<a><b></b><span></span></a><button type="button">×</button>';
+                strip.firstChild.href = page + '#n-' + top.id;
+                strip.querySelector('b').textContent = tr('notice.tag', '공지');
+                strip.querySelector('span').textContent = (en && en.title) || '';
+                strip.lastChild.setAttribute('aria-label', tr('acct.close', '닫기'));
+                strip.firstChild.addEventListener('click', mark);
+                strip.lastChild.addEventListener('click', () => { mark(); strip.remove(); });
+                const nav = document.querySelector('nav.nav');
+                (nav || head).insertAdjacentElement('afterend', strip);
+                if (getComputedStyle(strip).display !== 'flex') strip.remove();   // 옛 site.css — 다음에 열 때
+            }).catch(() => { /* 공지를 못 받으면 단추만 */ });
         }
 
         // 채팅 말풍선 · 창 바로 위에 앉는다. 채팅은 나중에 붙고(js/account.js → js/chat.js) 열고 닫으면 높이가 바뀌어 지켜본다

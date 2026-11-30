@@ -113,9 +113,33 @@
         return '';
     }
 
+    // 직전 회차 번호 딱 n개(2026-11-30 사장님 — 회원 기능): carry = { nums: 직전 회차 6개, n }.
+    // "직전 번호 중 정확히 n개" = 그 6개 중 n개를 고정수로, 나머지를 제외수로 둔 경우들의 합이라(경우끼리 겹치지 않는다) 경우마다 그대로 훑는다.
+    // 고정수에 든 직전 번호는 n 에 들어가고, 제외수에 든 직전 번호는 고를 수 없다. 돌려주는 수(total)는 n개 조건에 맞는 조합 수
+    function walk(o, visit) {
+        const cy = o.carry;
+        if (!cy || !cy.n || !Array.isArray(cy.nums) || !cy.nums.length) return walkOne(o, visit);
+        const inc = o.include || [], excl = new Set(o.exclude || []);
+        const have = cy.nums.filter(n => inc.includes(n)).length;
+        const free = cy.nums.filter(n => !inc.includes(n) && !excl.has(n));
+        const want = cy.n - have;
+        if (want < 0 || want > free.length) return 0;
+        let total = 0;
+        (function pick(start, chosen) {
+            if (chosen.length === want) {
+                total += walkOne(Object.assign({}, o, { include: inc.concat(chosen), exclude: [...excl].concat(free.filter(n => !chosen.includes(n))) }), visit);
+                return;
+            }
+            for (let i = start; i <= free.length - (want - chosen.length); i++) pick(i + 1, chosen.concat(free[i]));
+        })(0, []);
+        return total;
+    }
+    // 직전 회차 번호가 몇 개 들었나(오름차순이 아니어도 된다)
+    const carryOf = (nums, last) => nums.reduce((k, n) => k + (last.includes(n) ? 1 : 0), 0);
+
     // 전수 훑기: include(꼭 넣을 번호) · exclude(뺄 번호)로 만들 수 있는 조합을 모두 돌며 visit(mask, ac, run, band, nums, score) 을 부른다.
     // 단계마다 성질 AND · 합계 · 제곱수 · 인기 점수 · 차이 비트(1~31 은 lo, 32~44 는 hi)를 쌓아 끝에서 덧셈만 한다 — 815만 개가 PC 에서 1초 안팎
-    function walk(o, visit) {
+    function walkOne(o, visit) {
         const inc = (o.include || []).slice().sort((a, b) => a - b);
         const excl = new Set(o.exclude || []);
         const w = o.w || null;
@@ -221,5 +245,5 @@
         return out;
     }
 
-    return { TOTAL: TOTAL, scan: scan, count: count, sample: sample, classify: classify, failOf: failOf, walk: walk, bandOf: bandOf };
+    return { TOTAL: TOTAL, scan: scan, count: count, sample: sample, classify: classify, failOf: failOf, walk: walk, bandOf: bandOf, carryOf: carryOf };
 }));
