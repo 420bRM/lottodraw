@@ -57,49 +57,46 @@
     <main class="prose stat-page">
         <nav class="breadcrumb" aria-label="현재 위치" data-i18n-attr="aria-label:crumb.aria"><a href="index.html" data-i18n="crumb.home">홈</a> › <span data-i18n-en="Notices">공지사항</span></nav>
         <h1 data-i18n-en="Notices">공지사항</h1>
-        <p class="stat-lead"><span data-i18n-en="New features, changes and announcements, newest first.">새 기능 · 바뀐 점 · 운영 안내를 최근 것부터 알립니다.</span></p>
+        <p class="stat-lead"><span data-i18n-en="New features, changes and announcements, newest first. Tap a title to read it.">새 기능 · 바뀐 점 · 운영 안내를 최근 것부터 알립니다. 제목을 누르면 펼쳐집니다.</span></p>
 
-        <ol class="notice-list">
-            <li class="notice-item" id="n-2026-11-30-2">
-                <h2 data-i18n-en="A bottom menu on phones, notices, and 'From last draw' in the generator">휴대폰 아래 메뉴 · 공지사항 · 생성기 '직전 회차 번호'</h2>
-                <time datetime="2026-11-30">2026.11.30</time>
-                <ul>
+        <div class="notice-board">
+            <div class="notice-board-head" aria-hidden="true"><span data-i18n-en="No.">번호</span><span data-i18n-en="Title">제목</span><span data-i18n-en="Date">날짜</span></div>
+            <details class="notice-item" id="n-2026-11-30-2">
+                <summary><span class="notice-no">4</span><span class="notice-title" data-i18n-en="A bottom menu on phones, notices, and 'From last draw' in the generator">휴대폰 아래 메뉴 · 공지사항 · 생성기 '직전 회차 번호'</span><time datetime="2026-11-30">2026.11.30</time></summary>
+                <ul class="notice-body">
                     <li data-i18n-en="On phones the menu now sits at the bottom of the screen, within reach of your thumb on every page.">휴대폰에서 메뉴가 화면 아래로 내려왔습니다. 어느 쪽에서든 엄지로 바로 옮겨 다닐 수 있습니다.</li>
                     <li data-i18n-en="We added this notices page. A red dot on the bell button in the header means there is something new.">공지사항을 만들었습니다. 새 공지가 있으면 머리글의 종 단추에 빨간 점이 뜹니다.</li>
                     <li data-i18n-en="The number generator has a new 'From last draw' slider (members). It makes only sets with exactly 1, 2 or 3 of the last draw's winning numbers.">번호 생성기에 '직전 회차 번호' 막대를 더했습니다(로그인 회원). 직전 회차 당첨번호가 딱 1개 · 2개 · 3개 든 조합만 만듭니다.</li>
                     <li data-i18n-en="The sign-in window now introduces LottoHex, the territory game.">로그인 창에서 LottoHex 땅따먹기 게임을 소개합니다.</li>
                     <li data-i18n-en="On phones, the sign-in, ranking, five-month stats and KO/EN buttons in the header now stay on one line, even on narrow screens or when signed in.">휴대폰 머리글의 로그인 · 랭킹 · 5개월 통계 · KO/EN 단추가 좁은 화면이나 로그인한 상태에서도 한 줄에 들어갑니다.</li>
-                    <li data-i18n-en="The MAP and day/night buttons at the bottom right are now frosted, see-through buttons.">화면 오른쪽 아래 MAP · 낮/밤 단추가 뒤가 은은하게 비치는 반투명 단추로 바뀌었습니다.</li>
+                    <li data-i18n-en="The MAP and day/night buttons at the bottom right are now see-through, so you can see the page behind them.">화면 오른쪽 아래 MAP · 낮/밤 단추가 반투명으로 바뀌어 뒤 내용이 비쳐 보입니다.</li>
                 </ul>
-            </li>
-            <li class="notice-item" id="n-2026-11-30-1">
-                <h2 data-i18n-en="Start LottoHex at once, phone fixes, ranking order">LottoHex 바로 시작 · 휴대폰 화면 고침 · 랭킹 순위</h2>
-                <time datetime="2026-11-30">2026.11.30</time>
-                <ul>
+            </details>
+            <details class="notice-item" id="n-2026-11-30-1">
+                <summary><span class="notice-no">3</span><span class="notice-title" data-i18n-en="Start LottoHex at once, phone fixes, ranking order">LottoHex 바로 시작 · 휴대폰 화면 고침 · 랭킹 순위</span><time datetime="2026-11-30">2026.11.30</time></summary>
+                <ul class="notice-body">
                     <li data-i18n-en="You can start LottoHex with a single 'Agree to all' in the sign-in window. You can change your nickname once for free later.">LottoHex는 로그인 창에서 '전체 동의' 한 번이면 바로 시작합니다. 별명은 나중에 한 번 무료로 바꿀 수 있습니다.</li>
                     <li data-i18n-en="The 'Retailer map · LottoHex' buttons now stay in the header on every page.">어느 쪽에 있든 머리글에 '판매점 지도 · LottoHex' 단추가 늘 보입니다.</li>
                     <li data-i18n-en="On phones the chat window moves up above the keyboard, and slides out of the way when you open the map info (ⓘ).">휴대폰에서 채팅을 쓰면 창이 키보드 바로 위로 올라오고, 지도 정보(ⓘ)를 펼치면 채팅창이 그 위로 비켜납니다.</li>
                     <li data-i18n-en="In the ranking, members with the same points are ordered by who signed up first.">랭킹에서 같은 포인트면 먼저 가입한 회원이 앞 순위입니다.</li>
                 </ul>
-            </li>
-            <li class="notice-item" id="n-2026-11-24">
-                <h2 data-i18n-en="Open the five-month statistics with points, 50 points for signing up">5개월 통계 이용권은 포인트로 · 가입 축하 50P</h2>
-                <time datetime="2026-11-24">2026.11.24</time>
-                <ul>
+            </details>
+            <details class="notice-item" id="n-2026-11-24">
+                <summary><span class="notice-no">2</span><span class="notice-title" data-i18n-en="Open the five-month statistics with points, 50 points for signing up">5개월 통계 이용권은 포인트로 · 가입 축하 50P</span><time datetime="2026-11-24">2026.11.24</time></summary>
+                <ul class="notice-body">
                     <li data-i18n-en="The pass for the last five months of statistics now opens with points: 1 day 30 pts, this draw 70 pts, 30 days 300 pts.">최근 5개월 통계 이용권을 포인트로 엽니다: 1일 30P · 이번 회차 70P · 30일 300P.</li>
                     <li data-i18n-en="New members get 50 points, enough to open a one-day pass right away.">처음 가입하면 50P를 드립니다. 가입하자마자 1일 이용권을 열어 볼 수 있습니다.</li>
                     <li data-i18n-en="Points come from check-ins, reactions and LottoHex, and cannot be exchanged for cash.">포인트는 출석 · 반응 · LottoHex 활동으로 쌓이고, 현금으로 바꿀 수 없습니다.</li>
                 </ul>
-            </li>
-            <li class="notice-item" id="n-2026-11-23">
-                <h2 data-i18n-en="LottoHex block numbers">LottoHex 블록 번호</h2>
-                <time datetime="2026-11-23">2026.11.23</time>
-                <ul>
+            </details>
+            <details class="notice-item" id="n-2026-11-23">
+                <summary><span class="notice-no">1</span><span class="notice-title" data-i18n-en="LottoHex block numbers">LottoHex 블록 번호</span><time datetime="2026-11-23">2026.11.23</time></summary>
+                <ul class="notice-body">
                     <li data-i18n-en="Every LottoHex block with a retailer now has a number with its province, like '경기-0421'. A number never changes once given.">판매점이 있는 LottoHex 블록마다 '경기-0421'처럼 시·도와 번호가 붙었습니다. 한 번 붙은 번호는 바뀌지 않습니다.</li>
                     <li data-i18n-en="Copy a block's link from its panel to share it, or type a block number into the search box to go there.">블록 창의 링크 단추로 그 블록 주소를 복사해 보낼 수 있고, 검색창에 블록 번호를 넣으면 그 블록으로 갑니다.</li>
                 </ul>
-            </li>
-        </ol>
+            </details>
+        </div>
 
     </main>
 
@@ -118,6 +115,13 @@
     </footer>
 </div>
 <script src="js/draw-countdown.js" defer></script>
+<script>
+(function () {
+    function openHash() { var id = decodeURIComponent(location.hash.slice(1)); var d = id && document.getElementById(id); if (d && d.tagName === 'DETAILS') { d.open = true; d.scrollIntoView(); } }
+    openHash();
+    window.addEventListener('hashchange', openHash);
+})();
+</script>
 <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-9372871176021283" crossorigin="anonymous"></script>
 </body>
 </html>

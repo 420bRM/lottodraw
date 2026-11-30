@@ -803,7 +803,7 @@ html.home { scroll-behavior: smooth; }
     .banner-hex-ico { flex: none; width: 11px; height: 12px; clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%); background: linear-gradient(160deg, #ffd76a, #ff6fae 55%, #8f7bff); }
     .banner-hex-txt { display: grid; line-height: var(--lh-tight); text-align: left; }
     .banner-hex-txt small { font-size: var(--fs-5); font-weight: 600; opacity: .8; }
-    .banner .brand { max-width: calc(100% - 128px); word-break: keep-all; }   /* 소개 문구가 길게 보이는 글꼴(아이폰 등)에서도 두 단추 밑으로 들어가지 않게 그 앞에서 줄을 바꾼다 */
+    .banner .brand { max-width: calc(100% - 128px); min-height: 88px; word-break: keep-all; }   /* 아래 줄(회차 · 🔔)이 두 단추 묶음(32 + 8 + 두 줄 LottoHex) 밑으로 파고들지 않게 — 소개 문구가 한 줄로 끝나는 넓은 휴대폰(2026-12-01 사장님 캡처) */   /* 소개 문구가 길게 보이는 글꼴(아이폰 등)에서도 두 단추 밑으로 들어가지 않게 그 앞에서 줄을 바꾼다 */
     .nav .nav-map { display: none; }
 }
 /* 왼쪽 위 "＋ 내 번호" — 방금 만든 번호를 이번 회차 내 번호에 저장(로그인). 사용법 보기와 같은 모양 */
@@ -1967,8 +1967,9 @@ details.pchart[open] > .pchart-fold { margin-bottom: 8px; }
 
 /* 판매점 지도 가는 길(js/theme.js): "MAP" 동그란 단추(낮/밤 단추 위, PC · 휴대폰) · 바닥글 아래 띠(생성기 본문과 같은 폭, 배경은 실제 지도 화면) */
 .map-fab { position: fixed; right: 16px; bottom: 66px; z-index: 89; display: inline-flex; align-items: center; justify-content: center; width: 40px; height: 40px;
-    border-radius: 50%; background: var(--brand-bg, var(--brand)); color: #fff; box-shadow: 0 4px 12px rgba(0, 48, 135, 0.3);
-    font: bold var(--fs-5)/1 var(--font); letter-spacing: .02em; text-decoration: none; }
+    box-sizing: border-box; border: 1px solid var(--line); border-radius: 50%; background: var(--surface, #fff); color: var(--brand); box-shadow: 0 4px 12px rgba(0, 0, 0, 0.18);
+    font: bold var(--fs-5)/1 var(--font); letter-spacing: .02em; text-decoration: none; }   /* 낮/밤 단추와 같은 색(2026-12-01 사장님 — "MAP 버튼 색상도 밤낮 버튼이랑 맞추자") */
+.map-fab:hover { border-color: var(--brand); }
 .map-band { display: flex; align-items: center; gap: 24px; box-sizing: border-box; width: calc(min(1440px, 100%) - 40px); min-height: 148px; margin: 0 auto 112px; padding: 24px 28px;   /* 아래 여백: 맨 아래까지 내려도 오른쪽 아래 떠 있는 단추(MAP · 낮/밤 · 채팅)에 가리지 않게 */
     border: 1px solid #dde2ea; border-radius: 12px; color: #333; text-decoration: none; box-shadow: 0 2px 10px rgba(0, 0, 0, .08);
     background: linear-gradient(90deg, #fff 0%, rgba(255, 255, 255, .96) 30%, rgba(255, 255, 255, .55) 52%, rgba(246, 246, 243, 0) 78%),
@@ -2276,13 +2277,25 @@ html.chat-kb .chat-panel { transform: translateY(calc(-1 * var(--chat-kb, 0px)))
 .notice-strip b { flex: none; padding: 0 8px; border: 1px solid var(--brand); border-radius: 999px; color: var(--brand); font-size: var(--fs-5); }
 .notice-strip span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .notice-strip button { flex: none; width: 28px; height: 28px; padding: 0; border: 0; background: none; color: var(--muted); font-size: var(--fs-2); /* 예외: 기호(×) */ line-height: 1; cursor: pointer; }
-.notice-list { display: grid; gap: 16px; margin: 16px 0 24px; padding: 0; list-style: none; }
-.notice-item { padding: 16px 20px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface, #fff); scroll-margin-top: 16px; }
-.notice-item:target { border-color: var(--brand); box-shadow: 0 0 0 2px var(--brand); }
-.notice-item h2 { margin: 0 0 4px; font-size: var(--fs-2); line-height: var(--lh-tight); }
-.notice-item time { color: var(--muted); font-size: var(--fs-5); }
-.notice-item ul { margin: 8px 0 0; padding-left: 20px; line-height: var(--lh-body); }
-.notice-item li + li { margin-top: 4px; }
+.notice-board { margin: 16px 0 24px; border-top: 2px solid var(--brand); }   /* 게시판 꼴(2026-12-01 사장님 — "다 풀어놓지 말고 누르면 펼쳐지게") */
+.notice-board-head, .notice-item > summary { display: grid; grid-template-columns: 48px minmax(0, 1fr) auto; align-items: center; gap: 12px; padding: 12px 8px; }
+.notice-board-head { border-bottom: 1px solid var(--line); background: var(--soft, #f3f6fd); color: var(--muted); font-size: var(--fs-5); font-weight: bold; }
+.notice-board-head span:first-child, .notice-no { text-align: center; }
+.notice-item { border-bottom: 1px solid var(--line); scroll-margin-top: 16px; }
+.notice-item > summary { list-style: none; cursor: pointer; }
+.notice-item > summary::-webkit-details-marker { display: none; }
+.notice-item > summary:hover { background: var(--soft, #f3f6fd); }
+.notice-no { color: var(--muted); font-size: var(--fs-5); }
+.notice-title { overflow: hidden; color: var(--text); font-size: var(--fs-3); font-weight: bold; line-height: var(--lh-tight); text-overflow: ellipsis; white-space: nowrap; }
+.notice-item[open] .notice-title { color: var(--brand); white-space: normal; }
+.notice-item time { color: var(--muted); font-size: var(--fs-5); white-space: nowrap; }
+.notice-body { margin: 0; padding: 4px 16px 16px 68px; line-height: var(--lh-body); }
+.notice-body li + li { margin-top: 4px; }
+@media (max-width: 599px) {
+    .notice-board-head, .notice-item > summary { grid-template-columns: 32px minmax(0, 1fr) auto; gap: 8px; padding: 12px 4px; }
+    .notice-title { font-size: var(--fs-4); }
+    .notice-body { padding: 4px 8px 16px 28px; font-size: var(--fs-4); }
+}
 
 /* ───── 휴대폰 아래 메뉴(js/theme.js tabbar — 2026-11-30 사장님, truevolumes.com 방식) ─────
    위 메뉴(nav.nav)를 감추고 화면 아래에 고정한다. 떠 있는 단추(채팅 · 낮/밤 · MAP)와 알림은 그 위로 올린다 */
@@ -2312,16 +2325,13 @@ html.chat-kb .chat-panel { transform: translateY(calc(-1 * var(--chat-kb, 0px)))
 
 /* ───── 떠 있는 MAP · 낮/밤 단추를 반투명 유리로(2026-11-30 사장님 — "MAP 이랑 밤낮 모드 버튼을 반투명으로, 메뉴바는 투명도 없이") ─────
    BIGART 메뉴바(big-art-homepage .nav-glass)처럼 바탕을 비치게 깔고 뒤를 흐리게 · 채도 조금 올림 · 옅은 테두리.
-   MAP 은 파란 바탕 그대로 비치게, 낮/밤은 흰(밤엔 남색) 바탕. 흐림을 못 하는 브라우저는 예전처럼 불투명 */
+   MAP 도 낮/밤과 같은 흰(밤엔 남색) 바탕 · 파란 글자(2026-12-01). 흐림을 못 하는 브라우저는 예전처럼 불투명.
+   2026-12-01 사장님 — "투명도가 전혀 느껴지지 않는다": 흰 바탕 위에서도 뒤 글자가 비쳐 보이게 MAP 50% · 낮/밤 30%, 흐림은 3px 로 약하게 */
 @supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
-    .theme-btn {
-        border-color: rgba(31, 29, 26, .12); background: rgba(255, 255, 255, .62); box-shadow: 0 4px 12px rgba(0, 0, 0, .12);
-        -webkit-backdrop-filter: blur(12px) saturate(140%); backdrop-filter: blur(12px) saturate(140%);
+    :root[data-theme="dark"] .theme-btn { border-color: rgba(255, 255, 255, .18); background: rgba(22, 28, 38, .35); }
+    .theme-btn, .map-fab {
+        border-color: rgba(31, 29, 26, .16); background: rgba(255, 255, 255, .3); box-shadow: 0 2px 8px rgba(0, 0, 0, .12);
+        -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px);
     }
-    :root[data-theme="dark"] .theme-btn { border-color: rgba(255, 255, 255, .14); background: rgba(22, 28, 38, .58); }
-    .map-fab {
-        border: 1px solid rgba(255, 255, 255, .28); box-sizing: border-box; background: rgba(0, 48, 135, .68); box-shadow: 0 4px 12px rgba(0, 48, 135, .2);
-        -webkit-backdrop-filter: blur(12px) saturate(140%); backdrop-filter: blur(12px) saturate(140%);
-    }
-    :root[data-theme="dark"] .map-fab { background: rgba(43, 95, 208, .66); }
+    :root[data-theme="dark"] .map-fab { border-color: rgba(255, 255, 255, .18); background: rgba(22, 28, 38, .35); color: #ffd54a; }   /* 밤: 낮/밤 단추의 해 색과 같게 */
 }

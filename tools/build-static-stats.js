@@ -463,20 +463,30 @@ ${(o.scripts || []).map(src => `<script src="${base}${src}" defer></script>\n`).
 
 // 맨 위가 가장 최근. 공지마다 id(n-날짜) 를 달아 첫 화면 한 줄 · 종 단추가 그 자리로 보낸다. 영어는 data-i18n-en
 function noticePage() {
-    const items = NOTICES.map(n => `            <li class="notice-item" id="n-${esc(n.id)}">
-                <h2 data-i18n-en="${esc(n.en.title)}">${esc(n.ko.title)}</h2>
-                <time datetime="${esc(n.date)}">${esc(n.date.replace(/-/g, '.'))}</time>
-                <ul>
-${n.ko.body.map((t, i) => `                    <li data-i18n-en="${esc(n.en.body[i] || '')}">${esc(t)}</li>`).join('\n')}
+    // 게시판 꼴(2026-12-01 사장님 — "다 풀어놓지 말고 누르면 펼쳐지게, 게시판처럼"): 번호 · 제목 · 날짜 줄, 누르면 내용이 펼쳐진다.
+    // 첫 화면 한 줄 · 종 단추로 #n-날짜 를 달고 오면 그 글만 펼쳐 둔다(아래 script)
+    const total = NOTICES.length;
+    const items = NOTICES.map((n, i) => `            <details class="notice-item" id="n-${esc(n.id)}">
+                <summary><span class="notice-no">${total - i}</span><span class="notice-title" data-i18n-en="${esc(n.en.title)}">${esc(n.ko.title)}</span><time datetime="${esc(n.date)}">${esc(n.date.replace(/-/g, '.'))}</time></summary>
+                <ul class="notice-body">
+${n.ko.body.map((t, j) => `                    <li data-i18n-en="${esc(n.en.body[j] || '')}">${esc(t)}</li>`).join('\n')}
                 </ul>
-            </li>`).join('\n');
+            </details>`).join('\n');
     return shell({
         file: NOTICE_FILE, title: '공지사항', h1: '공지사항', h1En: 'Notices',
         desc: 'lottodraw.kr 공지사항 — 새 기능 · 바뀐 점 · 운영 안내를 알립니다.',
         crumbs: [[null, '공지사항', null, 'Notices']],
-        lead: '<span data-i18n-en="New features, changes and announcements, newest first.">새 기능 · 바뀐 점 · 운영 안내를 최근 것부터 알립니다.</span>',
+        lead: '<span data-i18n-en="New features, changes and announcements, newest first. Tap a title to read it.">새 기능 · 바뀐 점 · 운영 안내를 최근 것부터 알립니다. 제목을 누르면 펼쳐집니다.</span>',
         disclaimer: false,
-        body: [`        <ol class="notice-list">\n${items}\n        </ol>`],
+        body: [`        <div class="notice-board">
+            <div class="notice-board-head" aria-hidden="true"><span data-i18n-en="No.">번호</span><span data-i18n-en="Title">제목</span><span data-i18n-en="Date">날짜</span></div>
+${items}
+        </div>`],
+        script: `(function () {
+    function openHash() { var id = decodeURIComponent(location.hash.slice(1)); var d = id && document.getElementById(id); if (d && d.tagName === 'DETAILS') { d.open = true; d.scrollIntoView(); } }
+    openHash();
+    window.addEventListener('hashchange', openHash);
+})();`,
     });
 }
 
