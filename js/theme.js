@@ -28,6 +28,18 @@
         const root = document.documentElement;
         const tr = (key, ko) => (window.I18N ? window.I18N.t(key, ko) : ko);
         const isDark = () => root.getAttribute('data-theme') === 'dark';
+        // 본문 바로가기(2026-12-02 UX 점검): 키보드로 처음 Tab 을 누르면 보이는 링크 — 머리글 · 메뉴를 건너 <main> 으로. 쪽마다 넣지 않고 여기서 단다
+        (function skipLink() {
+            const main = document.querySelector('main');
+            if (!main || document.querySelector('.skip-link')) return;
+            if (!main.id) main.id = 'main';
+            if (!main.hasAttribute('tabindex')) main.setAttribute('tabindex', '-1');
+            const a = document.createElement('a');
+            a.className = 'skip-link';
+            a.href = '#' + main.id;
+            a.textContent = tr('a11y.skip', '본문으로 건너뛰기');
+            document.body.insertBefore(a, document.body.firstChild);
+        })();
 
         const MOON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 14.2A8.5 8.5 0 0 1 9.8 3.5a8.5 8.5 0 1 0 10.7 10.7z" fill="currentColor"/></svg>';
         const SUN = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.6" fill="currentColor"/>' +
@@ -96,6 +108,14 @@
                 hex.querySelector('.hex-band-go').textContent = tr('hexLink.go', 'LottoHex 열기 →');
                 band.classList.add('has-next');
                 band.insertAdjacentElement('afterend', hex);
+                // 띠 바탕 그림(지도 75KB · LottoHex 98KB)은 화면 가까이 올 때 받는다(2026-12-02 UX 점검 — 쪽을 열자마자 받던 것). css .is-far
+                if ('IntersectionObserver' in window) {
+                    band.classList.add('is-far'); hex.classList.add('is-far');
+                    const io = new IntersectionObserver(es => es.forEach(e => {
+                        if (e.isIntersecting) { e.target.classList.remove('is-far'); io.unobserve(e.target); }
+                    }), { rootMargin: '600px 0px' });
+                    io.observe(band); io.observe(hex);
+                }
             }
             // 휴대폰(600px 밑): "판매점 지도"는 메뉴 끝 대신 머리글 오른쪽 위(2026-11-09 사장님). 넓은 화면은 아래 메뉴 그대로 — css/site.css
             const bannerEl = document.querySelector('header.banner');

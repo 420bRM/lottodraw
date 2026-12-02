@@ -2049,6 +2049,7 @@ details.pchart[open] > .pchart-fold { margin-bottom: 8px; }
     .hex-band-go { margin-left: 0; }
 }
 @media print { .map-fab, .map-band, .hex-band { display: none !important; } }
+.map-band.is-far, .hex-band.is-far { background-image: none !important; }   /* 화면 가까이 오기 전엔 그림을 받지 않는다(js/theme.js) */
 
 /* ───── 실시간 채팅 (js/chat.js) ───── */
 .chat-fab {
@@ -2355,6 +2356,10 @@ html.chat-kb .chat-panel { transform: translateY(calc(-1 * var(--chat-kb, 0px)))
     .dc-strip { display: none !important; }
 }
 @media print { .tabbar, .notice-strip, .notice-btn { display: none !important; } }
+/* 본문 바로가기(js/theme.js): 평소엔 화면 밖, 키보드로 오면 왼쪽 위에 */
+.skip-link { position: fixed; top: -48px; left: 8px; z-index: 200; padding: 8px 12px; border-radius: 8px; background: var(--brand); color: #fff; font: bold var(--fs-4)/var(--lh-tight) var(--font); text-decoration: none; }
+.skip-link:focus { top: 8px; outline: 2px solid #fff; outline-offset: -4px; }
+main:focus { outline: none; }   /* 건너뛴 뒤 본문 전체에 테두리가 생기지 않게(-1 tabindex) */
 /* 손가락으로 누를 때 두 번 누름 확대를 기다리지 않게(2026-12-02 UX 점검) */
 a, button, input, select, summary, label, [role="button"] { touch-action: manipulation; }
 
