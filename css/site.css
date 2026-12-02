@@ -105,7 +105,8 @@ a { color: var(--link, #0066cc); }
 .brand-tag { color: var(--muted); font-size: var(--fs-4); }
 /* 휴대폰에서만: 소개 문구 아래에 PC 권장 한 줄. 페이지 1,300여 개를 고치지 않으려고 CSS 로 단다. */
 @media (max-width: 599px) {
-    .brand-tag::after { content: "Charts look best on a PC"; display: block; }   /* 한국어·영어 같은 문구. 글꼴·크기·색은 위 문구(.brand-tag) 그대로 */
+    .brand-tag::after { content: "Charts look best on a PC"; display: block; }   /* 영어 화면. 글꼴·크기·색은 위 문구(.brand-tag) 그대로 */
+    html[lang="ko"] .brand-tag::after { content: "그래프는 PC 에서 더 잘 보입니다"; }   /* 한국어 화면엔 한국어(2026-12-02 UX 점검) */
 }
 .banner-right { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; }
 .latest-callout { margin: 0; color: var(--brand); font-weight: bold; font-variant-numeric: tabular-nums; }
@@ -1153,6 +1154,7 @@ html.home { scroll-behavior: smooth; }
 .pchart-plot.is-panning { cursor: grabbing; }
 @media (hover: hover) { .pchart-plot { cursor: crosshair; } }
 .pchart-plot:focus { outline: none; }
+.pchart-plot:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }   /* 키보드로 왔을 때만 테두리 */
 .pchart-plot:focus-visible { outline: 3px solid var(--brand); outline-offset: 2px; }
 .pchart-plot.is-drawing { cursor: crosshair; touch-action: none; }
 /* 마우스는 상자(.pchart-plot)가 받는다. 그림 안의 선·점은 짚을 때마다 다시 그려져서, 그 위에서 누르면 클릭이 사라진다 */
@@ -1207,6 +1209,7 @@ html.home { scroll-behavior: smooth; }
 .pchart-nav { position: relative; margin-top: 8px; touch-action: pan-y; cursor: grab; user-select: none; -webkit-user-select: none; }
 .pchart-nav:active { cursor: grabbing; }
 .pchart-nav:focus { outline: none; }
+.pchart-nav:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
 .pchart-nav:focus-visible { outline: 3px solid var(--brand); outline-offset: 2px; }
 .pchart-nav svg { display: block; width: 100%; height: auto; pointer-events: none; }
 .pn-bg { fill: var(--soft, #f6f8fb); }
@@ -1564,6 +1567,7 @@ details.pchart[open] > .pchart-fold { margin-bottom: 8px; }
 .ss-row { position: relative; display: grid; grid-template-columns: var(--lab) minmax(0, 1fr); align-items: center; height: 28px; }
 .ss-rows { position: relative; }
 .ss-rows > .ss-row:hover, .ss-rows > .ss-row:focus { background: var(--soft, #f6f7f9); outline: none; }
+.ss-rows > .ss-row:focus-visible { box-shadow: inset 0 0 0 2px var(--brand); }
 .ss-rows > .ss-row:focus-visible { outline: 2px solid var(--brand); outline-offset: -2px; }
 .ss-lab { padding-right: 12px; color: var(--text); text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .ss-track { position: relative; height: 100%; }
@@ -1705,6 +1709,7 @@ details.pchart[open] > .pchart-fold { margin-bottom: 8px; }
 .post-title a { color: inherit; text-decoration: none; }
 .post-title a::after { content: ""; position: absolute; inset: 0; border-radius: 10px; }   /* 카드 전체를 누를 수 있게 */
 .post-title a:focus-visible { outline: none; }
+.post-card:has(.post-title a:focus-visible) { box-shadow: 0 0 0 2px var(--brand); }   /* 카드 전체에 테두리 */
 .post-card:hover .post-title { color: var(--brand); }
 .post-desc { margin: 0 0 12px; color: var(--brand); font-size: var(--fs-3); font-weight: bold; line-height: var(--lh-body); }
 .post-preview { position: relative; max-height: 9.6em; pointer-events: none; overflow: hidden; color: var(--text); font-size: var(--fs-3); line-height: var(--lh-body); transition: max-height .35s ease; }
@@ -1826,7 +1831,7 @@ details.pchart[open] > .pchart-fold { margin-bottom: 8px; }
     background: rgba(0, 0, 0, 0.45);
 }
 .acct-dialog {
-    position: relative; width: 100%; max-width: 400px; max-height: 100%; overflow: auto;
+    position: relative; width: 100%; max-width: 400px; max-height: 100%; overflow: auto; overscroll-behavior: contain;
     padding: 24px 20px 16px; border-radius: 12px; background: var(--surface, #fff); box-shadow: 0 10px 30px rgba(0, 0, 0, 0.25);
 }
 .acct-dialog h2 { margin: 0 0 8px; color: var(--brand); font-size: var(--fs-2); }
@@ -2067,8 +2072,8 @@ html.chat-kb .chat-panel { transform: translateY(calc(-1 * var(--chat-kb, 0px)))
 .chat-online { font-size: var(--fs-5); opacity: 0.85; }
 .chat-x { width: 28px; height: 28px; border: 0; background: none; color: #fff; font-size: var(--fs-1); line-height: 1; cursor: pointer; }
 .chat-rule { margin: 0; padding: 8px 12px; background: var(--soft, #f3f6fd); color: var(--muted); font-size: var(--fs-5); }
-.chat-text.is-masked { padding: 0; border: 0; background: none; color: var(--faint, #888); font: inherit; font-style: italic; text-align: left; cursor: pointer; }   /* 비회원 — 12시간이 안 된 메시지(js/chat.js textOf) */
-.chat-list { flex: 1; margin: 0; padding: 8px 12px; overflow-y: auto; list-style: none; font-size: var(--fs-3); }
+.chat-text.is-masked { padding: 0; border: 0; background: none; color: var(--faint, #767676); font: inherit; font-style: italic; text-align: left; cursor: pointer; }   /* 비회원 — 12시간이 안 된 메시지(js/chat.js textOf) */
+.chat-list { flex: 1; margin: 0; padding: 8px 12px; overflow-y: auto; overscroll-behavior: contain; list-style: none; font-size: var(--fs-3); }
 .chat-msg { padding: 4px 0; line-height: var(--lh-tight); word-break: break-word; }
 /* 알림 한 줄(2026-11-10 — LottoHex 점령 소식): 보라 바탕 · 진한 글자 */
 .chat-msg.is-sys { margin: 4px 0; padding: 4px 8px; border-radius: 8px; background: rgba(131, 56, 236, .1); color: #6d28d9; font-size: var(--fs-4); font-weight: bold; }
@@ -2076,7 +2081,7 @@ html.chat-kb .chat-panel { transform: translateY(calc(-1 * var(--chat-kb, 0px)))
 .chat-msg.is-sys .chat-time { font-weight: normal; }
 .chat-nick { margin-right: 8px; color: var(--brand); font-weight: bold; }
 .chat-msg.is-mine .chat-nick { color: var(--pink, #d61f69); }
-.chat-time { margin-left: 8px; color: var(--faint, #999); font-size: var(--fs-5); }
+.chat-time { margin-left: 8px; color: var(--faint, #767676); font-size: var(--fs-5); }
 .chat-empty { padding: 20px 0; color: var(--muted); text-align: center; font-size: var(--fs-4); }
 .chat-status { margin: 0; padding: 0 12px; min-height: 0; color: var(--error); font-size: var(--fs-5); }
 .chat-status:empty { display: none; }
@@ -2331,6 +2336,7 @@ html.chat-kb .chat-panel { transform: translateY(calc(-1 * var(--chat-kb, 0px)))
     html.has-tabbar .theme-btn { bottom: calc(12px + var(--tabbar-h)); }
     html.has-tabbar .map-fab { bottom: calc(62px + var(--tabbar-h)); }
     html.has-tabbar .acct-toast { bottom: calc(20px + var(--tabbar-h)); }
+    html.has-tabbar { scroll-padding-bottom: calc(16px + var(--tabbar-h)); }   /* 키보드로 옮겨 간 칸이 아래 메뉴 밑에 숨지 않게 */
     /* 내려 읽는 동안 떠 있는 단추를 오른쪽으로 비켜 둔다(js/theme.js html.fab-away, 2026-12-02 UX 점검 — 번호판 · 타이머를 가리던 것) */
     html.has-tabbar .map-fab, html.has-tabbar .theme-btn, html.has-tabbar .chat-fab { transition: transform .25s ease, opacity .25s ease, visibility 0s; }
     html.has-tabbar.fab-away .map-fab, html.has-tabbar.fab-away .theme-btn, html.has-tabbar.fab-away .chat-fab:not([aria-expanded="true"]) {
@@ -2349,6 +2355,8 @@ html.chat-kb .chat-panel { transform: translateY(calc(-1 * var(--chat-kb, 0px)))
     .dc-strip { display: none !important; }
 }
 @media print { .tabbar, .notice-strip, .notice-btn { display: none !important; } }
+/* 손가락으로 누를 때 두 번 누름 확대를 기다리지 않게(2026-12-02 UX 점검) */
+a, button, input, select, summary, label, [role="button"] { touch-action: manipulation; }
 
 /* ───── 떠 있는 MAP · 낮/밤 단추를 반투명 유리로(2026-11-30 사장님 — "MAP 이랑 밤낮 모드 버튼을 반투명으로, 메뉴바는 투명도 없이") ─────
    BIGART 메뉴바(big-art-homepage .nav-glass)처럼 바탕을 비치게 깔고 뒤를 흐리게 · 채도 조금 올림 · 옅은 테두리.

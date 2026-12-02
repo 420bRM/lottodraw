@@ -47,6 +47,8 @@
         }
         function set(dark, save) {
             if (dark) root.setAttribute('data-theme', 'dark'); else root.removeAttribute('data-theme');
+            const tc = document.querySelector('meta[name="theme-color"]');   // 휴대폰 주소창 색(js/i18n.js 가 단다)
+            if (tc) tc.content = dark ? '#161c26' : '#ffffff';
             if (save) { try { localStorage.setItem(STORE, dark ? 'dark' : 'light'); } catch (e) { /* 프라이빗 모드: 이 페이지에서만 */ } }
             paint();
         }
