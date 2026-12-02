@@ -22,7 +22,7 @@
     <link rel="icon" href="/favicon.ico" sizes="32x32">
     <link rel="icon" href="/favicon.svg" type="image/svg+xml">
     <link rel="apple-touch-icon" href="/apple-touch-icon.png">
-    <link rel="stylesheet" href="css/site.css?v=205ab709">
+    <link rel="stylesheet" href="css/site.css?v=e0243a67">
     <style>
         /* 생성 이력 출력(인쇄) — "출력" 단추를 누를 때만(body.is-printing) 아래 종이 한 장을 찍는다. 그냥 인쇄(Ctrl+P)는 평소 화면.
            site.css 가 아니라 여기 두는 까닭: 배포 직후 브라우저가 옛 site.css 를 쥐고 있으면 인쇄 규칙이 없어 홈 전체가 찍혔다 */
@@ -92,12 +92,12 @@
                     <button type="button" class="tour-btn mynum-btn" id="mynum-save" data-member="account" hidden aria-label="이번 회차 내 번호에 저장" data-i18n-attr="aria-label:gen.myNumAria"><span class="btn-label" data-i18n="gen.myNum">＋ 내 번호</span><span class="lock-tag" hidden><span class="sr-only" data-i18n="gen.lockTag">로그인 필요</span></span></button>
                     <h2 data-i18n="gen.thisPick">이번 번호</h2>
                     <div class="tray" id="result-balls"></div>
-                    <p class="result-msg" id="result" role="status" aria-live="polite" data-i18n="gen.resultIdle">버튼을 누르면 위 자리에 번호가 채워집니다.</p>
-                    <p class="result-hint" id="result-hint" data-i18n="gen.hint">혹시 모르죠, 이 번호가 이번 주 당첨번호일 수도 있습니다.</p>
                     <div class="gen-go">
                         <button type="button" class="btn btn-big" id="generate-btn" data-i18n="gen.go">번호 생성</button>
                         <button type="button" class="btn btn-big btn-five" id="generate-five" data-member aria-label="5게임 한 번에 생성" data-i18n-attr="aria-label:gen.goFiveAria"><span class="btn-label" data-i18n="gen.goFive">5게임</span><span class="lock-tag" hidden><span class="sr-only" data-i18n="gen.lockTag">로그인 필요</span></span></button>
                     </div>
+                    <p class="result-msg" id="result" role="status" aria-live="polite" data-i18n="gen.resultIdle">버튼을 누르면 위 자리에 번호가 채워집니다.</p>
+                    <p class="result-hint" id="result-hint" data-i18n="gen.hint">혹시 모르죠, 이 번호가 이번 주 당첨번호일 수도 있습니다.</p>
                     <div class="gen-sliders">
                     <div class="gen-recent" id="gen-recent" data-member>
                         <label class="gen-recent-label" for="recent-range"><span data-i18n="gen.recentLabel">직전 당첨 조합 제외</span><span class="lock-tag" hidden><span class="sr-only" data-i18n="gen.lockTag">로그인 필요</span></span></label>

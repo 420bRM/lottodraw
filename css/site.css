@@ -369,7 +369,7 @@ details[open] > summary.card-title { padding-bottom: 0; }
 /* 로그/이력 */
 /* 생성 과정 로그 — 번호 생성 칸 맨 아래(2026-10-11, 생성 이력 카드에서 옮김). 단추 아래에 두어 줄 수가 바뀌어도 단추가 움직이지 않는다 */
 /* 번호 생성 · 5게임(회원) 단추 줄, 그 아래 직전 당첨 조합 제외 끌기 막대(회원) — 2026-10-11 */
-.gen-go { display: flex; gap: 8px; }
+.gen-go { display: flex; gap: 8px; margin-top: 16px; }   /* 빈 공 바로 아래(2026-12-02 — 작은 휴대폰에서도 첫 화면에 보이게) */
 .gen-go #generate-btn { flex: 1; min-width: 0; }
 .btn-five { padding-left: 16px; padding-right: 16px; background: var(--surface, #fff); color: var(--brand); border: 2px solid var(--brand); white-space: nowrap; }
 .btn-five:hover { background: var(--soft-2, #eef3fb); }
@@ -1009,6 +1009,9 @@ html.home { scroll-behavior: smooth; }
 }
 @media (max-width: 599px) {
     .snap-section { padding: 16px 12px; min-height: 0; }
+    #sec-generator .eyebrow p { display: none; }   /* 휴대폰: 부제를 빼 생성 단추를 첫 화면에 */
+    #sec-generator .cta { padding-top: 12px; }
+    #sec-generator .cta h2 { margin-bottom: 8px; }
     #sec-generator { min-height: 0; }
 }
 /* 1366x768 같은 낮은 화면에서는 탭을 펼치면 1구간이 한 화면을 넘는다 — 여백과 글자를 조인다 */
@@ -2271,6 +2274,8 @@ html.chat-kb .chat-panel { transform: translateY(calc(-1 * var(--chat-kb, 0px)))
 .notice-btn svg { width: 16px; height: 16px; }
 .notice-btn:hover, .notice-btn[aria-current="page"] { border-color: var(--brand); color: var(--brand); }
 .notice-btn.is-new::after { content: ''; position: absolute; top: -4px; right: -4px; width: 8px; height: 8px; border: 2px solid var(--surface, #fff); border-radius: 50%; background: #e0283a; }
+/* 세로가 아주 짧은 휴대폰(브라우저 안 높이 640px 아래 — iPhone SE 등)은 첫 화면 띠를 빼 생성 단추 자리를 둔다. 새 공지는 종 단추 빨간 점으로 */
+@media (max-width: 599px) and (max-height: 639px) { .notice-strip { display: none !important; } }
 .notice-strip { display: flex; align-items: center; gap: 8px; margin: 8px 16px 0; padding: 4px 4px 4px 12px; border-radius: 10px; background: var(--soft, #f3f6fd); }
 .notice-strip a { display: flex; align-items: center; gap: 8px; flex: 1; min-width: 0; padding: 4px 0; color: var(--text); font-size: var(--fs-4); line-height: var(--lh-tight); text-decoration: none; }
 .notice-strip a:hover span { color: var(--brand); }
