@@ -28,6 +28,18 @@
         const root = document.documentElement;
         const tr = (key, ko) => (window.I18N ? window.I18N.t(key, ko) : ko);
         const isDark = () => root.getAttribute('data-theme') === 'dark';
+        // 본문 바로가기(2026-12-02 UX 점검): 키보드로 처음 Tab 을 누르면 보이는 링크 — 머리글 · 메뉴를 건너 <main> 으로. 쪽마다 넣지 않고 여기서 단다
+        (function skipLink() {
+            const main = document.querySelector('main');
+            if (!main || document.querySelector('.skip-link')) return;
+            if (!main.id) main.id = 'main';
+            if (!main.hasAttribute('tabindex')) main.setAttribute('tabindex', '-1');
+            const a = document.createElement('a');
+            a.className = 'skip-link';
+            a.href = '#' + main.id;
+            a.textContent = tr('a11y.skip', '본문으로 건너뛰기');
+            document.body.insertBefore(a, document.body.firstChild);
+        })();
 
         const MOON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 14.2A8.5 8.5 0 0 1 9.8 3.5a8.5 8.5 0 1 0 10.7 10.7z" fill="currentColor"/></svg>';
         const SUN = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.6" fill="currentColor"/>' +
@@ -47,6 +59,8 @@
         }
         function set(dark, save) {
             if (dark) root.setAttribute('data-theme', 'dark'); else root.removeAttribute('data-theme');
+            const tc = document.querySelector('meta[name="theme-color"]');   // 휴대폰 주소창 색(js/i18n.js 가 단다)
+            if (tc) tc.content = dark ? '#161c26' : '#ffffff';
             if (save) { try { localStorage.setItem(STORE, dark ? 'dark' : 'light'); } catch (e) { /* 프라이빗 모드: 이 페이지에서만 */ } }
             paint();
         }
@@ -94,6 +108,14 @@
                 hex.querySelector('.hex-band-go').textContent = tr('hexLink.go', 'LottoHex 열기 →');
                 band.classList.add('has-next');
                 band.insertAdjacentElement('afterend', hex);
+                // 띠 바탕 그림(지도 75KB · LottoHex 98KB)은 화면 가까이 올 때 받는다(2026-12-02 UX 점검 — 쪽을 열자마자 받던 것). css .is-far
+                if ('IntersectionObserver' in window) {
+                    band.classList.add('is-far'); hex.classList.add('is-far');
+                    const io = new IntersectionObserver(es => es.forEach(e => {
+                        if (e.isIntersecting) { e.target.classList.remove('is-far'); io.unobserve(e.target); }
+                    }), { rootMargin: '600px 0px' });
+                    io.observe(band); io.observe(hex);
+                }
             }
             // 휴대폰(600px 밑): "판매점 지도"는 메뉴 끝 대신 머리글 오른쪽 위(2026-11-09 사장님). 넓은 화면은 아래 메뉴 그대로 — css/site.css
             const bannerEl = document.querySelector('header.banner');
@@ -195,6 +217,16 @@
             // 배포 직후 옛 site.css 를 쥔 브라우저: 모양 없는 메뉴가 페이지 끝에 붙는다 — 그때는 빼고 위 메뉴를 그대로 둔다(다음에 열 때 생긴다)
             if (getComputedStyle(bar).display === 'block') { bar.remove(); return; }
             root.classList.add('has-tabbar');
+            // 떠 있는 단추(MAP · 낮/밤 · 채팅)가 읽는 글을 가리지 않게(2026-12-02 UX 점검): 아래로 내려 읽는 동안은 오른쪽으로 비켜 두고,
+            // 조금이라도 위로 올리거나 맨 위 근처로 오면 다시 보인다(휴대폰 브라우저 주소창과 같은 움직임). 단추를 없애지는 않는다
+            let lastY = window.scrollY, acc = 0;
+            window.addEventListener('scroll', () => {
+                const y = window.scrollY, d = y - lastY;
+                lastY = y;
+                acc = (acc > 0) === (d > 0) ? acc + d : d;   // 같은 방향으로 움직인 거리만 모은다(손가락 떨림 무시)
+                if (y < 160 || acc < -24) root.classList.remove('fab-away');
+                else if (acc > 48) root.classList.add('fab-away');
+            }, { passive: true });
         }
 
         // 공지사항(2026-11-30 사장님 — "메뉴 자리가 부족하니 푸터 등 적절한 자리"): 머리글 종 단추(새 공지가 있으면 빨간 점) · 바닥글 메뉴 끝 "공지사항" ·
