@@ -386,25 +386,25 @@ details[open] > summary.card-title { padding-bottom: 0; }
    눈금 · 채움은 손잡이 폭(--tw)의 절반 안쪽에서 시작해 손잡이 가운데와 맞는다 */
 .gen-recent input[type="range"], .sm-fade input[type="range"] {
     --tw: 14px; --p: 0; --steps: 4; --range-c: var(--brand); --range-line: var(--line-strong, #c2c7cf);
-    -webkit-appearance: none; appearance: none; height: 22px; margin: 0; background: transparent; cursor: pointer;
+    -webkit-appearance: none; appearance: none; height: 28px; margin: 0; background: transparent; cursor: pointer;
 }
 .sm-fade input[type="range"] { --range-c: #f07a1a; }
 .gen-recent input[type="range"]:disabled { cursor: default; }
 .gen-recent input[type="range"]:focus-visible, .sm-fade input[type="range"]:focus-visible { outline: 2px solid var(--range-c); outline-offset: 2px; }
 .gen-recent input[type="range"]::-webkit-slider-runnable-track, .sm-fade input[type="range"]::-webkit-slider-runnable-track {
-    height: 22px;
+    height: 28px;
     background:
         linear-gradient(to right, var(--range-c) calc(var(--tw) / 2 + var(--p) * (100% - var(--tw))), var(--range-line) 0) center / 100% 2px no-repeat,
         repeating-linear-gradient(to right, var(--range-line) 0 1px, transparent 1px calc((100% - 1px) / var(--steps))) calc(var(--tw) / 2 - 0.5px) 50% / calc(100% - var(--tw) + 1px) 10px no-repeat;
 }
 .gen-recent input[type="range"]::-moz-range-track, .sm-fade input[type="range"]::-moz-range-track {
-    height: 22px; border: 0;
+    height: 28px; border: 0;
     background:
         linear-gradient(to right, var(--range-c) calc(var(--tw) / 2 + var(--p) * (100% - var(--tw))), var(--range-line) 0) center / 100% 2px no-repeat,
         repeating-linear-gradient(to right, var(--range-line) 0 1px, transparent 1px calc((100% - 1px) / var(--steps))) calc(var(--tw) / 2 - 0.5px) 50% / calc(100% - var(--tw) + 1px) 10px no-repeat;
 }
 .gen-recent input[type="range"]::-webkit-slider-thumb, .sm-fade input[type="range"]::-webkit-slider-thumb {
-    -webkit-appearance: none; width: 14px; height: 14px; margin-top: 4px; border: 0; border-radius: 0; background: var(--range-c);
+    -webkit-appearance: none; width: 14px; height: 14px; margin-top: 7px; /* 예외: 28px 막대 가운데 */ border: 0; border-radius: 0; background: var(--range-c);
     clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%);
 }
 .gen-recent input[type="range"]::-moz-range-thumb, .sm-fade input[type="range"]::-moz-range-thumb {
@@ -1431,6 +1431,12 @@ details.pchart[open] > .pchart-fold { margin-bottom: 8px; }
 /* ───── 정적 통계 페이지 · 통계 링크 ───── */
 .breadcrumb { margin: 0 0 8px; color: var(--muted); font-size: var(--fs-4); }
 .breadcrumb a { color: var(--muted); }
+/* 손가락으로 누르는 화면: 표 · 빵부스러기 · 바닥글의 작은 링크는 누르는 자리를 위아래로 넓힌다(줄 높이는 그대로 — 글줄 속 패딩은 자리를 밀지 않는다, 2026-12-02 UX 점검) */
+@media (pointer: coarse) {
+    td a, .breadcrumb a, .footer a { padding-block: 8px; }
+    .breadcrumb a { padding-inline: 8px; margin-inline: -8px; }   /* "홈" 같은 짧은 링크는 옆으로도(자리는 그대로) */
+    .gen-ac-exact { min-height: 28px; }
+}
 .stat-page h1 { text-align: left; }
 .stat-page h2 { margin: 28px 0 12px; }
 .stat-scope { margin: 0 0 12px; color: var(--muted); font-size: var(--fs-4); }
@@ -2325,6 +2331,14 @@ html.chat-kb .chat-panel { transform: translateY(calc(-1 * var(--chat-kb, 0px)))
     html.has-tabbar .theme-btn { bottom: calc(12px + var(--tabbar-h)); }
     html.has-tabbar .map-fab { bottom: calc(62px + var(--tabbar-h)); }
     html.has-tabbar .acct-toast { bottom: calc(20px + var(--tabbar-h)); }
+    /* 내려 읽는 동안 떠 있는 단추를 오른쪽으로 비켜 둔다(js/theme.js html.fab-away, 2026-12-02 UX 점검 — 번호판 · 타이머를 가리던 것) */
+    html.has-tabbar .map-fab, html.has-tabbar .theme-btn, html.has-tabbar .chat-fab { transition: transform .25s ease, opacity .25s ease, visibility 0s; }
+    html.has-tabbar.fab-away .map-fab, html.has-tabbar.fab-away .theme-btn, html.has-tabbar.fab-away .chat-fab:not([aria-expanded="true"]) {
+        transform: translateX(72px); opacity: 0; visibility: hidden; transition: transform .25s ease, opacity .25s ease, visibility 0s .25s;
+    }
+}
+@media (max-width: 599px) and (prefers-reduced-motion: reduce) {
+    html.has-tabbar .map-fab, html.has-tabbar .theme-btn, html.has-tabbar .chat-fab { transition: none; }
 }
 @media (max-width: 599px) {
     /* 아래 메뉴를 만들기 전(js/i18n.js html.tab-early): 위 메뉴를 감추고 아래 메뉴 자리를 미리 칠해 둔다 — 쪽을 넘길 때 위 메뉴가 잠깐 보였다 사라지지 않게(2026-12-01 사장님) */

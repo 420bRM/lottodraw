@@ -195,6 +195,16 @@
             // 배포 직후 옛 site.css 를 쥔 브라우저: 모양 없는 메뉴가 페이지 끝에 붙는다 — 그때는 빼고 위 메뉴를 그대로 둔다(다음에 열 때 생긴다)
             if (getComputedStyle(bar).display === 'block') { bar.remove(); return; }
             root.classList.add('has-tabbar');
+            // 떠 있는 단추(MAP · 낮/밤 · 채팅)가 읽는 글을 가리지 않게(2026-12-02 UX 점검): 아래로 내려 읽는 동안은 오른쪽으로 비켜 두고,
+            // 조금이라도 위로 올리거나 맨 위 근처로 오면 다시 보인다(휴대폰 브라우저 주소창과 같은 움직임). 단추를 없애지는 않는다
+            let lastY = window.scrollY, acc = 0;
+            window.addEventListener('scroll', () => {
+                const y = window.scrollY, d = y - lastY;
+                lastY = y;
+                acc = (acc > 0) === (d > 0) ? acc + d : d;   // 같은 방향으로 움직인 거리만 모은다(손가락 떨림 무시)
+                if (y < 160 || acc < -24) root.classList.remove('fab-away');
+                else if (acc > 48) root.classList.add('fab-away');
+            }, { passive: true });
         }
 
         // 공지사항(2026-11-30 사장님 — "메뉴 자리가 부족하니 푸터 등 적절한 자리"): 머리글 종 단추(새 공지가 있으면 빨간 점) · 바닥글 메뉴 끝 "공지사항" ·
