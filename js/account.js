@@ -271,6 +271,27 @@
         ]);
     }
 
+    // 앱 안 브라우저 띠(2026-12-01 UI 점검 1번 — 광고 유입 가입 0): 안내가 로그인 창 안에만 있어, 둘러보다 로그인에서 막혀 나갔다.
+    // 로그인 전이면 들어오자마자 화면 맨 위에 띄운다(× 로 닫으면 이 탭에서는 다시 안 띄움). 카카오톡은 이 탭에서 처음 한 번 바로 바깥 브라우저로 옮긴다
+    // (카톡이 공식으로 여는 길 kakaotalk://web/openExternal — 다른 앱은 누름 없이 옮기면 막히는 곳이 많아 단추로)
+    const INAPP_SEEN = 'lottodraw.inapp.strip';
+    function inAppStrip() {
+        if (!IN_APP || (local.get(SESSION_STORE) || {}).session || document.getElementById('inapp-strip')) return;
+        // 카톡은 i18n.js 가 머리에서 한 번 기본 브라우저로 넘긴다. 넘어가지 못했거나 카톡으로 돌아와 계속 보면 이 띠가 남는다
+        if (safe(() => sessionStorage.getItem(INAPP_SEEN), '')) return;
+        const box = inAppBox();
+        box.classList.add('inapp-strip');
+        box.id = 'inapp-strip';
+        box.setAttribute('role', 'region');
+        box.setAttribute('aria-label', tr('acct.inappAria', '브라우저로 열기 안내'));
+        box.firstChild.textContent = tr('acct.inappStrip', '앱 안 화면에서는 구글 로그인이 막혀 가입 · LottoHex 참여를 할 수 없습니다.');
+        box.appendChild(el('button', { type: 'button', className: 'inapp-strip-x', 'aria-label': tr('acct.close', '닫기'), text: '×', on: { click: () => {
+            safe(() => sessionStorage.setItem(INAPP_SEEN, '1'));
+            box.remove();
+        } } }));
+        document.body.insertBefore(box, document.body.firstChild);
+    }
+
     // opts(2026-11-28 사장님 — LottoHex 를 로그인 한 번으로 시작): { extra(setLock) → 창에 넣을 동의 묶음, after(got) → 로그인 직후 · 새로 고치기 전에 할 일(돌려준 값은 새로 고친 뒤 알림에) }.
     // setLock(true) 이면 구글 단추를 잠근다(동의를 다 해야 열림)
     async function openLogin(reason, opts) {
@@ -715,6 +736,7 @@
     /* ───── 시작 ───── */
 
     async function start() {
+        inAppStrip();   // 로그인 설정을 받기 전에 — 서버가 늦어도 바로 보이게
         try { login = await loadConfig(); } catch (e) { return; }
         if (!login || !login.google) return;
         me = await loadMe(false);
