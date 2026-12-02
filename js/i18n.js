@@ -172,6 +172,15 @@
     // 낮/밤 모드(2026-10-21): 이 파일은 머리에서 바로 읽히므로, 고른 모드를 그리기 전에 붙여 깜빡이지 않게 한다.
     // 단추는 js/theme.js(채팅 말풍선 위), 색은 css/site.css 의 :root[data-theme="dark"]
     try { if (localStorage.getItem('lottodraw.theme') === 'dark') document.documentElement.setAttribute('data-theme', 'dark'); } catch (e) { /* 프라이빗 모드 */ }
+    // 휴대폰 주소창 색을 머리글 바탕과 맞춘다(2026-12-02 UX 점검). 낮/밤을 바꾸면 js/theme.js 가 고쳐 쓴다
+    try {
+        if (document.head && !document.querySelector('meta[name="theme-color"]')) {
+            const tc = document.createElement('meta');
+            tc.name = 'theme-color';
+            tc.content = document.documentElement.getAttribute('data-theme') === 'dark' ? '#161c26' : '#ffffff';
+            document.head.appendChild(tc);
+        }
+    } catch (e) { /* 없어도 된다 */ }
     // 휴대폰 아래 메뉴(2026-12-01 사장님 — "메뉴 탭을 넘길 때마다 이전 메뉴가 잠깐 보였다 사라진다"): 아래 메뉴는 js/theme.js 가 쪽을 다 읽은 뒤 만든다.
     // 그 사이 위 메뉴가 잠깐 그려지지 않게 그리기 전에 표시만 해 둔다(css html.tab-early — 위 메뉴를 감추고 아래 자리를 비워 둔다).
     // theme.js 가 아래 메뉴를 만들면 지우고, 끝내 못 만들면 8초 뒤 지워 위 메뉴가 돌아온다
@@ -187,7 +196,7 @@
     // 페이지마다 <script> 를 따로 넣지 않는다. 같은 폴더의 파일을 쓴다(blog/·round/ 에서도 맞는 주소).
     // 주소 끝에 내용 지문(?v=)을 붙인다 — 없으면 배포 직후 10분 동안 브라우저가 쥔 옛 theme.js 가 돌아 새 메뉴 단추가 안 보였다(2026-10-27).
     // 아래 값은 tools/asset-version.js 가 빌드 때 고쳐 쓴다(손으로 고치지 않는다)
-    const LOAD_V = { 'account.js': '4c2efaf6', 'theme.js': '9e345c75' };
+    const LOAD_V = { 'account.js': '4c2efaf6', 'theme.js': 'd19dd8e4' };
     (function loadAccount() {
         const me = document.currentScript;
         if (!me || !me.src || !document.createElement) return;
