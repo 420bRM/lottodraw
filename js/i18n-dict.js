@@ -1251,6 +1251,8 @@ window.I18N_DICT = {
     'acct.trialBack': { ko: '로그인했습니다. 무료 체험이 {until}까지 이어집니다.', en: 'Signed in. Your free trial continues until {until}.' },
     'acct.loggedIn':  { ko: '로그인했습니다.', en: 'Signed in.' },
     'a11y.skip': { ko: '본문으로 건너뛰기', en: 'Skip to main content' },
+    'acct.inappStrip': { ko: '앱 안 화면에서는 구글 로그인이 막혀 가입 · LottoHex 참여를 할 수 없습니다.', en: 'Google sign-in is blocked inside this app, so you cannot sign up or join LottoHex here.' },
+    'acct.inappAria': { ko: '브라우저로 열기 안내', en: 'Open in your browser' },
     'acct.lockHint':  { ko: '위 항목에 모두 동의하면 구글 로그인 단추가 열립니다.', en: 'Check all the items above to unlock the Google sign-in button.' },
     'acct.hexInAuto': { ko: 'LottoHex에 참여했습니다. 별명은 "{nick}"입니다 — 한 번은 포인트 없이 바꿀 수 있습니다.', en: 'You joined LottoHex. Your nickname is "{nick}" — you can change it once for free.' },
     'acct.hexIn':     { ko: 'LottoHex에 참여했습니다. 다녀온 판매점에서 "다녀왔어요"를 누르면 블록을 차지합니다.', en: 'You joined LottoHex. Tap "＋ I\'ve been here" at a retailer you visit to take its block.' },

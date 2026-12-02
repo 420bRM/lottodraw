@@ -22,6 +22,22 @@
       }
     },
     {
+      "id": "2026-12-01",
+      "date": "2026-12-01",
+      "ko": {
+        "title": "앱 안에서 열면 '브라우저로 열기' 안내",
+        "body": [
+          "인스타그램 · 카카오톡 같은 앱 안 화면에서는 구글 로그인이 막혀 가입할 수 없습니다. 이제 앱 안에서 열면 맨 위에 안내 띠가 바로 뜨고, 단추 하나로 브라우저에서 다시 열거나 주소를 복사할 수 있습니다."
+        ]
+      },
+      "en": {
+        "title": "'Open in browser' notice inside apps",
+        "body": [
+          "Google sign-in is blocked inside apps such as Instagram and KakaoTalk, so you can't sign up there. When you open the site inside an app, a notice now appears at the top right away, with one button to reopen it in your browser or copy the address."
+        ]
+      }
+    },
+    {
       "id": "2026-11-30-2",
       "date": "2026-11-30",
       "ko": {

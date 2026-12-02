@@ -1848,6 +1848,10 @@ details.pchart[open] > .pchart-fold { margin-bottom: 8px; }
 .acct-inapp .acct-inapp-t { font-weight: 700; }
 .acct-inapp-btns { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0 !important; }
 .acct-inapp-done { color: var(--muted); font-size: var(--fs-5); }
+/* 앱 안 브라우저 띠(js/account.js inAppStrip — 2026-12-01 UI 점검 1번): 로그인 전이면 들어오자마자 화면 맨 위에. 지도 쪽은 지도 위에 떠 있다 */
+.inapp-strip { position: relative; z-index: 120; margin: 0; padding: 12px 44px 12px 16px; border-radius: 0; border-bottom: 1px solid #f0c98b; }
+.sm-full .inapp-strip { position: fixed; top: 0; left: 0; right: 0; box-shadow: 0 4px 12px rgba(0, 0, 0, .18); }
+.inapp-strip-x { position: absolute; top: 4px; right: 4px; width: 36px; height: 36px; padding: 0; border: 0; background: none; color: var(--text); font-size: var(--fs-2); /* 예외: 기호(×) */ line-height: 1; cursor: pointer; }
 .acct-gbtn { display: flex; justify-content: center; min-height: 44px; margin-bottom: 12px; color: var(--muted); font-size: var(--fs-4); text-align: center; }
 /* LottoHex 에서 여는 로그인 창(js/store-map.js hexLoginOpts — 2026-11-28 사장님): 동의 묶음을 다 체크해야 구글 단추가 열린다 */
 .acct-gwrap { position: relative; }
