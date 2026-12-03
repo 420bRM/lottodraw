@@ -1496,6 +1496,7 @@
         terrPanel.hidden = true;
         if (isWide() && (side.dataset.tab === 'terr' || side.dataset.tab === 'rank')) setTab('top');
     }
+    let terrStay = false;   // setMapMode 가 켠다 — 화면을 옮기지 않는다
     async function setTerr(on) {
         shown.terr = on;
         if (terrChip) terrChip.setAttribute('aria-pressed', String(on));
@@ -1520,6 +1521,7 @@
         drawTerr();
         if (hexMobile()) setSheet(sheetSnap);
         if (blockWant) { const k = blockWant; blockWant = null; goCell(k); }   // ?block= · 검색창의 블록 번호
+        else if (terrStay) terrStay = false;   // 판매점 지도에서 LottoHex 로 바꿨으면 보던 화면 그대로(2026-12-03 사장님)
         else if (!flyMine() && map.getZoom() < 11) map.flyTo({ center: map.getCenter(), zoom: map.getZoom() < 10 ? 11.5 : 11.2, essential: true });   // 멀리서 보고 있으면 칸 주인 이름이 보이는 크기로(이름은 줌 11부터 — 2026-11-25: 판매점 지도 첫 화면 10.8 에서 LottoHex 로 바꿀 때도)
         askJoin();
     }
@@ -1739,6 +1741,7 @@
         root.querySelectorAll('[data-mode-to]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.modeTo === m)));
         if (on === hexMode) return;
         if (!instant) syncModeUrl(on);   // 처음 열 때(lottohex.html)는 주소 · 제목이 이미 맞다
+        terrStay = on && !instant;
         const intro = instant ? (k, then) => then() : modeIntro;
         if (!on) {
             intro('store', () => {
@@ -2123,15 +2126,15 @@
         if (!b) {
             b = document.createElement('div');
             b.id = 'sm-myscore'; b.className = 'sm-myscore'; b.hidden = true;
-            b.innerHTML = '<span class="sm-myscore-lab"></span><b class="sm-myscore-n"></b><span class="sm-myscore-u">P</span><span class="sm-myscore-msg" role="status" aria-live="polite"></span>';
+            b.innerHTML = '<span class="sm-myscore-n"></span><span>P</span><span class="sm-myscore-msg" role="status" aria-live="polite"></span>';
             root.appendChild(b);
         }
         return b;
     }
     function placeMyScore(b) {
         const top = root.querySelector('.sm-top'), mb = mapBox.getBoundingClientRect(), rb = root.getBoundingClientRect();
-        let y = mb.top - rb.top + 12;
-        if (top) { const t = top.getBoundingClientRect(); if (t.right > mb.right - 160 && t.bottom > mb.top) y = Math.max(y, t.bottom - rb.top + 8); }   // 휴대폰: 머리 아래
+        let y = mb.top - rb.top + 6;
+        if (top) { const t = top.getBoundingClientRect(); if (t.right > mb.right - 160 && t.bottom > mb.top) y = Math.max(y, t.bottom - rb.top + 4); }   // 휴대폰: 머리 아래
         b.style.top = Math.round(y) + 'px';
     }
     function paintScore() {
@@ -2139,7 +2142,7 @@
         const on = !!(hexMode && u && u.score);
         b.hidden = !on;
         if (!on) return;
-        b.querySelector('.sm-myscore-lab').textContent = T('내 점수', 'My points');
+        b.setAttribute('aria-label', T('내 점수', 'My points'));
         placeMyScore(b);
         if (scoreAnim) return;   // 오르는 중에는 숫자를 건드리지 않는다
         scoreNow = u.score.total;

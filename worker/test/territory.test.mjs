@@ -585,7 +585,7 @@ test('위치 인증 포인트: 한 번에 10P · 같은 곳은 하루 한 번(�
     } finally { Date.now = realNow; }
 });
 
-test('LottoHex 추가 보상(2026-12-03): 이번 회차 1등 +3 · 2등 +1 · 내 점령 블록 +0.5 — 방문 포인트를 받은 인증에만', async () => {
+test('LottoHex 추가 보상(2026-12-03): 이번 회차 1등 +30 · 2등 +10 · 내 점령 블록 +0.5 — 방문 포인트를 받은 인증에만', async () => {
     let now = kstTime(2026, 12, 3, 12, 0);
     Date.now = () => now;
     try {
@@ -600,20 +600,21 @@ test('LottoHex 추가 보상(2026-12-03): 이번 회차 1등 +3 · 2등 +1 · �
         let r = await go(a, '11100004');   // 이번 회차 1등 판매점 · 혼자 다녀가 블록 주인
         assert.equal(r.status, 200, JSON.stringify(r.data));
         assert.equal(r.data.earned, 10);
-        assert.deepEqual(r.data.bonus, [{ k: 'win1', p: 3, round: 1252 }, { k: 'hold', p: 0.5 }]);
+        assert.deepEqual(r.data.bonus, [{ k: 'win1', p: 30, round: 1252 }, { k: 'hold', p: 0.5 }]);
+        assert.ok((r.data.fresh && r.data.fresh.titles || []).some(t => t.id === 'luck1'), '숨은 칭호 당첨 냄새: ' + JSON.stringify(r.data.fresh));
         r = await go(a, '11100005');       // 2등 판매점
-        assert.deepEqual(r.data.bonus.map(x => x.k + x.p), ['win21', 'hold0.5']);
+        assert.deepEqual(r.data.bonus.map(x => x.k + x.p), ['win210', 'hold0.5']);
         r = await go(a, '11100001');       // 당첨 없는 곳 — 점령 블록 몫만
         assert.deepEqual(r.data.bonus, [{ k: 'hold', p: 0.5 }]);
-        assert.equal(r.data.score.vbonus, 5.5);
+        assert.equal(r.data.score.vbonus, 41.5);
         // 같은 곳 같은 날 — 방문 포인트가 없으니 보상도 없다
         await visit(env, a, '11100004', { color: null });
         r = await go(a, '11100004');
         assert.equal(r.data.earned, 0);
         assert.deepEqual(r.data.bonus, []);
-        assert.equal(r.data.score.vbonus, 5.5);
+        assert.equal(r.data.score.vbonus, 41.5);
         const sc = (await call(env, 'GET', '/api/me', { headers: auth(a) })).data.user.score;
-        assert.equal(sc.vbonus, 5.5, '합계에 들어간다');
+        assert.equal(sc.vbonus, 41.5, '합계에 들어간다');
         // 다음 날 같은 1등 판매점을 또 인증: 방문 10P · 점령 0.5 는 받지만 당첨 몫은 같은 회차에 한 번
         now = kstTime(2026, 12, 4, 12, 0);
         r = await go(a, '11100004', { again: true });
@@ -629,7 +630,7 @@ test('LottoHex 추가 보상(2026-12-03): 이번 회차 1등 +3 · 2등 +1 · �
         const b = await member(env, 'b2', '안참여');
         await geoAgree(env, b);
         r = await go(b, '11100004');
-        assert.deepEqual(r.data.bonus, [{ k: 'win1', p: 3, round: 1253 }]);
+        assert.deepEqual(r.data.bonus, [{ k: 'win1', p: 30, round: 1253 }]);
         // 이번 회차 자료를 못 읽어도 인증 · 방문 포인트는 그대로
         site.week = null;
         _resetForTests();

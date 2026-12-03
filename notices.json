@@ -8,16 +8,16 @@
         "title": "LottoHex '점령하기' · 추가 보상 · 내 점수",
         "body": [
           "LottoHex 판매점 카드의 단추 이름이 '점령하기!'로 바뀌었고, 당첨 수는 '1등 N번 · 2등 N번' 차례로 보입니다.",
-          "추가 보상이 생겼습니다. 이번 주 1등 판매점을 위치로 인증하면 +3P, 2등 판매점은 +1P, 내가 점령 중인 블록의 판매점은 +0.5P 를 더 받습니다.",
-          "LottoHex 지도 오른쪽 위에 내 점수가 보이고, 점수가 오르면 '점령으로 인해 0.5P 상승!' 같은 글과 함께 숫자가 올라갑니다."
+          "추가 보상이 생겼습니다. 이번 주 1등 판매점을 위치로 인증하면 +30P, 2등 판매점은 +10P, 내가 점령 중인 블록의 판매점은 +0.5P 를 더 받습니다. 이 판매점들에서만 얻는 숨은 칭호도 도감에 생겼습니다.",
+          "LottoHex 지도 오른쪽 위에 내 점수가 보이고(판매점 지도에서 LottoHex 로 바꿔도 보던 자리 그대로), 점수가 오르면 '점령으로 인해 0.5P 상승!' 같은 글과 함께 숫자가 올라갑니다."
         ]
       },
       "en": {
         "title": "LottoHex 'Capture', bonus points and your score",
         "body": [
           "The button on LottoHex retailer cards is now 'Capture!', and prize counts read '1st × N · 2nd × N'.",
-          "New bonus points: a location-verified visit to this week's 1st-prize retailer earns +3 pts more, a 2nd-prize retailer +1 pt, and a retailer in a block you hold +0.5 pts.",
-          "Your score now sits at the top right of the LottoHex map and counts up with a message such as '+0.5 pts for holding this block!' when it rises."
+          "New bonus points: a location-verified visit to this week's 1st-prize retailer earns +30 pts more, a 2nd-prize retailer +10 pts, and a retailer in a block you hold +0.5 pts. New hidden titles in the collection can only be earned at these retailers.",
+          "Your score now sits at the top right of the LottoHex map (switching from the retailer map keeps your current view) and counts up with a message such as '+0.5 pts for holding this block!' when it rises."
         ]
       }
     },

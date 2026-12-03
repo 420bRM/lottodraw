@@ -3203,7 +3203,7 @@ function storeMapTopLd(t) {
 function lottohexSnap() {
     try { return JSON.parse(read(LOTTOHEX_SNAP)); } catch (e) { return null; }
 }
-const LH_POINTS = { visit: 10, daily: 50, rank: [1000, 500, 300, 100], win1: 3, win2: 1, hold: 0.5 };   // worker/src/community.js POINTS 와 같게(visit · visitDaily · terrRank · weekWin1 · weekWin2 · holdVisit)
+const LH_POINTS = { visit: 10, daily: 50, rank: [1000, 500, 300, 100], win1: 30, win2: 10, hold: 0.5 };   // worker/src/community.js POINTS 와 같게(visit · visitDaily · terrRank · weekWin1 · weekWin2 · holdVisit)
 function lhSeason(id) {
     const m = /^(\d{4})Q([1-4])$/.exec(id || '');
     if (!m) return { ko: id || '', en: id || '', endKo: '', endEn: '' };
