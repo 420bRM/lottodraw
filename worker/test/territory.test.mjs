@@ -923,16 +923,18 @@ test('LottoHex 소식: 위치로 인증해 칸 주인이 되면 띠 · 채팅에
     // 빼앗긴 칸 ⚔️(2026-12-03): 지도 자료에 7일 동안 · 그 뒤로는 빠진다 · 처음 점령한 칸은 없다
     let tw = await terr(env);
     assert.deepEqual(Object.keys(tw.data.war), ['1,0'], '빼앗은 칸만');
+    assert.equal(tw.data.war['1,0'][1], '가나다', '빼앗긴 사람 별명(⚔️ 를 누르면 보인다)');
     env.COMMUNITY._m.set('hxw', { '1,0': Date.now() - 8 * 86400e3 });
     env.COMMUNITY.restart();
     tw = await terr(env);
     assert.deepEqual(tw.data.war, {}, '7일이 지나면 없다');
     // 기록이 없던 때의 빼앗음도 처음 한 번 참여자 기록으로 되짚는다(warFill)
-    env.COMMUNITY._m.delete('hxw'); env.COMMUNITY._m.delete('hxwb');
+    env.COMMUNITY._m.set('hxw', { '1,0': Date.now() - 3600e3 }); env.COMMUNITY._m.delete('hxwb2');   // 처음 판(시각만) 기록 → 별명을 채운다
     env.COMMUNITY.restart();
     tw = await terr(env);
     assert.deepEqual(Object.keys(tw.data.war), ['1,0'], '되짚어 찾은 빼앗긴 칸');
-    assert.ok(env.COMMUNITY._m.get('hxwb') > 0, '한 번만');
+    assert.equal(tw.data.war['1,0'][1], '가나다', '되짚을 때도 빼앗긴 사람 별명');
+    assert.ok(env.COMMUNITY._m.get('hxwb2') > 0, '한 번만');
     env.COMMUNITY._m.set('hxw', { '1,0': Date.now() - 3600e3 });
     env.COMMUNITY.restart();
     const f = await call(env, 'GET', '/api/territory/feed');

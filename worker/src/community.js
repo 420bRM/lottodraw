@@ -95,6 +95,7 @@ export const HEX_FEED_MAX = 20, HEX_FEED_MS = 24 * 3600 * 1000;   // LottoHex �
 // 빼앗긴 블록 ⚔️ 표시(2026-12-03 사장님 — "다른 사람의 땅을 뺏어 점령하면 며칠간 그 블록 위에 아이콘"): hxw = { 칸: 빼앗은 시각 }, HEX_WAR_MS 동안 지도에 보인다.
 // 기간은 7일(사장님 — "이용자가 많아지면 3일로"). 처음 한 번(hxwb)은 참여자 기록으로 지난 7일의 빼앗음을 되짚어 채운다(warFill)
 export const HEX_WAR_MS = 7 * 24 * 3600 * 1000;
+const warAt = w => (typeof w === 'number' ? w : (w && w.at) || 0);   // 처음 판은 시각만 적었다
 // 채팅에 남기는 점령 소식 — 빈 칸: "🚩 ○○님이 N번째 블록을 점령했습니다", 빼앗음: "⚔️ ○○님이 △△님의 블록을 빼앗았습니다 (N번째 블록)"
 export const capText = e => (e.st
     ? '⚔️ ' + (e.nick ? e.nick + '님이 ' : '누군가 ') + (e.from ? e.from + '님의' : '다른 사람의') + ' 블록을 빼앗았습니다 (' + e.n + '번째 블록)'
@@ -605,8 +606,8 @@ const OPS = {
                 holdNow = !!(c && c.sub === sub);   // 인증한 뒤 이 블록 주인이 나(방금 점령했어도) — 추가 보상
                 if (c && c.sub === sub && before !== sub) cap = await OPS.hexCaptured.call(this, user, me ? me.cells : 1, now, before ? { from: beforeNick } : null);
                 if (cap && before) {   // 남의 칸을 빼앗음 → ⚔️ 표시(HEX_WAR_MS 지난 것은 지우며 적는다)
-                    const war = Object.fromEntries(Object.entries((await this.storage.get('hxw')) || {}).filter(([, at]) => at > now - HEX_WAR_MS));
-                    war[cell] = now;
+                    const war = Object.fromEntries(Object.entries((await this.storage.get('hxw')) || {}).filter(([, w]) => warAt(w) > now - HEX_WAR_MS));
+                    war[cell] = { at: now, from: beforeNick || null };   // ⚔️ 를 누르면 "○○님이 ○○님의 블록을 점령했습니다"
                     await this.storage.put('hxw', war);
                 }   // OPS 안의 함수라 this 로 부른다. 남의 칸이었으면 빼앗음
             }
@@ -785,10 +786,13 @@ const OPS = {
         const war = (await this.storage.get('hxw')) || {};
         for (const e of ev) {
             const before = computeTerritory(players, e.t).cells[e.cell], after = computeTerritory(players, e.t + 1).cells[e.cell];
-            if (before && before.sub !== e.sub && after && after.sub === e.sub && !(war[e.cell] >= e.t)) war[e.cell] = e.t;
+            if (before && before.sub !== e.sub && after && after.sub === e.sub && (warAt(war[e.cell]) < e.t || !(war[e.cell] && war[e.cell].from))) {   // 더 늦은 기록이 있으면 그대로, 별명 없는 처음 판 기록은 채운다
+                const was = players.find(p => p.sub === before.sub);
+                war[e.cell] = { at: e.t, from: (was && was.nick) || null };
+            }
         }
-        await this.storage.put('hxw', Object.fromEntries(Object.entries(war).filter(([, at]) => at > from)));
-        await this.storage.put('hxwb', now);
+        await this.storage.put('hxw', Object.fromEntries(Object.entries(war).filter(([, w]) => warAt(w) > from)));
+        await this.storage.put('hxwb2', now);
     },
 
     async territory({ sub, now, site, gps }) {
@@ -804,10 +808,10 @@ const OPS = {
         const t = await this.terrNow(site);
         const joined = sub ? !!(await this.terrRow(sub)) : false;
         const out = publicTerritory(t, season, sub, joined, await this.terrLastRec(season));
-        if (!(await this.storage.get('hxwb'))) await OPS.warFill.call(this, now || Date.now());
+        if (!(await this.storage.get('hxwb2'))) await OPS.warFill.call(this, now || Date.now());   // 2판: 빼앗긴 사람 별명까지(2026-12-03)
         // 최근 HEX_WAR_MS 안에 빼앗긴 칸(지금 주인이 있는 칸만) — 지도에 ⚔️
         const at0 = (now || Date.now()) - HEX_WAR_MS, war = {};
-        for (const [c, at] of Object.entries((await this.storage.get('hxw')) || {})) if (at > at0 && t.cells[c]) war[c] = at;
+        for (const [c, w] of Object.entries((await this.storage.get('hxw')) || {})) if (warAt(w) > at0 && t.cells[c]) war[c] = [warAt(w), (w && w.from) || null];   // [빼앗은 시각, 빼앗긴 사람 별명]
         out.war = war;
         if (out.me && fresh) out.me.fresh = freshOut(fresh);
         return out;

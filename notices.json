@@ -2,6 +2,22 @@
   "note": "공지사항(2026-11-30 사장님). notice.html(tools/build-static-stats.js 가 만든다)과 머리글 종 단추 · 첫 화면 한 줄(js/theme.js)이 읽는다. 맨 위가 가장 최근. id 는 날짜(같은 날 둘이면 뒤에 -1 · -2, 나중 것이 큰 번호), 한 · 영 둘 다 쓴다. 이용자가 읽을 말로만(파일 이름 · 절차 없이)",
   "items": [
     {
+      "id": "2026-12-03-2",
+      "date": "2026-12-03",
+      "ko": {
+        "title": "⚔️ 를 누르면 누가 누구의 블록을 점령했는지",
+        "body": [
+          "3D 지도에서 빼앗긴 블록의 ⚔️ 를 누르면 '○○님이 ○○님의 블록을 점령했습니다'와 언제였는지가 뜹니다."
+        ]
+      },
+      "en": {
+        "title": "Tap ⚔️ to see who took the block",
+        "body": [
+          "On the 3D map, tap ⚔️ over a taken block to see who took it from whom, and when."
+        ]
+      }
+    },
+    {
       "id": "2026-12-03-1",
       "date": "2026-12-03",
       "ko": {
