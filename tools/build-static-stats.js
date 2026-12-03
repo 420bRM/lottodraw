@@ -3038,6 +3038,8 @@ function storeMapBlocks(md, cellsJson) {
 // ("수원시 장안구" → "수원시"), 세종은 시·도 이름. 여러 시·도에 같은 이름이 있으면(중구 · 동구 …) 이름에 시·도를 붙인다("대구 중구").
 // 표시: 1 섬(울릉 · 옹진 · 신안 · 완도군), 2 고속도로 휴게소(상호에 "휴게소") — 숨은 칭호
 const STORE_MAP_GEO = 'store-map-geo.json';
+// 이번 회차(가장 최근 추첨) 1등 · 2등 판매점 번호 — Worker 가 LottoHex 추가 보상(POINTS.weekWin1 · weekWin2)에 쓴다(2026-12-03 사장님). 다음 추첨 뒤 정기 갱신이 바꾼다
+const STORE_MAP_WEEK = 'store-map-week.json';
 // 검색창 지역 찾기(2026-11-10): tools/make-places.mjs 가 행정동 경계(SGIS · vuski/admdongkor, CC BY 4.0)에서 이름 · 위치만 뽑아 한 번 만든 파일. 매주 다시 만들지 않는다
 const STORE_MAP_PLACES = 'store-map-places.json';
 // 역(2026-11-10): tools/make-stations.mjs 가 OpenStreetMap(ODbL)에서 뽑아 한 번 만든 파일 — 검색창 역 찾기 · 지도 역 표시
@@ -3201,7 +3203,7 @@ function storeMapTopLd(t) {
 function lottohexSnap() {
     try { return JSON.parse(read(LOTTOHEX_SNAP)); } catch (e) { return null; }
 }
-const LH_POINTS = { visit: 10, daily: 50, rank: [1000, 500, 300, 100] };   // worker/src/community.js POINTS 와 같게(visit · visitDaily · terrRank)
+const LH_POINTS = { visit: 10, daily: 50, rank: [1000, 500, 300, 100], win1: 3, win2: 1, hold: 0.5 };   // worker/src/community.js POINTS 와 같게(visit · visitDaily · terrRank · weekWin1 · weekWin2 · holdVisit)
 function lhSeason(id) {
     const m = /^(\d{4})Q([1-4])$/.exec(id || '');
     if (!m) return { ko: id || '', en: id || '', endKo: '', endEn: '' };
@@ -3251,13 +3253,13 @@ function lottohexAboutHtml(md, snap) {
             <summary data-i18n-en="About LottoHex · this week">LottoHex 안내 · 이번 주</summary>
             <div class="sm-hexabout-body">
             <h2 data-i18n-en="What is LottoHex?">LottoHex란?</h2>
-            ${pEn('LottoHex(로또헥스)는 로또 판매점 지도 위 육각형 블록(가운데서 꼭짓점까지 0.6km, 끝에서 끝까지 걸어서 15분쯤)을 차지하는 무료 땅따먹기 게임입니다. 판매점 50m 안에서 판매점 카드의 "다녀왔어요"를 누르면 위치로 인증됩니다. 블록 안에서 다녀온 판매점이 가장 많은 사람이 그 블록의 주인이 됩니다. 복권을 살 필요는 없습니다.',
-                'LottoHex is a free turf game on the lotto retailer map: the map is split into hexagon blocks (0.6 km centre to corner, about a 15-minute walk across). Tap "I\'ve been here" on a retailer\'s card within 50 m of it and your visit is verified by location; whoever has visited the most retailers in a block holds it. No purchase needed.')}
+            ${pEn('LottoHex(로또헥스)는 로또 판매점 지도 위 육각형 블록(가운데서 꼭짓점까지 0.6km, 끝에서 끝까지 걸어서 15분쯤)을 차지하는 무료 땅따먹기 게임입니다. 판매점 50m 안에서 판매점 카드의 "점령하기"를 누르면 위치로 인증됩니다. 블록 안에서 다녀온 판매점이 가장 많은 사람이 그 블록의 주인이 됩니다. 복권을 살 필요는 없습니다.',
+                'LottoHex is a free turf game on the lotto retailer map: the map is split into hexagon blocks (0.6 km centre to corner, about a 15-minute walk across). Tap "Capture" on a retailer\'s card within 50 m of it and your visit is verified by location; whoever has visited the most retailers in a block holds it. No purchase needed.')}
             <h2 data-i18n-en="How to play">하는 법</h2>
             <ol>
                 ${li('구글로 로그인하고 별명을 정합니다.', 'Sign in with Google and choose a nickname.')}
                 ${li('LottoHex 참여에 동의합니다(만 19세 이상). 위치정보 서비스 이용에도 따로 동의합니다.', 'Agree to join LottoHex (19 or older). Agree separately to the location-based service.')}
-                ${li(`판매점 50m 안에서 카드의 "다녀왔어요"를 누릅니다. 위치로 확인되면 다녀온 곳으로 기록되고 ${LH_POINTS.visit}P를 받습니다.`, `Within 50 m of a retailer, tap "I've been here" on its card. Once your location is verified it is recorded and you earn ${LH_POINTS.visit} pts.`)}
+                ${li(`판매점 50m 안에서 카드의 "점령하기"를 누릅니다. 위치로 확인되면 다녀온 곳으로 기록되고 ${LH_POINTS.visit}P를 받습니다.`, `Within 50 m of a retailer, tap "Capture" on its card. Once your location is verified it is recorded and you earn ${LH_POINTS.visit} pts.`)}
                 ${li('블록을 빼앗기면 그 블록 판매점에서 "오늘 또 다녀왔어요"로 되찾습니다(같은 판매점은 하루 한 번).', 'Lost a block? Win it back with "Visited again today" at a retailer in it (once a day per retailer).')}
             </ol>
             <h2 data-i18n-en="Rules">규칙</h2>
@@ -3270,6 +3272,7 @@ function lottohexAboutHtml(md, snap) {
             <h2 data-i18n-en="Points">포인트</h2>
             <ul>
                 ${li(`위치로 인증한 다녀온 곳: 한 번에 ${LH_POINTS.visit}P(같은 판매점은 하루 한 번, 하루 ${LH_POINTS.daily}P까지)`, `Visits verified by location: ${LH_POINTS.visit} pts each (once a day per retailer, up to ${LH_POINTS.daily} pts a day)`)}
+                ${li(`추가 보상: 이번 주(가장 최근 추첨) 1등 판매점 +${LH_POINTS.win1}P · 2등 판매점 +${LH_POINTS.win2}P(같은 회차에 판매점마다 한 번), 내가 점령 중인 블록의 판매점 +${LH_POINTS.hold}P — 위 방문 포인트를 받은 인증에만 붙습니다`, `Bonus: this week\'s (latest draw) 1st-prize retailer +${LH_POINTS.win1} pts · 2nd-prize retailer +${LH_POINTS.win2} pts (once per retailer per draw), a retailer in a block you hold +${LH_POINTS.hold} pts — only on visits that earn the visit points above`)}
                 ${li('점령 포인트: 지금 차지한 블록 하나에 하루 0.1P(매일 0시 무렵 그때 차지한 블록으로 셉니다, 운영자 제외)', 'Block points: 0.1 pts a day for each block you hold (counted just after midnight each day from the blocks held then; operators excluded)')}
                 ${li(`분기 확정 순위: 1위 ${fmt(p1)}P · 2위 ${p2}P · 3위 ${p3}P · 4~10위 ${p4}P(운영자 제외)`, `Quarterly final ranking: 1st ${fmt(p1)} · 2nd ${p2} · 3rd ${p3} · 4th–10th ${p4} pts (operators excluded)`)}
                 ${li('마일스톤: 다녀온 판매점 · 다녀온 블록 · 다녀온 시·도 · 차지한 블록(최대)이 단계에 이를 때마다 10~500P(단계마다 한 번)', 'Milestones: 10–500 pts each time retailers visited, blocks visited, provinces visited or most blocks held reaches a new step (once per step)')}
@@ -4026,6 +4029,8 @@ if (STORE_MAP_READY()) {
     if (write(STORE_MAP_CELLS, JSON.stringify(cellsJson) + '\n')) changed++;
     if (write(STORE_MAP_BLOCKS, JSON.stringify(storeMapBlocks(STORE_MAP, cellsJson)) + '\n')) changed++;
     if (write(STORE_MAP_GEO, JSON.stringify(storeMapGeo(STORE_MAP)) + '\n')) changed++;
+    { const wk = STORES.d.rounds[STORES.last]; const d = draws.find(x => x.round === STORES.last);
+      if (wk && write(STORE_MAP_WEEK, JSON.stringify({ round: STORES.last, date: d ? d.date : null, w1: [...new Set(wk.w1.map(([id]) => id))], w2: [...new Set(wk.w2)] }) + '\n')) changed++; }
     if (write(STORE_MAP_FILE, storeMapPage(STORE_MAP))) changed++;
     if (write(STORE_MAP_TOP_FILE, storeMapPage(STORE_MAP, true))) changed++;
     if (write(LOTTOHEX_FILE, storeMapPage(STORE_MAP, 'hex'))) changed++;

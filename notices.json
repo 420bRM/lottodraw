@@ -2,6 +2,26 @@
   "note": "공지사항(2026-11-30 사장님). notice.html(tools/build-static-stats.js 가 만든다)과 머리글 종 단추 · 첫 화면 한 줄(js/theme.js)이 읽는다. 맨 위가 가장 최근. id 는 날짜(같은 날 둘이면 뒤에 -1 · -2, 나중 것이 큰 번호), 한 · 영 둘 다 쓴다. 이용자가 읽을 말로만(파일 이름 · 절차 없이)",
   "items": [
     {
+      "id": "2026-12-03",
+      "date": "2026-12-03",
+      "ko": {
+        "title": "LottoHex '점령하기' · 추가 보상 · 내 점수",
+        "body": [
+          "LottoHex 판매점 카드의 단추 이름이 '＋ 점령하기'로 바뀌었고, 당첨 수는 '1등 N번 · 2등 N번' 차례로 보입니다.",
+          "추가 보상이 생겼습니다. 이번 주 1등 판매점을 위치로 인증하면 +3P, 2등 판매점은 +1P, 내가 점령 중인 블록의 판매점은 +0.5P 를 더 받습니다.",
+          "LottoHex 지도 오른쪽 위에 내 점수가 보이고, 점수가 오르면 '점령으로 인해 0.5P 상승!' 같은 글과 함께 숫자가 올라갑니다."
+        ]
+      },
+      "en": {
+        "title": "LottoHex 'Capture', bonus points and your score",
+        "body": [
+          "The button on LottoHex retailer cards is now '＋ Capture', and prize counts read '1st × N · 2nd × N'.",
+          "New bonus points: a location-verified visit to this week's 1st-prize retailer earns +3 pts more, a 2nd-prize retailer +1 pt, and a retailer in a block you hold +0.5 pts.",
+          "Your score now sits at the top right of the LottoHex map and counts up with a message such as '+0.5 pts for holding this block!' when it rises."
+        ]
+      }
+    },
+    {
       "id": "2026-12-02-1",
       "date": "2026-12-02",
       "ko": {

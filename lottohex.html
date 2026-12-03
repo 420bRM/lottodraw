@@ -23,7 +23,7 @@
     <link rel="apple-touch-icon" href="/apple-touch-icon.png">
     <link rel="stylesheet" href="css/site.css">
     <link rel="stylesheet" href="js/vendor/maplibre-gl.css?v=7e27dfc9">
-    <link rel="stylesheet" href="css/store-map.css?v=ea293863">
+    <link rel="stylesheet" href="css/store-map.css?v=bba57e1b">
     <script src="js/i18n-dict.js"></script>
     <script src="js/i18n.js"></script>
     <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebApplication","name":"LottoHex","alternateName":["로또헥스","로또 판매점 땅따먹기"],"url":"https://www.lottodraw.kr/lottohex.html","description":"LottoHex(로또헥스)는 로또 판매점에 직접 다녀와 위치로 인증하고, 지도 위 육각형 블록을 차지하는 무료 땅따먹기 게임입니다. 블록 안에서 다녀온 판매점이 가장 많은 사람이 주인이 되고, 분기마다 Map 랭킹을 확정해 1~10위에 포인트를 드립니다. 복권을 살 필요는 없습니다.","applicationCategory":"GameApplication","operatingSystem":"Web","inLanguage":["ko","en"],"isAccessibleForFree":true,"offers":{"@type":"Offer","price":0,"priceCurrency":"KRW"},"dateModified":"2026-11-29","publisher":{"@type":"Organization","name":"lottodraw.kr","url":"https://www.lottodraw.kr/"}},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"홈","item":"https://www.lottodraw.kr/"},{"@type":"ListItem","position":2,"name":"판매점 지도","item":"https://www.lottodraw.kr/store-map.html"},{"@type":"ListItem","position":3,"name":"LottoHex","item":"https://www.lottodraw.kr/lottohex.html"}]}]}</script>
@@ -109,12 +109,12 @@
             <summary data-i18n-en="About LottoHex · this week">LottoHex 안내 · 이번 주</summary>
             <div class="sm-hexabout-body">
             <h2 data-i18n-en="What is LottoHex?">LottoHex란?</h2>
-            <p data-i18n-en="LottoHex is a free turf game on the lotto retailer map: the map is split into hexagon blocks (0.6 km centre to corner, about a 15-minute walk across). Tap &quot;I've been here&quot; on a retailer's card within 50 m of it and your visit is verified by location; whoever has visited the most retailers in a block holds it. No purchase needed.">LottoHex(로또헥스)는 로또 판매점 지도 위 육각형 블록(가운데서 꼭짓점까지 0.6km, 끝에서 끝까지 걸어서 15분쯤)을 차지하는 무료 땅따먹기 게임입니다. 판매점 50m 안에서 판매점 카드의 "다녀왔어요"를 누르면 위치로 인증됩니다. 블록 안에서 다녀온 판매점이 가장 많은 사람이 그 블록의 주인이 됩니다. 복권을 살 필요는 없습니다.</p>
+            <p data-i18n-en="LottoHex is a free turf game on the lotto retailer map: the map is split into hexagon blocks (0.6 km centre to corner, about a 15-minute walk across). Tap &quot;Capture&quot; on a retailer's card within 50 m of it and your visit is verified by location; whoever has visited the most retailers in a block holds it. No purchase needed.">LottoHex(로또헥스)는 로또 판매점 지도 위 육각형 블록(가운데서 꼭짓점까지 0.6km, 끝에서 끝까지 걸어서 15분쯤)을 차지하는 무료 땅따먹기 게임입니다. 판매점 50m 안에서 판매점 카드의 "점령하기"를 누르면 위치로 인증됩니다. 블록 안에서 다녀온 판매점이 가장 많은 사람이 그 블록의 주인이 됩니다. 복권을 살 필요는 없습니다.</p>
             <h2 data-i18n-en="How to play">하는 법</h2>
             <ol>
                 <li data-i18n-en="Sign in with Google and choose a nickname.">구글로 로그인하고 별명을 정합니다.</li>
                 <li data-i18n-en="Agree to join LottoHex (19 or older). Agree separately to the location-based service.">LottoHex 참여에 동의합니다(만 19세 이상). 위치정보 서비스 이용에도 따로 동의합니다.</li>
-                <li data-i18n-en="Within 50 m of a retailer, tap &quot;I've been here&quot; on its card. Once your location is verified it is recorded and you earn 10 pts.">판매점 50m 안에서 카드의 "다녀왔어요"를 누릅니다. 위치로 확인되면 다녀온 곳으로 기록되고 10P를 받습니다.</li>
+                <li data-i18n-en="Within 50 m of a retailer, tap &quot;Capture&quot; on its card. Once your location is verified it is recorded and you earn 10 pts.">판매점 50m 안에서 카드의 "점령하기"를 누릅니다. 위치로 확인되면 다녀온 곳으로 기록되고 10P를 받습니다.</li>
                 <li data-i18n-en="Lost a block? Win it back with &quot;Visited again today&quot; at a retailer in it (once a day per retailer).">블록을 빼앗기면 그 블록 판매점에서 "오늘 또 다녀왔어요"로 되찾습니다(같은 판매점은 하루 한 번).</li>
             </ol>
             <h2 data-i18n-en="Rules">규칙</h2>
@@ -127,6 +127,7 @@
             <h2 data-i18n-en="Points">포인트</h2>
             <ul>
                 <li data-i18n-en="Visits verified by location: 10 pts each (once a day per retailer, up to 50 pts a day)">위치로 인증한 다녀온 곳: 한 번에 10P(같은 판매점은 하루 한 번, 하루 50P까지)</li>
+                <li data-i18n-en="Bonus: this week's (latest draw) 1st-prize retailer +3 pts · 2nd-prize retailer +1 pts (once per retailer per draw), a retailer in a block you hold +0.5 pts — only on visits that earn the visit points above">추가 보상: 이번 주(가장 최근 추첨) 1등 판매점 +3P · 2등 판매점 +1P(같은 회차에 판매점마다 한 번), 내가 점령 중인 블록의 판매점 +0.5P — 위 방문 포인트를 받은 인증에만 붙습니다</li>
                 <li data-i18n-en="Block points: 0.1 pts a day for each block you hold (counted just after midnight each day from the blocks held then; operators excluded)">점령 포인트: 지금 차지한 블록 하나에 하루 0.1P(매일 0시 무렵 그때 차지한 블록으로 셉니다, 운영자 제외)</li>
                 <li data-i18n-en="Quarterly final ranking: 1st 1,000 · 2nd 500 · 3rd 300 · 4th–10th 100 pts (operators excluded)">분기 확정 순위: 1위 1,000P · 2위 500P · 3위 300P · 4~10위 100P(운영자 제외)</li>
                 <li data-i18n-en="Milestones: 10–500 pts each time retailers visited, blocks visited, provinces visited or most blocks held reaches a new step (once per step)">마일스톤: 다녀온 판매점 · 다녀온 블록 · 다녀온 시·도 · 차지한 블록(최대)이 단계에 이를 때마다 10~500P(단계마다 한 번)</li>
@@ -208,6 +209,6 @@
 <script src="js/license.js?v=e4775149"></script>
 <script src="js/vendor/maplibre-gl.js?v=74bdab14"></script>
 <script src="js/hexgrid.js?v=d670c638"></script>
-<script src="js/store-map.js?v=09badad3"></script>
+<script src="js/store-map.js?v=bc0a43e2"></script>
 </body>
 </html>

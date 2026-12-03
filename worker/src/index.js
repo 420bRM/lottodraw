@@ -32,7 +32,7 @@ import { saleRound, cleanGame, rankOf, kstParts, drawDay } from './lotto.js';
 
 import { chatStub, checkText } from './chat.js';
 import { shopInfo, sharePage } from './share.js';
-import { SKIN_RE, cellMap, _resetCellsForTests, gpsOn, terrConsent, GEO_CONSENT, GEO_RADIUS, GEO_ACC_MAX, distM, storeGeo } from './territory.js';
+import { SKIN_RE, cellMap, _resetCellsForTests, gpsOn, terrConsent, GEO_CONSENT, GEO_RADIUS, GEO_ACC_MAX, distM, storeGeo, weekWinners, weekRank } from './territory.js';
 import { catalog as titleCatalog } from './titles.js';
 import { isDrawCron, drawPoke, drawPokeSelfTest } from './drawpoke.js';
 
@@ -971,14 +971,17 @@ async function saveVisit(request, env) {
     const gps = gpsOn(env);
     if (gps && (again || body.color !== null)) await verifyVisit(env, s, id, body);   // 위치 인증(켜져 있을 때) — 지우기는 그대로
     const cell = s.user.terr ? (await cellMap(siteUrl(env)).catch(() => new Map())).get(id) || null : null;
-    const r = await community(env, 'setVisit', { sub: s.sub, id, color: again || body.color === null ? null : String(body.color).toLowerCase(), max: VISIT_MAX, now: Date.now(), cell, again, gps, site: siteUrl(env) });
+    // 이번 회차 당첨 판매점이면 추가 보상(2026-12-03) — 위치로 인증할 때만 본다. 자료를 못 읽으면 보상 없이 그대로
+    const wk = gps && (again || body.color !== null) ? await weekWinners(siteUrl(env)).catch(() => null) : null;
+    const week = wk && weekRank(wk, id) ? { rank: weekRank(wk, id), round: wk.round } : null;
+    const r = await community(env, 'setVisit', { sub: s.sub, id, color: again || body.color === null ? null : String(body.color).toLowerCase(), max: VISIT_MAX, now: Date.now(), cell, again, gps, site: siteUrl(env), week });
     if (r.error === 'too_many') throw new HttpError(409, 'too_many_visits', `다녀온 곳은 ${VISIT_MAX}곳까지 저장합니다.`);
     if (r.error === 'not_visited') throw new HttpError(409, 'not_visited', '다녀온 곳으로 표시한 판매점이 아닙니다.');
     if (r.error === 'again_today') throw new HttpError(409, 'again_today', '이 판매점은 오늘 이미 인증했습니다. 같은 곳은 하루 한 번입니다.');
     if (r.error === 'daily_limit') throw new HttpError(429, 'daily_limit', `다녀온 곳 인증은 하루 ${r.max}번까지입니다. 내일 다시 해 주세요.`);
     if (r.error) throw new HttpError(401, 'need_login', '다시 로그인해 주세요.');
     if (r.cap && env.CHAT) await chatStub(env).fetch('https://chat/system', { method: 'POST', body: JSON.stringify({ kind: 'cap', text: capText(r.cap) }) }).catch(() => null);   // 점령 소식을 채팅에도
-    return json(request, env, { visits: r.visits, visitAt: r.visitAt, visitColor: r.visitColor, earned: r.earned || 0, score: r.score, fresh: r.fresh || null, cap: r.cap || null });
+    return json(request, env, { visits: r.visits, visitAt: r.visitAt, visitColor: r.visitColor, earned: r.earned || 0, bonus: r.bonus || [], score: r.score, fresh: r.fresh || null, cap: r.cap || null });
 }
 
 // LottoHex 소식 띠(2026-11-10): 최근 점령 소식 [{ at, nick, n }] + 관리자 공지 { text, at, until }. 누구나 · 30초 캐시

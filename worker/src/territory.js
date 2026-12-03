@@ -148,12 +148,25 @@ async function loadGeo(site) {
     return geoCache;
 }
 export async function storeGeo(site) { return (await loadGeo(site)).map; }
+
+// 이번 회차 당첨 판매점(store-map-week.json, 2026-12-03 사장님 — "해당 주간 당첨된 판매점을 다녀오면 추가 보상"). 한 시간 들고 있는다.
+// 판매점 번호 → 1(1등) · 2(2등만) · 0. 1등과 2등이 둘 다 나왔으면 1
+let weekCache = null;   // { at, round, w1: Set, w2: Set }
+export async function weekWinners(site) {
+    if (weekCache && Date.now() - weekCache.at < 3600 * 1000) return weekCache;
+    const r = await fetch(site + '/store-map-week.json', { cf: { cacheTtl: 3600 } });
+    if (!r.ok) throw new Error('store-map-week.json ' + r.status);
+    const j = await r.json();
+    weekCache = { at: Date.now(), round: j.round || 0, w1: new Set(j.w1 || []), w2: new Set(j.w2 || []) };
+    return weekCache;
+}
+export const weekRank = (wk, id) => (wk && wk.w1.has(id) ? 1 : wk && wk.w2.has(id) ? 2 : 0);
 export async function storeGeoFull(site) { const g = await loadGeo(site); return { map: g.map, regions: g.regions }; }
 
 // 사이트의 칸 목록(store-map-cells.json) → 판매점 번호 → 칸. 한 시간 들고 있는다
 const TTL = 3600 * 1000;
 let cellCache = null;   // { at, map }
-export function _resetCellsForTests() { cellCache = null; geoCache = null; }
+export function _resetCellsForTests() { cellCache = null; geoCache = null; weekCache = null; }
 export async function cellMap(site) {
     if (cellCache && Date.now() - cellCache.at < TTL) return cellCache.map;
     const r = await fetch(site + '/store-map-cells.json', { cf: { cacheTtl: 3600 } });

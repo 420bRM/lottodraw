@@ -824,6 +824,11 @@
         '<a href="https://map.naver.com/p/search/' + encodeURIComponent(name + ' ' + place) + '" target="_blank" rel="noopener">' + T('네이버 지도', 'Naver Map') + '</a></p>';
     // "다녀왔어요" 자리(visitUi 가 채운다). 카드의 이름 · 주소 바로 아래 — 채우기 전에도 자리를 잡아 두어 아래 내용이 밀리지 않게(css .sm-visit:empty)
     const VISIT_BOX = '<div class="sm-visit" id="sm-visit"></div>';
+    // 카드의 당첨 수: "1등 N번 (방식) · 2등 N번"(2026-12-03 사장님 — 등수를 앞에). how 는 이미 이스케이프한 글
+    function countsHtml(w1, w2, how) {
+        return '<p class="sm-counts"><span>' + T('1등 ', '1st × ') + '<b>' + fmt(w1) + '</b>' + T('번', '') + (how ? ' <small>(' + how + ')</small>' : '') + '</span>' +
+            '<span>' + T('2등 ', '2nd × ') + '<b>' + fmt(w2) + '</b>' + T('번', '') + '</span></p>';
+    }
     function showCard(html, lat, lng, fly) {
         adUse();
         card.dataset.i = '';
@@ -1746,6 +1751,7 @@
                 applyLayers();   // 원래 판매점 층(칩 · 흐리게 · TOP 50 · 1등 방식)을 그대로 되돌린다
                 hexNight(false);
                 placeNearBtn();
+                paintScore();
             });
             return;
         }
@@ -1762,6 +1768,7 @@
             requestAnimationFrame(() => setSheet(sheetSnap));
             placeNearBtn();
             loadFeed(true);   // 소식 띠
+            requestAnimationFrame(paintScore);
         });
     }
     // ───── LottoHex 소식 띠(2026-11-10 사장님 — "점령하면 '○○○님이 ~번째 블록을 점령했습니다'가 오른쪽에서 왼쪽으로 흐르게, 간단한 공지도, 나중엔 유료 확성기") ─────
@@ -2106,6 +2113,71 @@
         return [f.titles.length ? T('🏅 새 칭호: ', '🏅 New title: ') + f.titles.map(t => T(t.ko, t.en)).join(', ') : '', f.pts ? T('🏁 마일스톤 +' + f.pts + 'P', '🏁 Milestone +' + f.pts + ' pts') : ''].filter(Boolean).join(' · ');
     }
     // 새로 얻은 것: 화면 위 알림(6초, 누르면 닫힘) + 내 정보(칭호 · 포인트)를 새로
+    // ───── LottoHex 내 점수(2026-12-03 사장님 — "우측 상단에 내 점수, 보상으로 오르면 '점령으로 인해 0.5P 상승!' 과 함께 오르는 모션") ─────
+    // 로그인한 회원이 LottoHex 화면에 있을 때 지도 오른쪽 위. 숫자는 점수 합계(score.total — 쓴 포인트를 빼지 않는다, 랭킹과 같은 값).
+    // 휴대폰은 지도 위 머리(.sm-top) 바로 아래, PC 는 지도 오른쪽 위 모서리
+    let scoreNow = null, scoreAnim = 0;
+    const fmtP = n => (Math.round(n * 10) / 10).toLocaleString(en() ? 'en-US' : 'ko-KR', { maximumFractionDigits: 1 });
+    function scoreBox() {
+        let b = document.getElementById('sm-myscore');
+        if (!b) {
+            b = document.createElement('div');
+            b.id = 'sm-myscore'; b.className = 'sm-myscore'; b.hidden = true;
+            b.innerHTML = '<span class="sm-myscore-lab"></span><b class="sm-myscore-n"></b><span class="sm-myscore-u">P</span><span class="sm-myscore-msg" role="status" aria-live="polite"></span>';
+            root.appendChild(b);
+        }
+        return b;
+    }
+    function placeMyScore(b) {
+        const top = root.querySelector('.sm-top'), mb = mapBox.getBoundingClientRect(), rb = root.getBoundingClientRect();
+        let y = mb.top - rb.top + 12;
+        if (top) { const t = top.getBoundingClientRect(); if (t.right > mb.right - 160 && t.bottom > mb.top) y = Math.max(y, t.bottom - rb.top + 8); }   // 휴대폰: 머리 아래
+        b.style.top = Math.round(y) + 'px';
+    }
+    function paintScore() {
+        const A = account(), u = A && A.me() && A.me().user, b = scoreBox();
+        const on = !!(hexMode && u && u.score);
+        b.hidden = !on;
+        if (!on) return;
+        b.querySelector('.sm-myscore-lab').textContent = T('내 점수', 'My points');
+        placeMyScore(b);
+        if (scoreAnim) return;   // 오르는 중에는 숫자를 건드리지 않는다
+        scoreNow = u.score.total;
+        b.querySelector('.sm-myscore-n').textContent = fmtP(scoreNow);
+    }
+    // from → to 로 숫자를 올리고, msgs 를 하나씩 띄운다(움직임을 줄인 설정이면 바로 바꾸고 글만)
+    function bumpScore(from, to, msgs) {
+        const b = scoreBox();
+        paintScore();
+        if (b.hidden) { msgs.forEach(m => toast(m)); return; }
+        const n = b.querySelector('.sm-myscore-n'), msg = b.querySelector('.sm-myscore-msg');
+        const calm = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+        const id = ++scoreAnim, t0 = performance.now(), dur = calm ? 0 : 1200;
+        b.classList.remove('is-up'); void b.offsetWidth; b.classList.add('is-up');
+        const step = now => {
+            if (id !== scoreAnim) return;
+            const k = dur ? Math.min(1, (now - t0) / dur) : 1, e = 1 - Math.pow(1 - k, 3);
+            n.textContent = fmtP(from + (to - from) * e);
+            if (k < 1) requestAnimationFrame(step);
+            else { scoreNow = to; setTimeout(() => { if (id === scoreAnim) { scoreAnim = 0; b.classList.remove('is-up'); } }, 400); }
+        };
+        requestAnimationFrame(step);
+        msgs.forEach((m, i) => setTimeout(() => {
+            if (id !== scoreAnim && scoreAnim) return;
+            msg.textContent = m;
+            msg.classList.remove('is-on'); void msg.offsetWidth; msg.classList.add('is-on');
+        }, i * 1800));
+        setTimeout(() => msg.classList.remove('is-on'), msgs.length * 1800 + 1200);
+    }
+    function bonusText(x) {
+        if (x.k === 'hold') return T('점령으로 인해 ' + x.p + 'P 상승!', '+' + x.p + ' pts for holding this block!');
+        if (x.k === 'win1') return T('이번 주 1등 판매점이라 ' + x.p + 'P 상승!', '+' + x.p + ' pts: this week\'s 1st-prize retailer!');
+        if (x.k === 'win2') return T('이번 주 2등 판매점이라 ' + x.p + 'P 상승!', '+' + x.p + ' pts: this week\'s 2nd-prize retailer!');
+        return '';
+    }
+    setInterval(() => { if (hexMode) paintScore(); }, 3000);   // 로그인 · 로그아웃 · 다른 탭에서 바뀐 점수를 따라간다
+    window.addEventListener('resize', () => { const b = document.getElementById('sm-myscore'); if (b && !b.hidden) placeMyScore(b); });
+
     function toast(msg) {
         if (!msg) return;
         let t = document.getElementById('sm-toast');
@@ -2745,7 +2817,7 @@
             const inTerr = joinedNow();
             const today = !!(cur && visitAt[id] && kstDayOf(visitAt[id]) === kstDayOf(Date.now()));
             box.innerHTML = '<div class="sm-visit-row"><button type="button" class="sm-visit-btn' + (cur ? ' is-on' : '') + '" aria-pressed="' + !!cur + '">' +
-                (cur ? '<span class="sm-swatch" style="background:' + cur + '"></span>' + T('다녀온 곳', 'Visited') : T('＋ 다녀왔어요', '＋ I\'ve been here')) + '</button>' +
+                (cur ? '<span class="sm-swatch" style="background:' + cur + '"></span>' + T('다녀온 곳', 'Visited') : (hexMode || inTerr ? T('＋ 점령하기', '＋ Capture') : T('＋ 다녀왔어요', '＋ I\'ve been here'))) + '</button>' +
                 (cur ? '<span class="sm-colors">' + PALETTE.map(c => '<button type="button" class="sm-color' + (c === cur ? ' is-on' : '') + (opened(c) ? '' : ' is-locked') + '" data-c="' + c + '" style="background:' + c + '" aria-label="' + c + (opened(c) ? '' : T(' (잠김)', ' (locked)')) + '"></button>').join('') +
                     (canPick ? '<label class="sm-color sm-color-any" title="' + T('다른 색', 'Any colour') + '"><input type="color" value="' + cur + '" aria-label="' + T('다른 색', 'Any colour') + '"></label>' : '') + '</span>' : '') + '</div>' +
                 // 안내는 짧게(2026-11-11 사장님 — 카드 위로 옮기며 "안내문자 간략하게")
@@ -2797,6 +2869,7 @@
                     if (note) { note.classList.remove('is-warn'); note.textContent = T('위치 확인 중…', 'Checking your location…'); }
                     at = await geoOnce();
                 }
+                const before = scoreNow;
                 const r = await account().call('/api/me/visits', { method: 'POST', body: Object.assign(again ? { id, again: true } : { id, color }, at) });
                 at = null;   // 좌표는 보낸 뒤 버린다
                 visits = r.visits || {};
@@ -2806,10 +2879,15 @@
                 draw();
                 if (verify) {   // 위치로 확인했다는 것과 받은 포인트(같은 곳은 하루 한 번 · 하루 50포인트까지)
                     const n2 = box.querySelector('.sm-visit-note');
-                    if (n2) n2.textContent = (r.earned ? T('✓ 위치로 확인했습니다 · +' + r.earned + 'P', '✓ Verified by location · +' + r.earned + ' pts')
+                    const bsum = (r.bonus || []).reduce((n, x) => n + x.p, 0);
+                    if (n2) n2.textContent = (r.earned ? T('✓ 위치로 확인했습니다 · +' + (r.earned + bsum) + 'P', '✓ Verified by location · +' + (r.earned + bsum) + ' pts')
                         : T('✓ 위치로 확인했습니다. 오늘은 이 판매점 포인트를 이미 받았거나 하루 50P를 다 채웠습니다.', '✓ Verified by location. No points this time: already earned here today, or you have reached the daily 50 pts.')) +
                         (r.fresh ? ' ' + freshText(r.fresh) : '');   // 새 칭호 · 마일스톤(2026-11-09)
                     if (r.fresh) afterFresh(r.fresh);
+                    if (r.earned && r.score) {   // 내 점수가 오르는 모습(2026-12-03) — 방문 +10P 다음에 추가 보상 글
+                        const msgs = [T('점령하기로 ' + r.earned + 'P 상승!', '+' + r.earned + ' pts for this visit!')].concat((r.bonus || []).map(bonusText).filter(Boolean));
+                        bumpScore(before != null ? before : r.score.total - r.earned - (r.bonus || []).reduce((n, x) => n + x.p, 0), r.score.total, msgs);
+                    }
                     if (r.cap) {   // 점령(2026-11-10) — 띠에도 바로
                         toast(r.cap.st ? '⚔️ ' + T((r.cap.from ? r.cap.from + '님의' : '다른 사람의') + ' 블록을 빼앗았습니다! (' + r.cap.n + '번째 블록)', 'You took a block from ' + (r.cap.from || 'another player') + '! (block #' + r.cap.n + ')')
                             : '🚩 ' + T(r.cap.n + '번째 블록을 점령했습니다!', 'You captured block #' + r.cap.n + '!'));
@@ -2935,8 +3013,7 @@
         const how = [a ? T('자동 ', 'auto ') + a : '', m ? T('수동 ', 'manual ') + m : '', s ? T('반자동 ', 'semi-auto ') + s : ''].filter(Boolean).join(' · ');
         showCard('<h3>' + esc(name) + (closed ? ' <span class="sm-closed">' + T('폐점', 'closed') + '</span>' : '') + '</h3>' +
             '<p class="sm-place">' + esc(place) + '</p>' + VISIT_BOX +
-            '<p class="sm-counts"><span><b>' + fmt(w1) + '</b>' + T('번 1등', ' × 1st') + (how ? ' <small>(' + esc(how) + ')</small>' : '') + '</span>' +
-            '<span><b>' + fmt(w2) + '</b>' + T('번 2등', ' × 2nd') + '</span></p>' +
+            countsHtml(w1, w2, how ? esc(how) : '') +
             '<div class="sm-rounds" id="sm-rounds"><p class="sm-small">' + T('당첨 회차 불러오는 중…', 'Loading draws…') + '</p></div>' +
             '<p class="sm-why">' + T('1등 · 2등이 많을수록 많이 팔린 곳일 가능성이 큽니다.', 'More 1st and 2nd prizes most likely means more tickets sold.') + '</p>' +   // 확률 문장은 카드에서 뺐다(2026-11-08 사장님 — 말이 많다). 공유 · LottoHex 규칙 · 안내에는 남는다
             links(name, place, lat, lng) + '<div class="sm-share-shop" id="sm-share-shop"><button type="button" class="sm-share-btn">🔗 ' + T('해당 판매점 공유하기', 'Share this retailer') + '</button></div>' + '<div class="sm-cmt" id="sm-cmt"></div>', lat, lng, fly);
@@ -3374,7 +3451,7 @@
         const how = [n.auto ? T('자동 ', 'auto ') + n.auto : '', n.manual ? T('수동 ', 'manual ') + n.manual : '', n.semi ? T('반자동 ', 'semi-auto ') + n.semi : ''].filter(Boolean).join(' · ');
         showCard('<h3>' + T('동행복권 인터넷 판매', 'Donghaeng Lottery online sales') + ' <span class="sm-zero-tag">' + T('0등', '#0') + '</span></h3>' +
             '<p class="sm-place">' + T('동행복권 본사 · 서울 서초구 남부순환로 2423', 'Company office · 2423 Nambusunhwan-ro, Seocho-gu, Seoul') + '</p>' +
-            '<p class="sm-counts"><span><b>' + fmt(n.n1) + '</b>' + T('번 1등', ' × 1st') + (how ? ' <small>(' + how + ')</small>' : '') + '</span><span><b>' + fmt(n.n2) + '</b>' + T('번 2등', ' × 2nd') + '</span></p>' +
+            countsHtml(n.n1, n.n2, how || '') +
             '<div class="sm-rounds" id="sm-rounds"><p class="sm-small">' + T('당첨 회차 불러오는 중…', 'Loading draws…') + '</p></div>' +
             '<p class="sm-why">' + T('동행복권 누리집에서 인터넷으로 산 로또입니다(' + n.first + '회부터). 전국 어느 판매점보다 1등이 많이 나왔습니다 — 한 창구에서 가장 많이 팔리기 때문입니다. ' +
                 '지도 위치는 회사 자리이며 이곳에서 복권을 팔지는 않습니다.',
