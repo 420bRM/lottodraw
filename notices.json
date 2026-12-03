@@ -7,13 +7,13 @@
       "ko": {
         "title": "⚔️ 를 누르면 누가 누구의 블록을 빼앗았는지",
         "body": [
-          "3D 지도에서 빼앗긴 블록의 ⚔️ 를 누르면 '○○님이 ○○님의 블록을 빼앗았습니다'와 언제였는지가 뜹니다."
+          "3D 지도에서 빼앗긴 블록의 ⚔️ 를 누르면 '○○님이 ○○님의 블록을 빼앗았습니다'와 언제였는지가 뜹니다. 다시 누르면 사라집니다."
         ]
       },
       "en": {
         "title": "Tap ⚔️ to see who took the block",
         "body": [
-          "On the 3D map, tap ⚔️ over a taken block to see who took it from whom, and when."
+          "On the 3D map, tap ⚔️ over a taken block to see who took it from whom, and when. Tap it again to hide it."
         ]
       }
     },
