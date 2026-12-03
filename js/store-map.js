@@ -562,7 +562,9 @@
         }
         return best;
     }
+    const onWar = pt => !!(map.getLayer('terr-war') && map.getLayoutProperty('terr-war', 'visibility') !== 'none' && map.queryRenderedFeatures(pt, { layers: ['terr-war'] }).length);   // ⚔️ 위(판매점보다 먼저 — 2026-12-03 사장님)
     function storeTap(e) {
+        if (onWar(e.point)) return;
         const f = storeAt(e.point);
         if (!f) return;
         const id = f.layer.id, p = f.properties;
@@ -1260,16 +1262,16 @@
     }
     // ⚔️ 말풍선: 지금 주인(by)이 빼앗긴 사람(from)의 블록을 점령. 주인 별명이 없으면 "다른 참여자"
     let warPopup = null, warKey = null;
+    const WAR_MINZOOM = 12;   // 이보다 멀리 보면 ⚔️ 를 감춘다(2026-12-03 사장님 — "일정 이상 줌아웃하면 사라지게")
+    function warClose() { if (warPopup) warPopup.remove(); warPopup = null; warKey = null; }
     function warPop(k, by, from, at) {
         if (warPopup) warPopup.remove();
         warKey = k;
         const who = n => (n ? esc(n) : T('다른 참여자', 'another player'));
-        const days = Math.floor((Date.now() - at) / 86400000), hrs = Math.floor((Date.now() - at) / 3600000);
-        const ago = days >= 1 ? T(days + '일 전', days + (days > 1 ? ' days ago' : ' day ago')) : hrs >= 1 ? T(hrs + '시간 전', hrs + 'h ago') : T('방금', 'just now');
         const line = from ? T('<b>' + who(by) + '</b>님이 <b>' + esc(from) + '</b>님의 블록을 빼앗았습니다', '<b>' + who(by) + '</b> took this block from <b>' + esc(from) + '</b>')
             : T('<b>' + who(by) + '</b>님이 이 블록을 빼앗았습니다', '<b>' + who(by) + '</b> took this block from another player');   // 빼앗긴 사람이 별명이 없거나 그만뒀을 때
-        const html = '<div class="sm-war-pop-t">⚔️ ' + line + '</div><div class="sm-war-pop-s">' + ago + '</div>';
-        warPopup = new maplibregl.Popup({ className: 'sm-war-pop', closeButton: false, closeOnClick: false, offset: [0, -44], maxWidth: '280px' }).setLngLat(HX.centerOf(k)).setHTML(html).addTo(map);
+        const html = '<div class="sm-war-pop-t">⚔️ ' + line + '</div>';   // 언제였는지는 빼다(2026-12-03 사장님)
+        warPopup = new maplibregl.Popup({ className: 'sm-war-pop', closeButton: false, closeOnClick: false, offset: [0, -62], maxWidth: '280px' }).setLngLat(HX.centerOf(k)).setHTML(html).addTo(map);
     }
     // ⚔️ 표시 그림: 어두운 동그라미 위 칼 두 자루(이모지 — 기기 글꼴). 64px(화면 32px)
     function warImage() {
@@ -1483,25 +1485,26 @@
                 paint: { 'text-color': ['get', 'c'], 'text-halo-color': isNight() ? 'rgba(10, 14, 22, .9)' : 'rgba(255, 255, 255, .95)', 'text-halo-width': 1.6 } });
             // 최근 3일 안에 남에게서 빼앗은 블록 위 ⚔️(2026-12-03 사장님 — 3D 에서만, 서버 terr.war). 블록 이름 위에 서 있게(화면을 향해 세운다)
             if (!map.hasImage('hex-war')) map.addImage('hex-war', warImage(), { pixelRatio: 2 });
-            map.addLayer({ id: 'terr-war', type: 'symbol', source: 'terr-pt', minzoom: 9, filter: ['==', ['get', 'war'], 1],
+            map.addLayer({ id: 'terr-war', type: 'symbol', source: 'terr-pt', minzoom: WAR_MINZOOM, filter: ['==', ['get', 'war'], 1],
                 layout: { 'icon-image': 'hex-war', 'icon-anchor': 'bottom', 'icon-offset': [0, -12], 'icon-allow-overlap': true, 'icon-ignore-placement': true,
-                    'icon-pitch-alignment': 'viewport', 'icon-size': ['interpolate', ['linear'], ['zoom'], 9, 0.8, 13, 1.3, 16, 1.6] } });
+                    'icon-pitch-alignment': 'viewport', 'icon-size': ['interpolate', ['linear'], ['zoom'], 12, 1, 13, 1.3, 16, 1.6] } });
             let warOn = null;
-            map.on('pitch', () => { const v = terrVis('terr-war'); if (v !== warOn && map.getLayer('terr-war')) { warOn = v; map.setLayoutProperty('terr-war', 'visibility', v ? 'visible' : 'none'); } });
+            map.on('pitch', () => { const v = terrVis('terr-war'); if (v !== warOn && map.getLayer('terr-war')) { warOn = v; map.setLayoutProperty('terr-war', 'visibility', v ? 'visible' : 'none'); } if (!v) warClose(); });   // 2D 로 돌아가면 글도 닫는다
+            map.on('zoom', () => { if (warPopup && map.getZoom() < WAR_MINZOOM) warClose(); });   // ⚔️ 가 사라지는 줌이면 글도
             // ⚔️ 를 누르면 "○○님이 ○○님의 블록을 빼앗았습니다 · N일 전"(2026-12-03 사장님) — 블록 고르기(terr-fill)보다 먼저
             map.on('click', 'terr-war', e => {
                 const ft = e.features && e.features[0], k = ft && ft.properties.k, w = k && terr && terr.war && terr.war[k], own = k && terr && terr.cells && terr.cells[k];
                 if (!w || !own) return;
-                if (warPopup && warKey === k) { warPopup.remove(); warPopup = null; warKey = null; return; }   // 같은 ⚔️ 를 다시 누르면 닫는다(2026-12-03 사장님)
+                if (warPopup && warKey === k) { warClose(); return; }   // 같은 ⚔️ 를 다시 누르면 닫는다(2026-12-03 사장님)
                 warPop(k, own[0], w[1], w[0]);
             });
             map.on('click', e => {   // ⚔️ 말고 다른 곳을 누르면 닫는다
-                if (warPopup && !(map.getLayer('terr-war') && map.queryRenderedFeatures(e.point, { layers: ['terr-war'] }).length)) { warPopup.remove(); warPopup = null; warKey = null; }
+                if (warPopup && !onWar(e.point)) warClose();
             });
             map.on('mouseenter', 'terr-war', () => { map.getCanvas().style.cursor = 'pointer'; });
             map.on('mouseleave', 'terr-war', () => { map.getCanvas().style.cursor = ''; });
             map.on('click', 'terr-fill', e => {
-                if (map.getLayer('terr-war') && map.queryRenderedFeatures(e.point, { layers: ['terr-war'] }).length) return;   // ⚔️ 를 누른 것
+                if (onWar(e.point)) return;   // ⚔️ 를 누른 것
                 if (storeAt(e.point)) return;   // 판매점을 누른 것(둘레 포함) — 판매점 카드가 열린다(storeTap)
                 const ft = e.features && e.features[0];
                 if (ft) pickCell(ft.properties.k);
