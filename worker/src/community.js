@@ -92,6 +92,9 @@ export const POINTS = { attend: 10, react: 2, buyPer100: 10, nickChange: 500, da
 // per: 메시지 하나에 몇 점, daily: 하루에 점수를 받는 메시지 수 상한(50개 = 5점)
 export const CHAT_POINTS = { per: 0.1, daily: 50 };
 export const HEX_FEED_MAX = 20, HEX_FEED_MS = 24 * 3600 * 1000;   // LottoHex 소식: 최근 20개 · 24시간
+// 빼앗긴 블록 ⚔️ 표시(2026-12-03 사장님 — "다른 사람의 땅을 뺏어 점령하면 며칠간 그 블록 위에 아이콘"): hxw = { 칸: 빼앗은 시각 }, HEX_WAR_MS 동안 지도에 보인다.
+// 기간은 7일(사장님 — "이용자가 많아지면 3일로"). 처음 한 번(hxwb)은 참여자 기록으로 지난 7일의 빼앗음을 되짚어 채운다(warFill)
+export const HEX_WAR_MS = 7 * 24 * 3600 * 1000;
 // 채팅에 남기는 점령 소식 — 빈 칸: "🚩 ○○님이 N번째 블록을 점령했습니다", 빼앗음: "⚔️ ○○님이 △△님의 블록을 빼앗았습니다 (N번째 블록)"
 export const capText = e => (e.st
     ? '⚔️ ' + (e.nick ? e.nick + '님이 ' : '누군가 ') + (e.from ? e.from + '님의' : '다른 사람의') + ' 블록을 빼앗았습니다 (' + e.n + '번째 블록)'
@@ -600,7 +603,12 @@ const OPS = {
                 const t = await this.terrNow(site), c = t.cells[cell], me = t.stat.get(sub);
                 if (!again) pioneer = !!(c && c.k === 1 && me && me.counts[cell] === 1);   // 개척자: 이 칸에 다녀온 참여자가 나 하나, 그것도 이번이 처음
                 holdNow = !!(c && c.sub === sub);   // 인증한 뒤 이 블록 주인이 나(방금 점령했어도) — 추가 보상
-                if (c && c.sub === sub && before !== sub) cap = await OPS.hexCaptured.call(this, user, me ? me.cells : 1, now, before ? { from: beforeNick } : null);   // OPS 안의 함수라 this 로 부른다. 남의 칸이었으면 빼앗음
+                if (c && c.sub === sub && before !== sub) cap = await OPS.hexCaptured.call(this, user, me ? me.cells : 1, now, before ? { from: beforeNick } : null);
+                if (cap && before) {   // 남의 칸을 빼앗음 → ⚔️ 표시(HEX_WAR_MS 지난 것은 지우며 적는다)
+                    const war = Object.fromEntries(Object.entries((await this.storage.get('hxw')) || {}).filter(([, at]) => at > now - HEX_WAR_MS));
+                    war[cell] = now;
+                    await this.storage.put('hxw', war);
+                }   // OPS 안의 함수라 this 로 부른다. 남의 칸이었으면 빼앗음
             }
         }
         // 마일스톤 · 칭호(2026-11-09): 위치로 새로 인증했을 때 셈한다
@@ -767,6 +775,22 @@ const OPS = {
 
     // 칸 주인 · Map 랭킹(누구나). sub 가 있으면 내 칸 · 순위도. 지난 분기 확정 순위도 함께
     // site: 칸 목록(store-map-cells.json)을 읽을 사이트 주소 — 지금 칸 목록으로 센다(computeTerritory). 칸 목록이 바뀌면(한 시간마다 다시 읽음) 다시 센다
+    // 지난 HEX_WAR_MS 동안의 빼앗음 되짚기(한 번만, hxwb). 참여자 기록의 다녀온 때(판매점마다 가장 최근 때)로
+    // 그 순간 바로 전과 바로 뒤의 칸 주인을 셈해(computeTerritory 의 upTo), 남이 주인이던 칸이 그 사람 것이 된 때를 찾는다.
+    // "또 다녀왔어요"로 같은 판매점을 다시 인증한 앞의 때는 남지 않아 빠질 수 있다(어림). 이미 적힌 것(hxw)보다 늦은 것만 더한다
+    async warFill(now) {
+        const players = await this.terrList(), from = now - HEX_WAR_MS, ev = [];
+        for (const p of players) for (const [, [t, cell]] of Object.entries(p.v || {})) if (t > from && t <= now && cell) ev.push({ t, cell, sub: p.sub });
+        ev.sort((a, b) => a.t - b.t);
+        const war = (await this.storage.get('hxw')) || {};
+        for (const e of ev) {
+            const before = computeTerritory(players, e.t).cells[e.cell], after = computeTerritory(players, e.t + 1).cells[e.cell];
+            if (before && before.sub !== e.sub && after && after.sub === e.sub && !(war[e.cell] >= e.t)) war[e.cell] = e.t;
+        }
+        await this.storage.put('hxw', Object.fromEntries(Object.entries(war).filter(([, at]) => at > from)));
+        await this.storage.put('hxwb', now);
+    },
+
     async territory({ sub, now, site, gps }) {
         if (gps) await this.gpsStartOnce(now);
         const season = seasonOf(now || Date.now());
@@ -780,6 +804,11 @@ const OPS = {
         const t = await this.terrNow(site);
         const joined = sub ? !!(await this.terrRow(sub)) : false;
         const out = publicTerritory(t, season, sub, joined, await this.terrLastRec(season));
+        if (!(await this.storage.get('hxwb'))) await OPS.warFill.call(this, now || Date.now());
+        // 최근 HEX_WAR_MS 안에 빼앗긴 칸(지금 주인이 있는 칸만) — 지도에 ⚔️
+        const at0 = (now || Date.now()) - HEX_WAR_MS, war = {};
+        for (const [c, at] of Object.entries((await this.storage.get('hxw')) || {})) if (at > at0 && t.cells[c]) war[c] = at;
+        out.war = war;
         if (out.me && fresh) out.me.fresh = freshOut(fresh);
         return out;
     },

@@ -1258,6 +1258,19 @@
         hexNews();
         turfStatus();
     }
+    // ⚔️ 표시 그림: 어두운 동그라미 위 칼 두 자루(이모지 — 기기 글꼴). 64px(화면 32px)
+    function warImage() {
+        const S = 64, cv = document.createElement('canvas');
+        cv.width = cv.height = S;
+        const g = cv.getContext('2d');
+        g.beginPath(); g.arc(S / 2, S / 2, S / 2 - 3, 0, Math.PI * 2);
+        g.fillStyle = 'rgba(18, 21, 42, .82)'; g.fill();
+        g.lineWidth = 3; g.strokeStyle = '#ffd76a'; g.stroke();
+        g.font = '34px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif';
+        g.textAlign = 'center'; g.textBaseline = 'middle';
+        g.fillText('⚔️', S / 2, S / 2 + 2);
+        return g.getImageData(0, 0, S, S);
+    }
     function terrFeatures() {
         const cells = (terr && terr.cells) || {}, mine = new Set((terr && terr.me && terr.me.cells) || []);
         const polys = [], pts = [], rings = [], beams = [];
@@ -1268,7 +1281,7 @@
             const c = sk ? sk.c : '#8a94a6';
             polys.push({ type: 'Feature', geometry: { type: 'Polygon', coordinates: [HX.ringOf(k)] }, properties: { k, o: own ? 1 : 0, me: me ? 1 : 0, c, pat: own ? skinImage(own[4]) : '' } });
             if (own) {
-                pts.push({ type: 'Feature', geometry: { type: 'Point', coordinates: HX.centerOf(k) }, properties: { k, nm: (own[0] || T('(별명 없음)', '(no nickname)')) + ' · ' + own[1], c } });
+                pts.push({ type: 'Feature', geometry: { type: 'Point', coordinates: HX.centerOf(k) }, properties: { k, nm: (own[0] || T('(별명 없음)', '(no nickname)')) + ' · ' + own[1], c, war: terr && terr.war && terr.war[k] ? 1 : 0 } });
                 rings.push({ type: 'Feature', geometry: { type: 'LineString', coordinates: HX.ringOf(k).slice().reverse() }, properties: { k } });   // 시계 방향(빛이 도는 차례)
                 glintCells.push(glintCell(k));
                 if (own[6] === 1) beams.push(...beamWalls(k, c, ownerKey));   // 빛 벽을 산 사람이 켜 둔 칸(모두에게)
@@ -1336,7 +1349,7 @@
         map.on('pitch', beamShow);
         beamShow();
     }
-    const TERR_LAYERS = ['terr-fill', 'terr-pat', 'terr-glint', 'terr-line', 'terr-sel', 'terr-glow', 'terr-name'];
+    const TERR_LAYERS = ['terr-fill', 'terr-pat', 'terr-glint', 'terr-line', 'terr-sel', 'terr-glow', 'terr-name', 'terr-war'];
     // 회색지대(2026-11-08 사장님): 주인 없는 칸은 옅은 회색. 낮은 밝은 지도라 조금 진하게, 밤은 어두운 지도에서 밝은 회색이 옅게 비치게. 멀리서는 더 옅게
     const GREY = () => (isNight() ? '#b4bcc9' : '#8a93a2');
     const greyFill = () => { const g = isNight() ? 0.13 : 0.17; return ['interpolate', ['linear'], ['zoom'], 6, ['case', ['==', ['get', 'o'], 1], 0, g * 0.5], 10, ['case', ['==', ['get', 'o'], 1], 0, g]]; };
@@ -1344,7 +1357,7 @@
     // 밤 지도에서 차지한 칸 테두리를 은은한 빛이 시계 방향으로 돈다(2026-11-07 사장님 — 줌 12 이상, 움직임 줄이기 설정이면 끔)
     const REDUCED = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
     const NIGHT_FX = ['terr-glow', 'terr-glint'];
-    const terrVis = id => shown.terr && (!NIGHT_FX.includes(id) || (isNight() && !REDUCED));
+    const terrVis = id => shown.terr && (id === 'terr-war' ? !!map && map.getPitch() > 20 : (!NIGHT_FX.includes(id) || (isNight() && !REDUCED)));   // ⚔️ 는 3D(기울인 지도)에서만(2026-12-03 사장님)
     // 밤 지도에서 차지한 칸 면에 유리 반짝임(2026-11-07 사장님 — "유리가 각이 바뀌면서 빛에 비치듯, 45도 방향으로"):
     // 45° 빛줄기(/)가 칸을 왼쪽 위에서 오른쪽 아래로 번쩍 훑고 지나간다. 가운데가 밝고 가장자리는 옅게(겹친 띠 셋) + 뒤따르는 가는 줄 하나.
     // GLINT_CYCLE 마다 한 번, 훑는 데는 GLINT_MS 만(같은 날 사장님 — "좀 빠르게": 처음 4.2초마다 1.4초 → 2.8초마다 0.38초, 더 밝고 가늘게).
@@ -1455,6 +1468,13 @@
             beamLayers(below);
             map.addLayer({ id: 'terr-name', type: 'symbol', source: 'terr-pt', minzoom: 11, layout: { 'text-field': ['get', 'nm'], 'text-font': ['Noto Sans Bold'], 'text-size': 12, 'text-max-width': 8, 'text-padding': 4 },
                 paint: { 'text-color': ['get', 'c'], 'text-halo-color': isNight() ? 'rgba(10, 14, 22, .9)' : 'rgba(255, 255, 255, .95)', 'text-halo-width': 1.6 } });
+            // 최근 3일 안에 남에게서 빼앗은 블록 위 ⚔️(2026-12-03 사장님 — 3D 에서만, 서버 terr.war). 블록 이름 위에 서 있게(화면을 향해 세운다)
+            if (!map.hasImage('hex-war')) map.addImage('hex-war', warImage(), { pixelRatio: 2 });
+            map.addLayer({ id: 'terr-war', type: 'symbol', source: 'terr-pt', minzoom: 9, filter: ['==', ['get', 'war'], 1],
+                layout: { 'icon-image': 'hex-war', 'icon-anchor': 'bottom', 'icon-offset': [0, -12], 'icon-allow-overlap': true, 'icon-ignore-placement': true,
+                    'icon-pitch-alignment': 'viewport', 'icon-size': ['interpolate', ['linear'], ['zoom'], 9, 0.8, 13, 1.3, 16, 1.6] } });
+            let warOn = null;
+            map.on('pitch', () => { const v = terrVis('terr-war'); if (v !== warOn && map.getLayer('terr-war')) { warOn = v; map.setLayoutProperty('terr-war', 'visibility', v ? 'visible' : 'none'); } });
             map.on('click', 'terr-fill', e => {
                 if (storeAt(e.point)) return;   // 판매점을 누른 것(둘레 포함) — 판매점 카드가 열린다(storeTap)
                 const ft = e.features && e.features[0];
