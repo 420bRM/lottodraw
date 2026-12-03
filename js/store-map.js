@@ -1273,15 +1273,14 @@
         const html = '<div class="sm-war-pop-t">⚔️ ' + line + '</div>';   // 언제였는지는 빼다(2026-12-03 사장님)
         warPopup = new maplibregl.Popup({ className: 'sm-war-pop', closeButton: false, closeOnClick: false, offset: [0, -62], maxWidth: '280px' }).setLngLat(HX.centerOf(k)).setHTML(html).addTo(map);
     }
-    // ⚔️ 표시 그림: 어두운 동그라미 위 칼 두 자루(이모지 — 기기 글꼴). 64px(화면 32px)
+    // ⚔️ 표시 그림: 칼 두 자루(이모지 — 기기 글꼴)만. 64px(화면 32px)
     function warImage() {
         const S = 64, cv = document.createElement('canvas');
         cv.width = cv.height = S;
         const g = cv.getContext('2d');
-        g.beginPath(); g.arc(S / 2, S / 2, S / 2 - 3, 0, Math.PI * 2);
-        g.fillStyle = 'rgba(18, 21, 42, .82)'; g.fill();
-        g.lineWidth = 3; g.strokeStyle = '#ffd76a'; g.stroke();
-        g.font = '34px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif';
+        // 동그라미 · 테두리 없이 칼만(2026-12-03 사장님). 어두운 지도에서도 보이게 그림자만
+        g.shadowColor = 'rgba(0, 0, 0, .85)'; g.shadowBlur = 6;
+        g.font = '44px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif';
         g.textAlign = 'center'; g.textBaseline = 'middle';
         g.fillText('⚔️', S / 2, S / 2 + 2);
         return g.getImageData(0, 0, S, S);
