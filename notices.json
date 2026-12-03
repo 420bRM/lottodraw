@@ -7,13 +7,13 @@
       "ko": {
         "title": "LottoHex 빼앗긴 블록에 ⚔️",
         "body": [
-          "다른 사람의 블록을 빼앗아 점령하면 3일 동안 그 블록 위에 ⚔️ 가 섭니다. 3D 지도에서만 보입니다."
+          "다른 사람의 블록을 빼앗아 점령하면 7일 동안 그 블록 위에 ⚔️ 가 섭니다. 3D 지도에서만 보이고, 지난 7일 동안 빼앗긴 블록에도 바로 보입니다."
         ]
       },
       "en": {
         "title": "⚔️ over captured LottoHex blocks",
         "body": [
-          "When a block is taken from another player, ⚔️ stands over it for 3 days. It shows on the 3D map only."
+          "When a block is taken from another player, ⚔️ stands over it for 7 days. It shows on the 3D map only, including blocks taken in the past 7 days."
         ]
       }
     },
