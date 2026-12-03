@@ -2121,21 +2121,17 @@
     // 휴대폰은 지도 위 머리(.sm-top) 바로 아래, PC 는 지도 오른쪽 위 모서리
     let scoreNow = null, scoreAnim = 0;
     const fmtP = n => (Math.round(n * 10) / 10).toLocaleString(en() ? 'en-US' : 'ko-KR', { maximumFractionDigits: 1 });
+    // 자리(2026-12-03 사장님): 휴대폰은 위 한 줄 "내 블록 · 순위" 오른쪽 끝(#sm-hexbar-stat), PC 는 왼쪽 판 LottoHex 카드의 "LottoHex만 보기" 줄 오른쪽(#sm-turf)
     function scoreBox() {
         let b = document.getElementById('sm-myscore');
         if (!b) {
-            b = document.createElement('div');
+            b = document.createElement('span');
             b.id = 'sm-myscore'; b.className = 'sm-myscore'; b.hidden = true;
             b.innerHTML = '<span class="sm-myscore-n"></span><span>P</span><span class="sm-myscore-msg" role="status" aria-live="polite"></span>';
-            root.appendChild(b);
         }
+        const home = isWide() ? document.getElementById('sm-turf') : document.getElementById('sm-hexbar-stat');
+        if (home && b.parentNode !== home) home.appendChild(b);
         return b;
-    }
-    function placeMyScore(b) {
-        const top = root.querySelector('.sm-top'), mb = mapBox.getBoundingClientRect(), rb = root.getBoundingClientRect();
-        let y = mb.top - rb.top + 6;
-        if (top) { const t = top.getBoundingClientRect(); if (t.right > mb.right - 160 && t.bottom > mb.top) y = Math.max(y, t.bottom - rb.top + 4); }   // 휴대폰: 머리 아래
-        b.style.top = Math.round(y) + 'px';
     }
     function paintScore() {
         const A = account(), u = A && A.me() && A.me().user, b = scoreBox();
@@ -2143,7 +2139,6 @@
         b.hidden = !on;
         if (!on) return;
         b.setAttribute('aria-label', T('내 점수', 'My points'));
-        placeMyScore(b);
         if (scoreAnim) return;   // 오르는 중에는 숫자를 건드리지 않는다
         scoreNow = u.score.total;
         b.querySelector('.sm-myscore-n').textContent = fmtP(scoreNow);
@@ -2174,12 +2169,12 @@
     }
     function bonusText(x) {
         if (x.k === 'hold') return T('점령으로 인해 ' + x.p + 'P 상승!', '+' + x.p + ' pts for holding this block!');
-        if (x.k === 'win1') return T('이번 주 1등 판매점이라 ' + x.p + 'P 상승!', '+' + x.p + ' pts: this week\'s 1st-prize retailer!');
-        if (x.k === 'win2') return T('이번 주 2등 판매점이라 ' + x.p + 'P 상승!', '+' + x.p + ' pts: this week\'s 2nd-prize retailer!');
+        if (x.k === 'win1') return T('1등 판매점이라 ' + x.p + 'P 상승!', '+' + x.p + ' pts: 1st-prize retailer!');
+        if (x.k === 'win2') return T('2등 판매점이라 ' + x.p + 'P 상승!', '+' + x.p + ' pts: 2nd-prize retailer!');
         return '';
     }
     setInterval(() => { if (hexMode) paintScore(); }, 3000);   // 로그인 · 로그아웃 · 다른 탭에서 바뀐 점수를 따라간다
-    window.addEventListener('resize', () => { const b = document.getElementById('sm-myscore'); if (b && !b.hidden) placeMyScore(b); });
+    window.addEventListener('resize', () => { if (hexMode) paintScore(); });   // PC ↔ 휴대폰 폭이 바뀌면 자리를 옮긴다
 
     function toast(msg) {
         if (!msg) return;
