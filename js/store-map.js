@@ -2116,7 +2116,7 @@
         return [f.titles.length ? T('🏅 새 칭호: ', '🏅 New title: ') + f.titles.map(t => T(t.ko, t.en)).join(', ') : '', f.pts ? T('🏁 마일스톤 +' + f.pts + 'P', '🏁 Milestone +' + f.pts + ' pts') : ''].filter(Boolean).join(' · ');
     }
     // 새로 얻은 것: 화면 위 알림(6초, 누르면 닫힘) + 내 정보(칭호 · 포인트)를 새로
-    // ───── LottoHex 내 점수(2026-12-03 사장님 — "우측 상단에 내 점수, 보상으로 오르면 '점령으로 인해 0.5P 상승!' 과 함께 오르는 모션") ─────
+    // ───── LottoHex 내 점수(2026-12-03 사장님 — "우측 상단에 내 점수, 보상으로 오르면 '점령으로 인해 0.5P 상승!' 과 함께 오르는 모션" → 글은 '+30P : 1등 판매점 방문' 꼴) ─────
     // 로그인한 회원이 LottoHex 화면에 있을 때 지도 오른쪽 위. 숫자는 점수 합계(score.total — 쓴 포인트를 빼지 않는다, 랭킹과 같은 값).
     // 휴대폰은 지도 위 머리(.sm-top) 바로 아래, PC 는 지도 오른쪽 위 모서리
     let scoreNow = null, scoreAnim = 0;
@@ -2168,9 +2168,9 @@
         setTimeout(() => msg.classList.remove('is-on'), msgs.length * 1800 + 1200);
     }
     function bonusText(x) {
-        if (x.k === 'hold') return T('점령으로 인해 ' + x.p + 'P 상승!', '+' + x.p + ' pts for holding this block!');
-        if (x.k === 'win1') return T('1등 판매점이라 ' + x.p + 'P 상승!', '+' + x.p + ' pts: 1st-prize retailer!');
-        if (x.k === 'win2') return T('2등 판매점이라 ' + x.p + 'P 상승!', '+' + x.p + ' pts: 2nd-prize retailer!');
+        if (x.k === 'hold') return T('+' + x.p + 'P : 점령 블록 방문', '+' + x.p + ' pts: visit in your block');
+        if (x.k === 'win1') return T('+' + x.p + 'P : 1등 판매점 방문', '+' + x.p + ' pts: 1st-prize retailer visit');
+        if (x.k === 'win2') return T('+' + x.p + 'P : 2등 판매점 방문', '+' + x.p + ' pts: 2nd-prize retailer visit');
         return '';
     }
     setInterval(() => { if (hexMode) paintScore(); }, 3000);   // 로그인 · 로그아웃 · 다른 탭에서 바뀐 점수를 따라간다
@@ -2883,7 +2883,7 @@
                         (r.fresh ? ' ' + freshText(r.fresh) : '');   // 새 칭호 · 마일스톤(2026-11-09)
                     if (r.fresh) afterFresh(r.fresh);
                     if (r.earned && r.score) {   // 내 점수가 오르는 모습(2026-12-03) — 방문 +10P 다음에 추가 보상 글
-                        const msgs = [T('점령하기로 ' + r.earned + 'P 상승!', '+' + r.earned + ' pts for this visit!')].concat((r.bonus || []).map(bonusText).filter(Boolean));
+                        const msgs = [T('+' + r.earned + 'P : 점령하기', '+' + r.earned + ' pts: capture')].concat((r.bonus || []).map(bonusText).filter(Boolean));
                         bumpScore(before != null ? before : r.score.total - r.earned - (r.bonus || []).reduce((n, x) => n + x.p, 0), r.score.total, msgs);
                     }
                     if (r.cap) {   // 점령(2026-11-10) — 띠에도 바로
