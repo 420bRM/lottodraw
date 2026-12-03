@@ -867,3 +867,24 @@ html.sm-enter-hex #sm-hexfx .sm-hexfx-ico, html.sm-enter-store #sm-storefx .sm-s
     .sm-bl .sm-fade { gap: 4px; font-size: var(--fs-5); }
 }
 @media (max-width: 340px) { .sm-bl .sm-fade .sm-fade-s { display: none; } .sm-bl .sm-fade input { min-width: 20px; } }   /* 320px 폭: "흐리게" 글자는 빼고 막대 · 값만 */
+
+/* ───── LottoHex 내 점수(2026-12-03 사장님). js/store-map.js paintScore · bumpScore ─────
+   "12,345P" 만. 휴대폰: 위 한 줄(.sm-hexbar-stat) 오른쪽 끝 — 오를 때 글은 그 아래 지도 위. PC: LottoHex 카드(.sm-turf) "LottoHex만 보기" 줄 오른쪽, 그 단추와 같은 크기 — 글은 왼쪽.
+   오를 때 글은 바탕 · 테두리 없이 금색 글자만 — LottoHex 는 늘 밤 지도라 어두운 그림자로 읽히게 */
+.sm-myscore { position: relative; display: inline-flex; flex: none; align-items: center; margin-left: auto; padding: 0 8px; border: 1px solid rgba(255, 255, 255, .28); border-radius: 8px;
+    background: rgba(18, 21, 42, .45); color: #fff; font-size: var(--fs-5); font-weight: bold; line-height: var(--lh-tight); font-variant-numeric: tabular-nums; white-space: nowrap; pointer-events: none; }
+.sm-myscore[hidden] { display: none; }
+.sm-turf .sm-myscore { position: absolute; right: 12px; bottom: 12px; z-index: 1; padding: 4px 12px; }   /* "LottoHex만 보기"(위아래 4px · 테두리 1px)와 같은 높이 */
+.sm-myscore-n { transition: color .3s ease; }
+.sm-myscore.is-up { animation: sm-score-pop .6s ease; }
+.sm-myscore.is-up .sm-myscore-n { color: #ffd76a; }
+.sm-myscore-msg { position: absolute; top: 100%; right: 0; margin-top: 8px; color: #ffd76a; font-size: var(--fs-4); font-weight: bold; line-height: var(--lh-tight); white-space: nowrap;
+    text-shadow: 0 1px 3px rgba(0, 0, 0, .9), 0 0 8px rgba(0, 0, 0, .6); opacity: 0; transform: translateY(-4px); transition: opacity .25s ease, transform .25s ease; }
+.sm-turf .sm-myscore-msg { top: auto; bottom: 100%; margin: 0 0 8px; }   /* PC: 점수 바로 위(카드 오른쪽 빈자리) — 왼쪽 단추를 가리지 않게 */
+.sm-myscore-msg.is-on { opacity: 1; transform: translateY(0); animation: sm-score-rise 1.6s ease forwards; }
+@keyframes sm-score-pop { 0% { transform: scale(1); } 35% { transform: scale(1.12); } 100% { transform: scale(1); } }
+@keyframes sm-score-rise { 0% { opacity: 0; transform: translateY(8px); } 15% { opacity: 1; transform: translateY(0); } 80% { opacity: 1; transform: translateY(0); } 100% { opacity: 0; transform: translateY(-8px); } }
+@media (prefers-reduced-motion: reduce) {
+    .sm-myscore.is-up, .sm-myscore-msg.is-on { animation: none; }
+    .sm-myscore-msg.is-on { opacity: 1; }
+}

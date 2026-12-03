@@ -466,6 +466,7 @@
             sc.verified ? row(tr('my.verified', '다녀온 곳 인증'), tr('my.verifiedN', '{n}번 · {p}P', { n: num(sc.verified), p: num(sc.verified * 10) })) : null,
             sc.hex ? row(tr('my.hex', 'LottoHex 보상'), tr('my.ptsN', '{n}P', { n: num(sc.hex) })) : null,
             sc.hold ? row(tr('my.hold', 'LottoHex 점령'), tr('my.ptsN', '{n}P', { n: num(sc.hold) })) : null,   // 2026-11-12 — 차지한 칸 하나에 하루 0.1
+            sc.vbonus ? row(tr('my.vbonus', 'LottoHex 추가 보상'), tr('my.ptsN', '{n}P', { n: num(sc.vbonus) })) : null,   // 2026-12-03 — 이번 회차 당첨 판매점 · 내 점령 블록 방문
             sc.ms ? row(tr('my.ms', '마일스톤'), tr('my.ptsN', '{n}P', { n: num(sc.ms) })) : null,   // 2026-11-09 — 단계마다 한 번
             sc.spent ? row(tr('my.spent', '쓴 포인트'), tr('my.ptsN', '{n}P', { n: num(sc.spent) })) : null,
             el('div', { className: 'my-actions' }, [el('a', { className: 'btn btn-secondary btn-mini', href: 'ranking.html', text: tr('my.goRanking', '랭킹 보기') })]),

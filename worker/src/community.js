@@ -87,7 +87,7 @@ const gameKey = n => n.join(',');
 export const REACT_TYPES = ['h', 'd', 'w'];   // ♥ 좋아요, $ 대박 기원, ₩ 원화
 
 // 랭킹 점수. 바꾸려면 여기만 고친다(이용약관 7조 문구도 같이).
-export const POINTS = { attend: 10, react: 2, buyPer100: 10, nickChange: 500, dayPass: 30, roundPass: 70, monthPass: 300, join: 50, visitColor: 30, terrSkin: 30, terrBeam: 300, visit: 10, visitDaily: 50, terrRank: [1000, 500, 300, 100, 100, 100, 100, 100, 100, 100], terrHold: 0.1 };   // buyPer100: 이용권 100원마다 몇 점(현금 판매는 2026-11-24에 마침 — 그 전에 산 몫), nickChange: 별명 바꾸기에 쓰는 포인트, dayPass · roundPass · monthPass: 1일 · 이번 회차 · 30일 이용권을 여는 포인트(2026-11-24 사장님 — 300 → 30, 회차 · 30일 새로), join: 새로 가입하면 한 번(2026-11-24, user.jb), visitColor: 다녀온 곳 색 하나를 여는 포인트, terrSkin: 영역 칸 모양 바꾸기 한 번, terrBeam: 영역 빛 벽 사기(한 번 사면 계속 — 켜고 끄기는 무료), terrHold: LottoHex 점령 점수 — 지금 차지한 칸 하나에 하루 몇 점(terrHoldPay)
+export const POINTS = { attend: 10, react: 2, buyPer100: 10, nickChange: 500, dayPass: 30, roundPass: 70, monthPass: 300, join: 50, visitColor: 30, terrSkin: 30, terrBeam: 300, visit: 10, visitDaily: 50, terrRank: [1000, 500, 300, 100, 100, 100, 100, 100, 100, 100], terrHold: 0.1, weekWin1: 30, weekWin2: 10, holdVisit: 0.5 };   // weekWin1 · weekWin2: 이번 회차 1등 · 2등 판매점을 위치로 인증하면 더 주는 점수, holdVisit: 내가 점령 중인 블록 안 판매점을 인증하면 더 주는 점수(2026-12-03 사장님 — 방문 포인트(visit)를 받은 때만, visitBonus)   // buyPer100: 이용권 100원마다 몇 점(현금 판매는 2026-11-24에 마침 — 그 전에 산 몫), nickChange: 별명 바꾸기에 쓰는 포인트, dayPass · roundPass · monthPass: 1일 · 이번 회차 · 30일 이용권을 여는 포인트(2026-11-24 사장님 — 300 → 30, 회차 · 30일 새로), join: 새로 가입하면 한 번(2026-11-24, user.jb), visitColor: 다녀온 곳 색 하나를 여는 포인트, terrSkin: 영역 칸 모양 바꾸기 한 번, terrBeam: 영역 빛 벽 사기(한 번 사면 계속 — 켜고 끄기는 무료), terrHold: LottoHex 점령 점수 — 지금 차지한 칸 하나에 하루 몇 점(terrHoldPay)
 // 채팅 점수 — 공지하지 않는 규칙이라 POINTS(회원에게 내려 보내는 값)와 따로 둔다.
 // per: 메시지 하나에 몇 점, daily: 하루에 점수를 받는 메시지 수 상한(50개 = 5점)
 export const CHAT_POINTS = { per: 0.1, daily: 50 };
@@ -131,10 +131,11 @@ export function score(user) {
     const hex = (user.trw && user.trw.pts) || 0;            // LottoHex 분기 확정 순위 보상(POINTS.terrRank) 합계
     const ms = milestonePoints(user.ach);                     // 마일스톤 단계 보상(titles.js, 2026-11-09)
     const hold = (user.thp && user.thp.pts) || 0;             // LottoHex 점령 점수(2026-11-12) — 차지한 칸 하나에 하루 POINTS.terrHold(terrHoldPay)
+    const vbonus = (user.vbp && user.vbp.pts) || 0;           // LottoHex 추가 보상(2026-12-03) — 이번 회차 당첨 판매점 · 내 점령 블록 방문(visitBonus)
     const join = user.jb || 0;                                // 가입 축하(2026-11-24 사장님 — "맛보기로 하루 써 볼 수 있게") — 그날부터 새로 가입한 회원만, 받은 값 그대로
-    const total = tenth(days * POINTS.attend + reacts * POINTS.react + buy + chats * CHAT_POINTS.per + comments * COMMENT_POINTS.per + verified * POINTS.visit + hex + ms + hold + join);
+    const total = tenth(days * POINTS.attend + reacts * POINTS.react + buy + chats * CHAT_POINTS.per + comments * COMMENT_POINTS.per + verified * POINTS.visit + hex + ms + hold + join + vbonus);
     const spent = user.spent || 0;
-    return { total, days, reacts, buy, chats, comments, verified, hex, ms, hold, join, spent, avail: tenth(total - spent) };
+    return { total, days, reacts, buy, chats, comments, verified, hex, ms, hold, vbonus, join, spent, avail: tenth(total - spent) };
 }
 
 // 다녀온 곳 인증 포인트(2026-11-09 사장님): 위치로 인증한 방문 한 번에 POINTS.visit, 같은 판매점은 하루 한 번, 하루 POINTS.visitDaily 까지.
@@ -146,6 +147,30 @@ function visitPoint(user, id, day) {
     p.ids.push(id);
     p.n += 1;
     return POINTS.visit;
+}
+
+// LottoHex 추가 보상(2026-12-03 사장님): 방문 포인트(POINTS.visit)를 받은 인증에만 붙는다 — 같은 곳 하루 한 번 · 하루 visitDaily 한도를 그대로 따른다.
+//   이번 회차 1등 판매점 +POINTS.weekWin1 · 2등 판매점 +POINTS.weekWin2(둘 중 하나), 인증한 뒤 그 판매점의 블록 주인이 나면 +POINTS.holdVisit.
+// user.vbp = { pts: 받은 합, n: 횟수, c1 · c2: 당첨 몫(1등 · 2등)을 받은 횟수, w: { round, ids: 이번 회차에 당첨 몫을 받은 판매점, n1: 그중 1등 } }. 받은 항목 [{ k: 'win1' | 'win2' | 'hold', p, round? }] 을 돌려준다(화면이 "점령으로 인해 0.5P 상승!")
+function visitBonus(user, { id, week, hold }) {
+    const out = [];
+    const b = user.vbp || { pts: 0, n: 0 };
+    // 당첨 판매점 몫은 같은 회차에 판매점마다 한 번(날마다 다시 가서 되풀이해 받지 않게). b.w = { round, ids }
+    if (week && week.rank && id) {
+        const w = b.w && b.w.round === week.round ? b.w : { round: week.round, ids: [] };
+        if (!w.ids.includes(id)) {
+            out.push(week.rank === 1 ? { k: 'win1', p: POINTS.weekWin1, round: week.round } : { k: 'win2', p: POINTS.weekWin2, round: week.round });
+            w.ids.push(id);
+            if (week.rank === 1) { w.n1 = (w.n1 || 0) + 1; b.c1 = (b.c1 || 0) + 1; } else b.c2 = (b.c2 || 0) + 1;   // 숨은 칭호(titles.js luck1 · luck5 · silver5 · sweep3)가 센다
+            b.w = w;
+        }
+    }
+    if (hold) out.push({ k: 'hold', p: POINTS.holdVisit });
+    if (!out.length) return out;
+    b.pts = tenth(b.pts + out.reduce((n, x) => n + x.p, 0));
+    b.n += 1;
+    user.vbp = b;
+    return out;
 }
 
 // 점령 점수 한 칸 몫(terrHoldPay). 지금은 모든 칸이 같다(POINTS.terrHold).
@@ -529,7 +554,7 @@ const OPS = {
     // 새로 표시한 때는 vt 에 적는다(색만 바꾸면 그대로). again: 이미 표시한 곳을 "또 다녀왔어요" — 때만 새로(같은 곳은 하루 한 번).
     // 때를 새로 적는 것(새로 표시 · 또 다녀왔어요)은 하루 VISIT_DAILY 번까지 — 영역에서 같은 수면 최근에 다녀온 사람이 이기므로 누르기 되풀이를 막는다.
     // 영역 참여자면 참여자 색인(tp:)도 같이: cell 은 Worker 가 store-map-cells.json 에서 찾아 넘긴다(폐점 · 모르는 곳은 null — 칸에 안 센다)
-    async setVisit({ sub, id, color, max, now, cell, again, gps, site }) {
+    async setVisit({ sub, id, color, max, now, cell, again, gps, site, week }) {
         if (gps) await this.gpsStartOnce(now);   // 켠 날 첫 인증보다 먼저 손 표시를 지운다(같은 객체 안이라 차례가 지켜진다)
         const user = await this.storage.get('u:' + sub);
         if (!user) return { error: 'no_user' };
@@ -561,7 +586,7 @@ const OPS = {
         const earned = gps && stamped ? visitPoint(user, id, today) : 0;   // 위치로 인증한 방문만 포인트(켜져 있을 때 index.js 가 이미 판정했다)
         if (gps && stamped && user.ad && !user.ad.v) { user.ad.v = now; await this.adBump(user.ad, 'v', now); }   // 광고로 가입한 회원의 첫 위치 인증
         await this.saveUser(user);
-        let pioneer = false, cap = null;
+        let pioneer = false, cap = null, holdNow = false;
         if (user.terr) {
             const row = (await this.terrRow(sub)) || { nick: user.nick || null, at: user.terr.at, v: {} };
             const nv = Object.assign({}, row.v);
@@ -574,13 +599,15 @@ const OPS = {
             if (watch) {
                 const t = await this.terrNow(site), c = t.cells[cell], me = t.stat.get(sub);
                 if (!again) pioneer = !!(c && c.k === 1 && me && me.counts[cell] === 1);   // 개척자: 이 칸에 다녀온 참여자가 나 하나, 그것도 이번이 처음
+                holdNow = !!(c && c.sub === sub);   // 인증한 뒤 이 블록 주인이 나(방금 점령했어도) — 추가 보상
                 if (c && c.sub === sub && before !== sub) cap = await OPS.hexCaptured.call(this, user, me ? me.cells : 1, now, before ? { from: beforeNick } : null);   // OPS 안의 함수라 this 로 부른다. 남의 칸이었으면 빼앗음
             }
         }
         // 마일스톤 · 칭호(2026-11-09): 위치로 새로 인증했을 때 셈한다
+        const bonus = earned ? visitBonus(user, { id, week, hold: holdNow }) : [];   // 방문 포인트를 받은 인증에만 — 칭호 셈보다 먼저(당첨 판매점 숨은 칭호)
         const fresh = gps && stamped ? await this.titleCheck(user, { site, now, pioneer }) : null;
-        if (fresh) await this.saveUser(user);
-        return { ok: true, visits: user.visits || {}, visitAt: user.vt || {}, visitColor: user.vc || null, earned, score: pubScore(user), fresh: freshOut(fresh), cap };
+        if (fresh || bonus.length) await this.saveUser(user);
+        return { ok: true, visits: user.visits || {}, visitAt: user.vt || {}, visitColor: user.vc || null, earned, bonus, score: pubScore(user), fresh: freshOut(fresh), cap };
     },
 
     // ───── LottoHex 소식(2026-11-10 사장님 — 점령하면 채팅 · LottoHex 화면 흐르는 띠에 "○○○님이 N번째 블록을 점령했습니다", 띠에는 공지도) ─────

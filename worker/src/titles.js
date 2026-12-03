@@ -53,6 +53,11 @@ export const TITLES = [
     { id: 'pioneer', g: 'hidden', ko: '개척자', en: 'Pioneer', d: ['LottoHex 참여자가 아무도 다녀가지 않은 블록에 처음 인증', 'First LottoHex player to verify a retailer in a block'] },
     { id: 'island', g: 'hidden', ko: '섬마을 손님', en: 'Island Visitor', d: ['섬(울릉 · 옹진 · 신안 · 완도) 판매점 인증', 'Verify a retailer on an island county'] },
     { id: 'rest', g: 'hidden', ko: '휴게소 손님', en: 'Rest Stop Visitor', d: ['고속도로 휴게소 판매점 인증', 'Verify a highway rest-stop retailer'] },
+    // 이번 주 당첨 판매점(2026-12-03 사장님 — 추가 보상과 함께 숨은 칭호로). user.vbp 의 c1 · c2(받은 당첨 몫 횟수) · w.n1(이번 회차 1등 판매점 수)로 센다
+    { id: 'luck1', g: 'hidden', ko: '당첨 냄새', en: 'Lucky Nose', d: ['그 주 1등 판매점을 처음 인증', 'Verify a retailer that sold a 1st prize that week'] },
+    { id: 'luck5', g: 'hidden', ko: '행운 추적자', en: 'Luck Tracker', d: ['그 주 1등 판매점 인증 5번(회차 · 판매점을 달리)', 'Verify that week\'s 1st-prize retailers 5 times'] },
+    { id: 'silver5', g: 'hidden', ko: '2등 탐정', en: 'Runner-up Detective', d: ['그 주 2등 판매점 인증 5번', 'Verify that week\'s 2nd-prize retailers 5 times'] },
+    { id: 'sweep3', g: 'hidden', ko: '당첨 순례자', en: 'Jackpot Pilgrim', d: ['한 회차의 1등 판매점 3곳을 그 주에 인증', 'Verify three 1st-prize retailers from the same draw that week'] },
 ];
 const BY_ID = new Map(TITLES.map(t => [t.id, t]));
 // 지역 칭호: 같은 시·군·구에서 인증한 판매점 수. 번호 'r:<지역 이름>:<단계>'(지역 이름은 store-map-geo.json 의 이름 — 겹치는 구 이름은 "대구 중구"처럼 시·도를 붙였다)
@@ -233,6 +238,11 @@ export function evaluate(user, ctx) {
     if (ctx.pioneer) give('pioneer');
     if (island) give('island');
     if (rest) give('rest');
+    const vb = user.vbp || {};   // 이번 주 당첨 판매점 몫(community.js visitBonus)
+    if ((vb.c1 || 0) >= 1) give('luck1');
+    if ((vb.c1 || 0) >= 5) give('luck5');
+    if ((vb.c2 || 0) >= 5) give('silver5');
+    if (vb.w && (vb.w.n1 || 0) >= 3) give('sweep3');
     if (ctx.regions) {
         for (const [ri, n] of regionN) AREA_STEPS.forEach((s, k) => { if (n >= s) give('r:' + ctx.regions[ri][2] + ':' + k); });
         const per = new Map();   // 시·도 → [시·군·구 수, 다녀온 시·군·구 수]

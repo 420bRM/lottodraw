@@ -111,15 +111,16 @@ const CELLS = { r: 1.2, cells: { '0,0': ['11100001', '11100002', '11100003'], '1
 const GEO = { stores: { '11100001': [37.5, 127.0], '11100002': [37.5003, 127.0], '11100003': [37.5006, 127.0], '11100004': [37.51, 127.0], '11100005': [37.52, 127.0], '11100006': [37.5203, 127.0] } };
 const realFetch = globalThis.fetch;
 let cellsUp = true;
-let site = { cells: CELLS, geo: GEO };   // 칭호 시험은 칸 · 좌표를 바꿔 쓴다
+let site = { cells: CELLS, geo: GEO, week: { round: 1252, w1: [], w2: [] } };   // 칭호 시험은 칸 · 좌표를 바꿔 쓴다
 function fakeInternet() {
     cellsUp = true;
-    site = { cells: CELLS, geo: GEO };
+    site = { cells: CELLS, geo: GEO, week: { round: 1252, w1: [], w2: [] } };
     globalThis.fetch = async url => {
         const u = String(url);
         if (u === CERTS_URL) return new Response(JSON.stringify({ keys: [GOOD.jwk] }), { headers: { 'Cache-Control': 'public, max-age=20000' } });
         if (u === 'https://www.lottodraw.kr/store-map-cells.json') return cellsUp ? new Response(JSON.stringify(site.cells)) : new Response('', { status: 500 });
         if (u === 'https://www.lottodraw.kr/store-map-geo.json') return new Response(JSON.stringify(site.geo));
+        if (u === 'https://www.lottodraw.kr/store-map-week.json') return new Response(JSON.stringify(site.week));
         if (u.startsWith('https://api.telegram.org/')) return new Response('{}');
         throw new Error('바깥 요청: ' + u);
     };
@@ -581,6 +582,61 @@ test('위치 인증 포인트: 한 번에 10P · 같은 곳은 하루 한 번(�
         assert.equal(r.status, 200);
         assert.equal(r.data.earned, 0);
         assert.equal(r.data.score.verified, 0);
+    } finally { Date.now = realNow; }
+});
+
+test('LottoHex 추가 보상(2026-12-03): 이번 회차 1등 +30 · 2등 +10 · 내 점령 블록 +0.5 — 방문 포인트를 받은 인증에만', async () => {
+    let now = kstTime(2026, 12, 3, 12, 0);
+    Date.now = () => now;
+    try {
+        const env = await fresh();
+        env.GPS_VERIFY = 'on';
+        site.week = { round: 1252, w1: ['11100004'], w2: ['11100005'] };
+        const a = await member(env, 'b1', '보상맨');
+        await terr(env);   // GPS 를 켠 날의 첫 정리(gpsStartOnce)를 먼저 지나게
+        await geoAgree(env, a);
+        assert.equal((await join(env, a, { agree: true, v: 2 })).status, 200);
+        const go = (s, id, extra) => visit(env, s, id, Object.assign(near(...GEO.stores[id]), extra || {}));
+        let r = await go(a, '11100004');   // 이번 회차 1등 판매점 · 혼자 다녀가 블록 주인
+        assert.equal(r.status, 200, JSON.stringify(r.data));
+        assert.equal(r.data.earned, 10);
+        assert.deepEqual(r.data.bonus, [{ k: 'win1', p: 30, round: 1252 }, { k: 'hold', p: 0.5 }]);
+        assert.ok((r.data.fresh && r.data.fresh.titles || []).some(t => t.id === 'luck1'), '숨은 칭호 당첨 냄새: ' + JSON.stringify(r.data.fresh));
+        r = await go(a, '11100005');       // 2등 판매점
+        assert.deepEqual(r.data.bonus.map(x => x.k + x.p), ['win210', 'hold0.5']);
+        r = await go(a, '11100001');       // 당첨 없는 곳 — 점령 블록 몫만
+        assert.deepEqual(r.data.bonus, [{ k: 'hold', p: 0.5 }]);
+        assert.equal(r.data.score.vbonus, 41.5);
+        // 같은 곳 같은 날 — 방문 포인트가 없으니 보상도 없다
+        await visit(env, a, '11100004', { color: null });
+        r = await go(a, '11100004');
+        assert.equal(r.data.earned, 0);
+        assert.deepEqual(r.data.bonus, []);
+        assert.equal(r.data.score.vbonus, 41.5);
+        const sc = (await call(env, 'GET', '/api/me', { headers: auth(a) })).data.user.score;
+        assert.equal(sc.vbonus, 41.5, '합계에 들어간다');
+        // 다음 날 같은 1등 판매점을 또 인증: 방문 10P · 점령 0.5 는 받지만 당첨 몫은 같은 회차에 한 번
+        now = kstTime(2026, 12, 4, 12, 0);
+        r = await go(a, '11100004', { again: true });
+        assert.equal(r.data.earned, 10);
+        assert.deepEqual(r.data.bonus, [{ k: 'hold', p: 0.5 }]);
+        // 다음 회차가 되면 같은 판매점이 또 당첨이어도 다시 받는다
+        site.week = { round: 1253, w1: ['11100004'], w2: [] };
+        _resetForTests();
+        now = kstTime(2026, 12, 6, 12, 0);
+        r = await go(a, '11100004', { again: true });
+        assert.deepEqual(r.data.bonus.map(x => x.k), ['win1', 'hold']);
+        // LottoHex 에 참여하지 않은 회원: 당첨 판매점 몫만
+        const b = await member(env, 'b2', '안참여');
+        await geoAgree(env, b);
+        r = await go(b, '11100004');
+        assert.deepEqual(r.data.bonus, [{ k: 'win1', p: 30, round: 1253 }]);
+        // 이번 회차 자료를 못 읽어도 인증 · 방문 포인트는 그대로
+        site.week = null;
+        _resetForTests();
+        r = await go(b, '11100002');
+        assert.equal(r.status, 200);
+        assert.equal(r.data.earned, 10);
     } finally { Date.now = realNow; }
 });
 

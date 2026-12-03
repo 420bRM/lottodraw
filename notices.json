@@ -2,6 +2,26 @@
   "note": "공지사항(2026-11-30 사장님). notice.html(tools/build-static-stats.js 가 만든다)과 머리글 종 단추 · 첫 화면 한 줄(js/theme.js)이 읽는다. 맨 위가 가장 최근. id 는 날짜(같은 날 둘이면 뒤에 -1 · -2, 나중 것이 큰 번호), 한 · 영 둘 다 쓴다. 이용자가 읽을 말로만(파일 이름 · 절차 없이)",
   "items": [
     {
+      "id": "2026-12-03",
+      "date": "2026-12-03",
+      "ko": {
+        "title": "LottoHex '점령하기' · 추가 보상 · 내 점수",
+        "body": [
+          "LottoHex 판매점 카드의 단추 이름이 '점령하기!'로 바뀌었고, 당첨 수는 '1등 N번 · 2등 N번' 차례로 보입니다.",
+          "추가 보상이 생겼습니다. 이번 주 1등 판매점을 위치로 인증하면 +30P, 2등 판매점은 +10P, 내가 점령 중인 블록의 판매점은 +0.5P 를 더 받습니다. 이 판매점들에서만 얻는 숨은 칭호도 도감에 생겼습니다.",
+          "LottoHex 화면에 내 점수가 보이고(휴대폰은 '내 블록' 줄 오른쪽, PC 는 LottoHex 카드 안. 판매점 지도에서 LottoHex 로 바꿔도 보던 자리 그대로), 점수가 오르면 '+30P : 1등 판매점 방문' 같은 글과 함께 숫자가 올라갑니다."
+        ]
+      },
+      "en": {
+        "title": "LottoHex 'Capture', bonus points and your score",
+        "body": [
+          "The button on LottoHex retailer cards is now 'Capture!', and prize counts read '1st × N · 2nd × N'.",
+          "New bonus points: a location-verified visit to this week's 1st-prize retailer earns +30 pts more, a 2nd-prize retailer +10 pts, and a retailer in a block you hold +0.5 pts. New hidden titles in the collection can only be earned at these retailers.",
+          "Your score now shows on the LottoHex screen (on phones at the right of the 'My blocks' bar, on PC inside the LottoHex card; switching from the retailer map keeps your current view) and counts up with a message such as '+30 pts: 1st-prize retailer visit' when it rises."
+        ]
+      }
+    },
+    {
       "id": "2026-12-02-1",
       "date": "2026-12-02",
       "ko": {
