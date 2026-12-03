@@ -920,6 +920,15 @@ test('LottoHex 소식: 위치로 인증해 칸 주인이 되면 띠 · 채팅에
     r = await go(b, 2);
     assert.deepEqual(r.data.cap, Object.assign({}, r.data.cap, { nick: '라마바', n: 1, st: 1, from: '가나다' }), '2 : 2 면 더 최근 — 가나다의 칸을 빼앗음');
     assert.equal(r.data.cap.from, '가나다');
+    // 빼앗긴 칸 ⚔️(2026-12-03): 지도 자료에 3일 동안 · 그 뒤로는 빠진다 · 처음 점령한 칸은 없다
+    let tw = await terr(env);
+    assert.deepEqual(Object.keys(tw.data.war), ['1,0'], '빼앗은 칸만');
+    env.COMMUNITY._m.set('hxw', { '1,0': Date.now() - 4 * 86400e3 });
+    env.COMMUNITY.restart();
+    tw = await terr(env);
+    assert.deepEqual(tw.data.war, {}, '3일이 지나면 없다');
+    env.COMMUNITY._m.set('hxw', { '1,0': Date.now() - 3600e3 });
+    env.COMMUNITY.restart();
     const f = await call(env, 'GET', '/api/territory/feed');
     assert.equal(f.status, 200);
     assert.equal(f.headers.get('Cache-Control'), 'public, max-age=30');

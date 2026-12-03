@@ -2,6 +2,22 @@
   "note": "공지사항(2026-11-30 사장님). notice.html(tools/build-static-stats.js 가 만든다)과 머리글 종 단추 · 첫 화면 한 줄(js/theme.js)이 읽는다. 맨 위가 가장 최근. id 는 날짜(같은 날 둘이면 뒤에 -1 · -2, 나중 것이 큰 번호), 한 · 영 둘 다 쓴다. 이용자가 읽을 말로만(파일 이름 · 절차 없이)",
   "items": [
     {
+      "id": "2026-12-03-1",
+      "date": "2026-12-03",
+      "ko": {
+        "title": "LottoHex 빼앗긴 블록에 ⚔️",
+        "body": [
+          "다른 사람의 블록을 빼앗아 점령하면 3일 동안 그 블록 위에 ⚔️ 가 섭니다. 3D 지도에서만 보입니다."
+        ]
+      },
+      "en": {
+        "title": "⚔️ over captured LottoHex blocks",
+        "body": [
+          "When a block is taken from another player, ⚔️ stands over it for 3 days. It shows on the 3D map only."
+        ]
+      }
+    },
+    {
       "id": "2026-12-03",
       "date": "2026-12-03",
       "ko": {
