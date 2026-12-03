@@ -1258,6 +1258,18 @@
         hexNews();
         turfStatus();
     }
+    // ⚔️ 말풍선: 지금 주인(by)이 빼앗긴 사람(from)의 블록을 점령. 주인 별명이 없으면 "다른 참여자"
+    let warPopup = null;
+    function warPop(k, by, from, at) {
+        if (warPopup) warPopup.remove();
+        const who = n => (n ? esc(n) : T('다른 참여자', 'another player'));
+        const days = Math.floor((Date.now() - at) / 86400000), hrs = Math.floor((Date.now() - at) / 3600000);
+        const ago = days >= 1 ? T(days + '일 전', days + (days > 1 ? ' days ago' : ' day ago')) : hrs >= 1 ? T(hrs + '시간 전', hrs + 'h ago') : T('방금', 'just now');
+        const line = from ? T('<b>' + who(by) + '</b>님이 <b>' + esc(from) + '</b>님의 블록을 빼앗았습니다', '<b>' + who(by) + '</b> took this block from <b>' + esc(from) + '</b>')
+            : T('<b>' + who(by) + '</b>님이 이 블록을 빼앗았습니다', '<b>' + who(by) + '</b> took this block from another player');   // 빼앗긴 사람이 별명이 없거나 그만뒀을 때
+        const html = '<div class="sm-war-pop-t">⚔️ ' + line + '</div><div class="sm-war-pop-s">' + ago + '</div>';
+        warPopup = new maplibregl.Popup({ className: 'sm-war-pop', closeButton: false, offset: [0, -44], maxWidth: '280px' }).setLngLat(HX.centerOf(k)).setHTML(html).addTo(map);
+    }
     // ⚔️ 표시 그림: 어두운 동그라미 위 칼 두 자루(이모지 — 기기 글꼴). 64px(화면 32px)
     function warImage() {
         const S = 64, cv = document.createElement('canvas');
@@ -1475,7 +1487,16 @@
                     'icon-pitch-alignment': 'viewport', 'icon-size': ['interpolate', ['linear'], ['zoom'], 9, 0.8, 13, 1.3, 16, 1.6] } });
             let warOn = null;
             map.on('pitch', () => { const v = terrVis('terr-war'); if (v !== warOn && map.getLayer('terr-war')) { warOn = v; map.setLayoutProperty('terr-war', 'visibility', v ? 'visible' : 'none'); } });
+            // ⚔️ 를 누르면 "○○님이 ○○님의 블록을 빼앗았습니다 · N일 전"(2026-12-03 사장님) — 블록 고르기(terr-fill)보다 먼저
+            map.on('click', 'terr-war', e => {
+                const ft = e.features && e.features[0], k = ft && ft.properties.k, w = k && terr && terr.war && terr.war[k], own = k && terr && terr.cells && terr.cells[k];
+                if (!w || !own) return;
+                warPop(k, own[0], w[1], w[0]);
+            });
+            map.on('mouseenter', 'terr-war', () => { map.getCanvas().style.cursor = 'pointer'; });
+            map.on('mouseleave', 'terr-war', () => { map.getCanvas().style.cursor = ''; });
             map.on('click', 'terr-fill', e => {
+                if (map.getLayer('terr-war') && map.queryRenderedFeatures(e.point, { layers: ['terr-war'] }).length) return;   // ⚔️ 를 누른 것
                 if (storeAt(e.point)) return;   // 판매점을 누른 것(둘레 포함) — 판매점 카드가 열린다(storeTap)
                 const ft = e.features && e.features[0];
                 if (ft) pickCell(ft.properties.k);
