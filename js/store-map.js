@@ -1268,7 +1268,7 @@
         const line = from ? T('<b>' + who(by) + '</b>님이 <b>' + esc(from) + '</b>님의 블록을 점령했습니다', '<b>' + who(by) + '</b> took this block from <b>' + esc(from) + '</b>')
             : T('<b>' + who(by) + '</b>님이 이 블록을 빼앗아 점령했습니다', '<b>' + who(by) + '</b> took this block from another player');   // 빼앗긴 사람이 별명이 없거나 그만뒀을 때
         const html = '<div class="sm-war-pop-t">⚔️ ' + line + '</div><div class="sm-war-pop-s">' + ago + '</div>';
-        warPopup = new maplibregl.Popup({ className: 'sm-war-pop', closeButton: false, offset: [0, -48], maxWidth: '260px' }).setLngLat(HX.centerOf(k)).setHTML(html).addTo(map);
+        warPopup = new maplibregl.Popup({ className: 'sm-war-pop', closeButton: false, offset: [0, -44], maxWidth: '280px' }).setLngLat(HX.centerOf(k)).setHTML(html).addTo(map);
     }
     // ⚔️ 표시 그림: 어두운 동그라미 위 칼 두 자루(이모지 — 기기 글꼴). 64px(화면 32px)
     function warImage() {
