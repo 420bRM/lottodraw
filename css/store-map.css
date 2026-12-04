@@ -893,7 +893,6 @@ html.sm-enter-hex #sm-hexfx .sm-hexfx-ico, html.sm-enter-store #sm-storefx .sm-s
    LottoHex 는 늘 밤 지도라 흰 글자 + 어두운 그림자로 읽히게, 별명은 금색(점수 오를 때 글과 같게) */
 .sm-war-pop .maplibregl-popup-content { padding: 0; border: 0; background: none; box-shadow: none; color: #fff; text-align: center; pointer-events: none; }
 .sm-war-pop .maplibregl-popup-tip { display: none; }
-.sm-war-pop-t, .sm-war-pop-s { text-shadow: 0 1px 3px rgba(0, 0, 0, .95), 0 0 8px rgba(0, 0, 0, .7); }
+.sm-war-pop-t { text-shadow: 0 1px 3px rgba(0, 0, 0, .95), 0 0 8px rgba(0, 0, 0, .7); }
 .sm-war-pop-t { font-size: var(--fs-4); font-weight: bold; line-height: var(--lh-tight); }
 .sm-war-pop-t b { color: #ffd76a; }
-.sm-war-pop-s { margin-top: 4px; color: #dcd7ff; font-size: var(--fs-5); }
