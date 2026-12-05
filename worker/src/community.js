@@ -686,7 +686,8 @@ const OPS = {
         const cut = 'gl:' + kstDate(now - GEO_LOG_DAYS * 86400000) + ':';
         const old = [];
         const page = await this.storage.list({ prefix: 'gl:', limit: 500 });
-        for (const k of page.keys()) { if (k >= cut) break; old.push(k); }
+        // 위치 인증 기록(gl:YYYY-MM-DD:…)만 — 옛 생성 이력 gl:<숫자 sub> 는 건드리지 않는다(genLogRow 가 옮긴다)
+        for (const k of page.keys()) { if (!/^gl:\d{4}-\d\d-\d\d:/.test(k)) continue; if (k >= cut) break; old.push(k); }
         for (let i = 0; i < old.length; i += 128) await this.storage.delete(old.slice(i, i + 128));
         return { ok: true, pruned: old.length };
     },
@@ -1088,7 +1089,7 @@ const OPS = {
         await this.storage.delete('q:' + sub);   // 자동 별명 대기열
         if (user.ref) await this.storage.delete('m:' + user.ref);
         await this.storage.delete('k:' + sub);   // 내 번호
-        await this.storage.delete('gl:' + sub);   // 생성 이력 계정 보관
+        await this.storage.delete(['gh:' + sub, 'gl:' + sub]);   // 생성 이력 계정 보관(옛 gl: 줄까지)
         await this.storage.delete('nt:' + sub);  // 답글 알림
         if (user.terr || (await this.terrRow(sub))) await this.terrSet(sub, null);   // 영역 참여자 색인
         await this.storage.delete('hs:' + sub);   // 칸 알림 메일의 지난번 칸
@@ -1410,11 +1411,22 @@ const OPS = {
 };
 
 /* ───── 내 번호 · 추첨 결과 메일 ───── */
+// 생성 이력 줄: 2026-12-05 까지는 gl:<sub> 였는데, 위치 인증 기록(gl:<날짜>:…)과 머리가 같아 매시간 청소(geoHousekeep)가
+// 숫자로 시작하는 gl:<sub> 를 '오래된 날짜'로 보고 지웠다. gh:<sub> 로 옮기고, 남은 옛 줄은 읽을 때 옮긴다
+async function genLogRow(storage, sub) {
+    const g = await storage.get('gh:' + sub);
+    if (g) return g;
+    const old = await storage.get('gl:' + sub);
+    if (!old || !old.d) return null;
+    await storage.put('gh:' + sub, old);
+    await storage.delete('gl:' + sub);
+    return old;
+}
 // OPS 에 합친다(아래 Object.assign). 번호는 index.js 가 다듬어(cleanGame) 넘긴다
 const NUM_OPS = {
-    // 생성 이력 계정 보관: gl:<sub> { d: { '한국 날짜': ['1,5,12,23,34,45', …] } } — 넣은 차례대로, 오래된 날은 넣을 때 · 볼 때 걷는다
+    // 생성 이력 계정 보관: gh:<sub> { d: { '한국 날짜': ['1,5,12,23,34,45', …] } } — 넣은 차례대로, 오래된 날은 넣을 때 · 볼 때 걷는다
     async genLogGet({ sub, now }) {
-        const g = await this.storage.get('gl:' + sub);
+        const g = await genLogRow(this.storage, sub);
         const from = kstDay(now - (GENLOG.days - 1) * 86400000);
         const days = Object.keys((g && g.d) || {}).filter(d => d >= from).sort().reverse().map(day => ({ day, sets: g.d[day] }));
         return { days };
@@ -1422,19 +1434,19 @@ const NUM_OPS = {
     async genLogAdd({ sub, sets, now }) {
         const user = await this.storage.get('u:' + sub);
         if (!user) return { error: 'no_user' };
-        const g = (await this.storage.get('gl:' + sub)) || { d: {} };
+        const g = (await genLogRow(this.storage, sub)) || { d: {} };
         const day = kstDay(now), from = kstDay(now - (GENLOG.days - 1) * 86400000);
         g.d[day] = (g.d[day] || []).concat(sets.map(n => n.join(','))).slice(-GENLOG.perDay);
         for (const d of Object.keys(g.d)) if (d < from) delete g.d[d];
-        await this.storage.put('gl:' + sub, g);
+        await this.storage.put('gh:' + sub, g);
         return { today: g.d[day].length };
     },
     // 하루(day) 또는 전부(day 없음) 지우기 — 생성기 "초기화"는 오늘 것을 함께 지운다
     async genLogClear({ sub, day }) {
-        const g = await this.storage.get('gl:' + sub);
+        const g = await genLogRow(this.storage, sub);
         if (!g) return { ok: true };
         if (day) delete g.d[day]; else g.d = {};
-        if (Object.keys(g.d).length) await this.storage.put('gl:' + sub, g); else await this.storage.delete('gl:' + sub);
+        if (Object.keys(g.d).length) await this.storage.put('gh:' + sub, g); else await this.storage.delete('gh:' + sub);
         return { ok: true };
     },
 

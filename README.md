@@ -1308,7 +1308,7 @@ Dropbox `260914 클로드` 폴더의 README와 CLAUDE.md는 **실제로 적용�
 
 ### 🔜 로땅 이름(2026-12-05)
 - 한국어 화면 이름은 **로땅**(영어 · 해외판은 LottoHex, 코드 · 주소 · 문서 안 이름은 LottoHex 그대로). 사전 `brand.hex`
-- 공유 그림은 `img/og-lottang.jpg`(옛 `og-lottohex.jpg` 는 광고 도구가 씀). 남은 것: 광고 그림(`ads/`)의 글자, 인스타 @lottang 확보, 변리사 상담(9 · 41류 · 강서구 쇼핑몰 '로땅')
+- 공유 그림은 `img/og-lottang.jpg`(글씨체 가석원, 옛 `og-lottohex.jpg` 는 광고 도구가 씀). 남은 것: 광고 그림(`ads/`)의 글자, 인스타 @lottang 확보, 변리사 상담(9 · 41류 · 강서구 쇼핑몰 '로땅')
 
 ### 🔜 UX 점검(2026-12-01) 남은 것 — 사장님 결정이 필요한 것
 - **카카오 로그인(점검 2번)**: 카카오 개발자 앱 등록(무료)이 먼저다 — developers.kakao.com → 앱 만들기 → 카카오 로그인 켜기 → Redirect URI. 등록하면 Claude 가 붙인다
