@@ -488,7 +488,7 @@
     /* ───── 광고 유입(utm) — 2026-11-11 ───── */
     // 서버: ad:<한국 날짜> { '매체|종류|캠페인': { l 들어옴, g 가입, h LottoHex 참여, v 첫 위치 인증 } }
     // 2026-11-18: 앱 안 브라우저(w — 구글 로그인이 막히는 곳) · 브라우저로 옮겨 옴(x) · 지도 써 봄(u) · 로그인 창 열어 봄(o)
-    const INFLOW = [['l', '들어옴'], ['w', '앱 안 브라우저'], ['x', '브라우저로 옮김'], ['u', '지도 써 봄'], ['o', '로그인 창'], ['g', '가입'], ['h', 'LottoHex 참여'], ['v', '첫 위치 인증']];
+    const INFLOW = [['l', '들어옴'], ['w', '앱 안 브라우저'], ['x', '브라우저로 옮김'], ['u', '지도 써 봄'], ['o', '로그인 창'], ['g', '가입'], ['h', '로땅 참여'], ['v', '첫 위치 인증']];
     let inflowDays = null;
     async function loadInflow() {
         try {
@@ -538,7 +538,7 @@
         dt.appendChild(db);
         const week = add({}, null);
         days.filter(d => [...Array(7)].some((_, i) => d.day === kstDay(now - i * 86400000))).forEach(d => Object.values(d.rows || {}).forEach(c => add(week, c)));
-        $('inflow-sum').textContent = `최근 7일 들어옴 ${n(week.l)} · 지도 써 봄 ${n(week.u)} · 로그인 창 ${n(week.o)} · 가입 ${n(week.g)} · LottoHex ${n(week.h)}`;
+        $('inflow-sum').textContent = `최근 7일 들어옴 ${n(week.l)} · 지도 써 봄 ${n(week.u)} · 로그인 창 ${n(week.o)} · 가입 ${n(week.g)} · 로땅 ${n(week.h)}`;
     }
 
     /* ───── 실시간 채팅 관리 ───── */
@@ -892,7 +892,7 @@
         $('members-reload').addEventListener('click', loadMembers);
         $('chat-reload').addEventListener('click', loadChat);
         $('hexn-form').addEventListener('submit', e => { e.preventDefault(); const t = $('hexn-text').value.trim(); if (t) saveHexNotice(t); });
-        $('hexn-clear').addEventListener('click', () => { if (window.confirm('LottoHex 띠 공지를 내립니까?')) saveHexNotice(''); });
+        $('hexn-clear').addEventListener('click', () => { if (window.confirm('로땅 띠 공지를 내립니까?')) saveHexNotice(''); });
         $('comments-reload').addEventListener('click', loadComments);
         $('members-q').addEventListener('input', renderMembers);
         $('backup-download').addEventListener('click', backupDownload);

@@ -2052,11 +2052,11 @@ function blogFigures() {
     try { E = JSON.parse(read('content/blog/data/store-sales.json')); } catch (e) { return out; }
     return Object.assign(out, { 'store-sales-flow': salesFlow(E), 'store-sales-range': salesRangeChart(E), 'store-sales-bell': salesBellChart(E), 'store-sales-check': salesCheckChart(E) });
 }
-// 블로그 화면 사진(img/blog/*.jpg, 2026-11-09 — 글 19 "LottoHex 하는 법"). 사진은 tools/oneoff/shot-lottohex.mjs 로 찍었다(지도는 실제, 별명 · 칸은 예시).
+// 블로그 화면 사진(img/blog/*.jpg, 2026-11-09 — 글 19 "로땅 하는 법"). 사진은 tools/oneoff/shot-lottohex.mjs 로 찍었다(지도는 실제, 별명 · 칸은 예시).
 // 파일이 없으면 그 그림은 빠진다(빌드가 경고하고 자리를 비운다)
 const BLOG_SHOTS = {
-    'lottohex-map': ['lottohex-map.jpg', 'LottoHex 밤 지도 — 서울 종로 둘레 육각 블록을 참여자들이 나눠 가진 모습', 'LottoHex night map — hexagon blocks around Jongno, Seoul held by players',
-        'LottoHex 화면(휴대폰). 블록마다 주인의 별명과 다녀온 판매점 수, 색 없는 블록은 회색지대입니다. 별명과 블록은 설명을 위한 예시입니다.', 'LottoHex on a phone. Each block shows its holder and the number of retailers visited; uncoloured blocks are the grey zone. Nicknames and blocks are examples.', 'is-phone'],
+    'lottohex-map': ['lottohex-map.jpg', '로땅 밤 지도 — 서울 종로 둘레 육각 블록을 참여자들이 나눠 가진 모습', 'LottoHex night map — hexagon blocks around Jongno, Seoul held by players',
+        '로땅 화면(휴대폰). 블록마다 주인의 별명과 다녀온 판매점 수, 색 없는 블록은 회색지대입니다. 별명과 블록은 설명을 위한 예시입니다.', 'LottoHex on a phone. Each block shows its holder and the number of retailers visited; uncoloured blocks are the grey zone. Nicknames and blocks are examples.', 'is-phone'],
     'lottohex-card': ['lottohex-card.jpg', '판매점 카드 — 다녀왔어요를 누르고 위치로 확인된 모습(+10P)', 'Retailer card — a visit verified by location (+10 pts)',
         '판매점 50m 안에서 "다녀왔어요"를 누르면 위치로 확인하고 10P를 드립니다(화면 예시).', 'Tap "I\'ve been here" within 50 m of the retailer: your location is checked and you earn 10 pts (example screen).', 'is-crop'],
     'lottohex-rank': ['lottohex-rank.jpg', 'Map 랭킹 — 차지한 블록 수와 다녀온 판매점 수', 'Map ranking — blocks held and retailers visited',
@@ -2477,7 +2477,7 @@ function storesPage() {
             creator: { '@type': 'Organization', name: 'lottodraw.kr', url: SITE + '/' },
             keywords: ['로또 1등 판매점', '로또 1등 배출점', '로또 판매점 순위'],
         }],
-        body: [].concat(STORE_MAP_READY() ? [`<p><a class="btn" href="${STORE_MAP_FILE}" data-i18n-en="See them on the map">판매점 지도에서 보기</a> <a class="btn btn-secondary" href="${LOTTOHEX_FILE}" data-i18n-en="LottoHex — retailer turf game">LottoHex — 판매점 땅따먹기</a></p>`] : [], glance, message, topTable, region, methods, latestBlock, [
+        body: [].concat(STORE_MAP_READY() ? [`<p><a class="btn" href="${STORE_MAP_FILE}" data-i18n-en="See them on the map">판매점 지도에서 보기</a> <a class="btn btn-secondary" href="${LOTTOHEX_FILE}" data-i18n-en="LottoHex — retailer turf game">로땅 — 판매점 땅따먹기</a></p>`] : [], glance, message, topTable, region, methods, latestBlock, [
             pEn('함께 읽기: <a href="blog/lucky-store-myth.html">로또 명당은 정말 있을까</a> · <a href="statistics-prize.html">1등 당첨자 수</a> · <a href="probability.html">로또 확률</a> · <a href="draws.html">회차별 당첨번호</a>',
                 'Read next: <a href="blog/lucky-store-myth.html">are there really lucky lottery stores?</a> · <a href="statistics-prize.html">first-prize winners</a> · <a href="probability.html">lotto odds</a> · <a href="draws.html">all winning numbers</a>'),
             h2En('다른 로또 통계', 'Other statistics'),
@@ -2961,7 +2961,7 @@ function storeMapCells(md) {
     md.rows.forEach((r, i) => { if (!r[7]) put(r[0], r[1], md.ids[i]); });
     if (md.all) md.all.rows.forEach((r, i) => { if (md.all.ids[i]) put(r[0], r[1], md.all.ids[i]); });
     const keys = Object.keys(cells).sort();
-    return { r: HEX.R, note: 'LottoHex 칸(js/hexgrid.js) → 그 칸의 판매점 번호. 폐점 제외', cells: Object.fromEntries(keys.map(k => [k, cells[k].sort()])) };
+    return { r: HEX.R, note: '로땅 칸(js/hexgrid.js) → 그 칸의 판매점 번호. 폐점 제외', cells: Object.fromEntries(keys.map(k => [k, cells[k].sort()])) };
 }
 // 블록 번호(2026-11-23 사장님 — "블록 번호를 만들어 두면 여러모로 쓸모 있다", 시·도형): 판매점이 있는 블록마다 "경기-0421"처럼 시·도 + 네 자리.
 // 인스타그램 소식 · 해시태그(#경기0421) · 검색창 · 공유 주소(?block=경기-0421)에 쓴다.
@@ -3239,7 +3239,7 @@ function lottohexAboutHtml(md, snap) {
     if (snap) {
         const s = lhSeason(snap.season && snap.season.id), held = (snap.cells || []).length;
         const sido = lhSidoCounts(md, snap.cells || []).slice(0, 5);
-        week = `<h2 data-i18n-en="${esc(`LottoHex this week (as of ${snap.at})`)}">이번 주 LottoHex (${esc(snap.at)} 기준)</h2>` +
+        week = `<h2 data-i18n-en="${esc(`LottoHex this week (as of ${snap.at})`)}">이번 주 로땅 (${esc(snap.at)} 기준)</h2>` +
             pEn(`참여 ${fmt(snap.players)}명 · 차지된 블록 ${fmt(held)}개` + (total ? ` / 전체 ${fmt(total)}블록 · 회색지대 ${fmt(Math.max(0, total - held))}블록` : '') + '.',
                 `${fmt(snap.players)} players · ${fmt(held)} blocks held` + (total ? ` of ${fmt(total)} · ${fmt(Math.max(0, total - held))} in the grey zone` : '') + '.') +
             (sido.length ? pEn('블록이 많이 차지된 지역: ' + sido.map(([k, v]) => `${esc(k)} ${fmt(v)}블록`).join(' · ') + '.',
@@ -3250,15 +3250,15 @@ function lottohexAboutHtml(md, snap) {
             (snap.last && snap.last.rank && snap.last.rank.length ? `<h3 data-i18n-en="${esc(lhSeason(snap.last.id).en + ' final ranking')}">${lhSeason(snap.last.id).ko} 확정 순위</h3>` + lhRankList(snap.last.rank) : '');
     }
     return `<details class="sm-hexabout" id="sm-hexabout" open>
-            <summary data-i18n-en="About LottoHex · this week">LottoHex 안내 · 이번 주</summary>
+            <summary data-i18n-en="About LottoHex · this week">로땅 안내 · 이번 주</summary>
             <div class="sm-hexabout-body">
-            <h2 data-i18n-en="What is LottoHex?">LottoHex란?</h2>
-            ${pEn('LottoHex(로또헥스)는 로또 판매점 지도 위 육각형 블록(가운데서 꼭짓점까지 0.6km, 끝에서 끝까지 걸어서 15분쯤)을 차지하는 무료 땅따먹기 게임입니다. 판매점 50m 안에서 판매점 카드의 "점령하기!"를 누르면 위치로 인증됩니다. 블록 안에서 다녀온 판매점이 가장 많은 사람이 그 블록의 주인이 됩니다. 복권을 살 필요는 없습니다.',
+            <h2 data-i18n-en="What is LottoHex?">로땅이란?</h2>
+            ${pEn('로땅(로또 땅따먹기)는 로또 판매점 지도 위 육각형 블록(가운데서 꼭짓점까지 0.6km, 끝에서 끝까지 걸어서 15분쯤)을 차지하는 무료 땅따먹기 게임입니다. 판매점 50m 안에서 판매점 카드의 "점령하기!"를 누르면 위치로 인증됩니다. 블록 안에서 다녀온 판매점이 가장 많은 사람이 그 블록의 주인이 됩니다. 복권을 살 필요는 없습니다.',
                 'LottoHex is a free turf game on the lotto retailer map: the map is split into hexagon blocks (0.6 km centre to corner, about a 15-minute walk across). Tap "Capture!" on a retailer\'s card within 50 m of it and your visit is verified by location; whoever has visited the most retailers in a block holds it. No purchase needed.')}
             <h2 data-i18n-en="How to play">하는 법</h2>
             <ol>
                 ${li('구글로 로그인하고 별명을 정합니다.', 'Sign in with Google and choose a nickname.')}
-                ${li('LottoHex 참여에 동의합니다(만 19세 이상). 위치정보 서비스 이용에도 따로 동의합니다.', 'Agree to join LottoHex (19 or older). Agree separately to the location-based service.')}
+                ${li('로땅 참여에 동의합니다(만 19세 이상). 위치정보 서비스 이용에도 따로 동의합니다.', 'Agree to join LottoHex (19 or older). Agree separately to the location-based service.')}
                 ${li(`판매점 50m 안에서 카드의 "점령하기!"를 누릅니다. 위치로 확인되면 다녀온 곳으로 기록되고 ${LH_POINTS.visit}P를 받습니다.`, `Within 50 m of a retailer, tap "Capture!" on its card. Once your location is verified it is recorded and you earn ${LH_POINTS.visit} pts.`)}
                 ${li('블록을 빼앗기면 그 블록 판매점에서 "오늘 또 다녀왔어요"로 되찾습니다(같은 판매점은 하루 한 번).', 'Lost a block? Win it back with "Visited again today" at a retailer in it (once a day per retailer).')}
             </ol>
@@ -3292,28 +3292,28 @@ function lottohexAboutHtml(md, snap) {
 }
 
 function storeMapPage(md, variant) {
-    const top = variant === true || variant === 'top', hex = variant === 'hex';   // TOP 50 공유 주소 · LottoHex 전용 주소
+    const top = variant === true || variant === 'top', hex = variant === 'hex';   // TOP 50 공유 주소 · 로땅 전용 주소
     const S = STORES;
     const { first, last } = S;
     const sidoRows = [...S.sido.entries()].filter(([k]) => k !== '기타').sort((a, b) => b[1].w1 - a[1].w1);
     const net = S.net;
     const snap = hex ? lottohexSnap() : null;
-    const title = hex ? 'LottoHex(로또헥스) · 로또 판매점 땅따먹기 — 육각 블록 차지 · Map 랭킹 | lottodraw.kr'
+    const title = hex ? '로땅(로또 땅따먹기) · 로또 판매점 땅따먹기 — 육각 블록 차지 · Map 랭킹 | lottodraw.kr'
         : top ? `로또 판매점 TOP 50 지도 · 1등이 가장 많이 나온 50곳 (${first}~${last}회) | lottodraw.kr`
         : `로또 판매점 지도 · 1등 · 2등 나온 곳 전국 지도 (${first}~${last}회) | lottodraw.kr`;
-    const desc = hex ? 'LottoHex(로또헥스)는 로또 판매점에 직접 다녀와 위치로 인증하고, 지도 위 육각형 블록을 차지하는 무료 땅따먹기 게임입니다. 블록 안에서 다녀온 판매점이 가장 많은 사람이 주인이 되고, 분기마다 Map 랭킹을 확정해 1~10위에 포인트를 드립니다. 복권을 살 필요는 없습니다.'
+    const desc = hex ? '로땅(로또 땅따먹기)는 로또 판매점에 직접 다녀와 위치로 인증하고, 지도 위 육각형 블록을 차지하는 무료 땅따먹기 게임입니다. 블록 안에서 다녀온 판매점이 가장 많은 사람이 주인이 되고, 분기마다 Map 랭킹을 확정해 1~10위에 포인트를 드립니다. 복권을 살 필요는 없습니다.'
         : top ? `로또 1등이 가장 많이 나온 판매점 50곳을 지도 위 별로 봅니다(${first}~${last}회, 매주 갱신). 많이 팔린 곳일 가능성이 클 뿐, 어디서 사든 당첨 확률은 같습니다.`
         : `로또 1등 · 2등이 나온 판매점 ${fmt(md.rows.length)}곳을 전국 지도(3D · 2D)에서 봅니다(${first}~${last}회, 매주 갱신). 점이 클수록 1등 · 2등이 많이 나온 곳 — 많이 팔린 곳일 가능성이 큽니다. 어디서 사든 당첨 확률은 같습니다.`;
     const v = f => `${f}?v=${fingerprint(f)}`;
     // 지도 페이지 전용 공유 이미지(실제 지도 화면 + 제목, 2026-10-26) — 없으면 사이트 기본
     // TOP 50 주소는 별 · 밤 지도 공유 이미지(img/og-store-map-top50.jpg)
-    const ogFile = hex ? 'img/og-lottohex.jpg' : top ? 'img/og-store-map-top50.jpg' : 'img/og-store-map.jpg';
+    const ogFile = hex ? 'img/og-lottang.jpg' : top ? 'img/og-store-map-top50.jpg' : 'img/og-store-map.jpg';
     const mapOg = fs.existsSync(path.join(ROOT, ogFile)) ? `${SITE}/${ogFile}?v=${fingerprint(ogFile)}` : OG_IMAGE;
     const top50 = storeMapTop(md);
-    const pageFile = hex ? LOTTOHEX_FILE : STORE_MAP_FILE;   // canonical: LottoHex 는 자기 자신, TOP 50 공유 주소는 판매점 지도
+    const pageFile = hex ? LOTTOHEX_FILE : STORE_MAP_FILE;   // canonical: 로땅 는 자기 자신, TOP 50 공유 주소는 판매점 지도
     const ld = hex ? { '@context': 'https://schema.org', '@graph': [
         // 게임 성격을 알리는 용도(2026-11-09). 평점 · 리뷰는 실제 자료가 없어 넣지 않는다
-        { '@type': 'WebApplication', name: 'LottoHex', alternateName: ['로또헥스', '로또 판매점 땅따먹기'], url: `${SITE}/${LOTTOHEX_FILE}`, description: desc,
+        { '@type': 'WebApplication', name: '로땅', alternateName: ['LottoHex', '로또 땅따먹기', '로또 판매점 땅따먹기'], url: `${SITE}/${LOTTOHEX_FILE}`, description: desc,
             applicationCategory: 'GameApplication', operatingSystem: 'Web', inLanguage: ['ko', 'en'], isAccessibleForFree: true,
             offers: { '@type': 'Offer', price: 0, priceCurrency: 'KRW' }, dateModified: (snap && snap.at) || UPDATED,
             publisher: { '@type': 'Organization', name: 'lottodraw.kr', url: SITE + '/' } },
@@ -3367,45 +3367,45 @@ function storeMapPage(md, variant) {
     <div class="sm-map" id="sm-map" role="region" aria-label="판매점 지도" data-i18n-attr="aria-label:sm.mapAria"><p class="sm-loading" data-i18n-en="Loading the map…">지도를 불러오는 중…</p></div>
     <!-- 지도 위 가운데: 지금 화면(○○구) 근처 판매점 목록 열기 -->
     <button type="button" class="sm-near-btn" id="sm-near-btn">⟳ <span data-i18n-en="Retailers around here">이 근처 판매점</span></button>
-    <!-- LottoHex 로 바뀔 때 전환 화면(2026-11-08 사장님 — 페이드인으로 "LottoHex" 글자가 나오고 LottoHex 화면으로) -->
-    <div class="sm-hexfx" id="sm-hexfx" hidden aria-hidden="true"><div class="sm-hexfx-in"><span class="sm-hexfx-ico"></span><b>LottoHex</b></div></div>
+    <!-- 로땅 로 바뀔 때 전환 화면(2026-11-08 사장님 — 페이드인으로 "LottoHex" 글자가 나오고 로땅 화면으로) -->
+    <div class="sm-hexfx" id="sm-hexfx" hidden aria-hidden="true"><div class="sm-hexfx-in"><span class="sm-hexfx-ico"></span><b data-i18n-en="LottoHex">로땅</b></div></div>
     <div class="sm-hexfx sm-storefx" id="sm-storefx" hidden aria-hidden="true"><div class="sm-hexfx-in"><span class="sm-storefx-ico"><i></i><i></i><i></i></span><b data-i18n-en="Retailer map">판매점 지도</b></div></div>
     <!-- PC: 왼쪽 고정 칸(당근 동네업체처럼 — 2026-10-26 사장님). 도구 · 탭(TOP 50 · 판매점 · 이색 판매점 · 시도별) · 탭 내용. 휴대폰은 칸 없이 지도 위에 떠 있다 -->
     <div class="sm-side" id="sm-side" data-tab="${hex ? 'terr' : 'top'}">
     <div class="sm-top">
         <div class="sm-row">
             <a class="sm-back" href="index.html" data-i18n-en="← Generator">← 생성기</a>
-            ${hex ? '<h1 class="sm-title" data-i18n-en="LottoHex&lt;span class=&quot;sr-only&quot;&gt; · retailer turf game&lt;/span&gt;">LottoHex<span class="sr-only"> · 판매점 땅따먹기</span></h1>' : '<h1 class="sm-title" data-i18n-en="Lotto retailer map">로또 판매점 지도</h1>'}
-            <!-- 휴대폰: 지도 모드(2026-11-08 사장님 — "LottoHex 랑 지도 기능이 한곳에 모여 불편"). 제목 자리에 놓아 줄이 늘지 않게. PC 는 감춘다.
-                 LottoHex 아래 작은 "땅따먹기 게임"(2026-11-11 사용자 의견 — 무엇인지 몰라 안 누를 것 같다) -->
+            ${hex ? '<h1 class="sm-title" data-i18n-en="LottoHex&lt;span class=&quot;sr-only&quot;&gt; · retailer turf game&lt;/span&gt;">로땅<span class="sr-only"> · 판매점 땅따먹기</span></h1>' : '<h1 class="sm-title" data-i18n-en="Lotto retailer map">로또 판매점 지도</h1>'}
+            <!-- 휴대폰: 지도 모드(2026-11-08 사장님 — "로땅 랑 지도 기능이 한곳에 모여 불편"). 제목 자리에 놓아 줄이 늘지 않게. PC 는 감춘다.
+                 로땅 아래 작은 "땅따먹기 게임"(2026-11-11 사용자 의견 — 무엇인지 몰라 안 누를 것 같다) -->
             <div class="sm-mode-sw" id="sm-mode-sw" role="group" aria-label="지도 모드" data-i18n-attr="aria-label:sm.modeSw" hidden>
-                <a href="${STORE_MAP_FILE}" role="button" data-mode-to="store" aria-pressed="${!hex}" data-i18n-en="Retailers">판매점</a><a href="${LOTTOHEX_FILE}" role="button" data-mode-to="hex" aria-pressed="${hex}"><span class="sm-turf-ico" aria-hidden="true"></span><span class="sm-mode-name">LottoHex<small class="sm-mode-sub" data-i18n-en="turf game">땅따먹기 게임</small></span></a>
+                <a href="${STORE_MAP_FILE}" role="button" data-mode-to="store" aria-pressed="${!hex}" data-i18n-en="Retailers">판매점</a><a href="${LOTTOHEX_FILE}" role="button" data-mode-to="hex" aria-pressed="${hex}"><span class="sm-turf-ico" aria-hidden="true"></span><span class="sm-mode-name"><span data-i18n-en="LottoHex">로땅</span><small class="sm-mode-sub" data-i18n-en="turf game">땅따먹기 게임</small></span></a>
             </div>
             <div class="lang-switch sm-lang" role="group" aria-label="Language"><button type="button" data-lang-btn="ko">KO</button><button type="button" data-lang-btn="en">EN</button></div>
             <button type="button" class="sm-night" id="sm-night" aria-pressed="false" title="밤 지도" aria-label="밤 지도" data-i18n-attr="title:sm.night aria-label:sm.night">🌙</button>
             <button type="button" class="sm-3d" id="sm-3d" aria-pressed="false">3D</button>
         </div>
-        <!-- 휴대폰 LottoHex 모드의 한 줄: 내 칸 · 순위 · 소식(누르면 아래 판) + 판매점 감추기 -->
+        <!-- 휴대폰 로땅 모드의 한 줄: 내 칸 · 순위 · 소식(누르면 아래 판) + 판매점 감추기 -->
         <div class="sm-hexbar" id="sm-hexbar">
-            <button type="button" class="sm-hexbar-stat" id="sm-hexbar-stat"><span class="sm-turf-ico" aria-hidden="true"></span><span class="sm-hexbar-txt">LottoHex</span></button>
+            <button type="button" class="sm-hexbar-stat" id="sm-hexbar-stat"><span class="sm-turf-ico" aria-hidden="true"></span><span class="sm-hexbar-txt" data-i18n-en="LottoHex">로땅</span></button>
             <button type="button" class="sm-hexbar-only" data-terr-only aria-pressed="false"><span class="sm-check" aria-hidden="true"></span><span data-i18n-en="Hide retailers">판매점 감추기</span></button>
         </div>
-        <!-- LottoHex 소식 띠(2026-11-10 사장님): 점령 소식 · 공지가 오른쪽에서 왼쪽으로 흐른다(LottoHex 화면에서만, 누르고 있으면 멈춤) -->
+        <!-- 로땅 소식 띠(2026-11-10 사장님): 점령 소식 · 공지가 오른쪽에서 왼쪽으로 흐른다(로땅 화면에서만, 누르고 있으면 멈춤) -->
         <div class="sm-ticker" id="sm-ticker" hidden><div class="sm-ticker-in" id="sm-ticker-in"></div></div>
         <div class="sm-row sm-searchbox">
             <input type="search" class="sm-search" id="sm-search" placeholder="판매점 이름 · 지역(예: 청주 사창동)" data-i18n-attr="placeholder:sm.search" aria-label="판매점 이름 · 지역 찾기" autocomplete="off" enterkeyhint="search">
             <ul class="sm-found" id="sm-found" hidden></ul>
         </div>
-        <!-- PC(2026-11-08 사장님 — "둥근 단추가 막 나열돼 정리가 안 돼 보인다, 게임인 영역은 비중 있게"): 맨 위 LottoHex 카드(이름은 2026-11-08 "영역" → LottoHex, 부제 없음) → "지도에 보기" 3칸 격자 → 내 기록(한 줄).
-             휴대폰은 지금처럼 한 줄로 흐르는 칩(LottoHex 카드도 칩 하나 + 켜면 "LottoHex만 보기") -->
+        <!-- PC(2026-11-08 사장님 — "둥근 단추가 막 나열돼 정리가 안 돼 보인다, 게임인 영역은 비중 있게"): 맨 위 로땅 카드(이름은 2026-11-08 "영역" → 로땅, 부제 없음) → "지도에 보기" 3칸 격자 → 내 기록(한 줄).
+             휴대폰은 지금처럼 한 줄로 흐르는 칩(로땅 카드도 칩 하나 + 켜면 "로땅만 보기") -->
         <div class="sm-chips" role="group" aria-label="지도에 보기" data-i18n-attr="aria-label:sm.layers">
             <div class="sm-turf" id="sm-turf" hidden>
                 <button type="button" class="sm-turf-main" id="sm-terr-chip" aria-pressed="false" title="육각 블록 땅따먹기 · Map 랭킹" data-i18n-attr="title:sm.terrTitle">
                     <span class="sm-turf-ico" aria-hidden="true"></span>
-                    <span class="sm-turf-txt"><b><span>LottoHex</span></b><small class="sm-turf-sub" id="sm-turf-stat" data-i18n-en="Retailer turf game">판매점 땅따먹기 게임</small></span>
+                    <span class="sm-turf-txt"><b><span data-i18n-en="LottoHex">로땅</span></b><small class="sm-turf-sub" id="sm-turf-stat" data-i18n-en="Retailer turf game">판매점 땅따먹기 게임</small></span>
                     <span class="sm-turf-sw" aria-hidden="true"></span>
                 </button>
-                <button type="button" class="sm-turf-only" id="sm-terr-only" data-terr-only aria-pressed="false" title="판매점 점은 감추고 LottoHex 블록만 보기" data-i18n-attr="title:sm.terrOnlyTitle"><span class="sm-check" aria-hidden="true"></span><span data-i18n-en="LottoHex only">LottoHex만 보기</span></button>
+                <button type="button" class="sm-turf-only" id="sm-terr-only" data-terr-only aria-pressed="false" title="판매점 점은 감추고 로땅 블록만 보기" data-i18n-attr="title:sm.terrOnlyTitle"><span class="sm-check" aria-hidden="true"></span><span data-i18n-en="LottoHex only">로땅만 보기</span></button>
             </div>
             <span class="sm-chips-h" data-i18n-en="On the map">지도에 보기</span>
             <button type="button" class="sm-chip sm-chip-top" data-layer="top" aria-pressed="false" title="TOP 50 판매점만 별로 보기" data-i18n-attr="title:sm.topTitle"><span class="sm-star-ico" aria-hidden="true">✦</span>TOP 50</button>
@@ -3425,7 +3425,7 @@ function storeMapPage(md, variant) {
         ${md.fun && md.fun.length ? `<button type="button" class="sm-tab" data-tab="fun" role="tab" aria-selected="false" data-i18n-en="Unusual">이색 판매점</button>` : ''}
         <button type="button" class="sm-tab" data-tab="info" role="tab" aria-selected="false" data-i18n-en="Regions">시도별</button>
         <button type="button" class="sm-tab" data-tab="mine" role="tab" aria-selected="false" hidden data-i18n-en="Mine">내 기록</button>
-        <button type="button" class="sm-tab" data-tab="terr" role="tab" aria-selected="false" hidden>LottoHex</button>
+        <button type="button" class="sm-tab" data-tab="terr" role="tab" aria-selected="false" hidden data-i18n-en="LottoHex">로땅</button>
         <button type="button" class="sm-tab" data-tab="rank" role="tab" aria-selected="false" hidden data-i18n-en="Ranking">랭킹</button>
     </nav>
     <!-- TOP 50 목록 · 판매점 카드(PC 는 탭 내용, 휴대폰은 목록을 감추고 카드만 아래쪽에) -->
@@ -3478,7 +3478,7 @@ function storeMapPage(md, variant) {
                 `Station names and positions, metro lines and tracks (station search, station markers and line overlay): © <a href="https://www.openstreetmap.org/copyright" rel="noopener">OpenStreetMap</a> contributors, ODbL. Line colours follow each operator's route map.`, 'sm-small') : ''}
             ${pEn(`검색창의 지역 찾기(시·도 · 시·군·구 · 읍·면·동)와 지도에 보이는 시·도 · 시·군·구 · 읍·면·동 이름은 통계청 통계지리정보서비스(SGIS)가 공공누리 제1유형으로 개방한 행정동 경계를 가공한 자료(<a href="https://github.com/vuski/admdongkor" rel="noopener">vuski/admdongkor</a>, CC BY 4.0)에서 이름과 위치만 뽑아 씁니다.`,
                 `Area search (province, city/district, neighbourhood) and the area names shown on the map use names and positions taken from administrative-dong boundaries released by Statistics Korea SGIS under KOGL Type 1, as modified by <a href="https://github.com/vuski/admdongkor" rel="noopener">vuski/admdongkor</a> (CC BY 4.0).`, 'sm-small')}
-            ${pEn(`<a href="${LOTTOHEX_FILE}"><b>LottoHex</b></a> — 판매점에 다녀와 위치로 인증하고 육각 블록을 차지하는 땅따먹기 게임(Map 랭킹 · 분기 보상).`,
+            ${pEn(`<a href="${LOTTOHEX_FILE}"><b>로땅</b></a> — 판매점에 다녀와 위치로 인증하고 육각 블록을 차지하는 땅따먹기 게임(Map 랭킹 · 분기 보상).`,
                 `<a href="${LOTTOHEX_FILE}"><b>LottoHex</b></a> — a turf game: visit retailers, verify by location and take hexagon blocks (Map ranking, quarterly rewards).`)}
             ${pEn(`순위와 "많이 팔린 곳"인지 견주는 방법은 <a href="${STORES_FILE}">1등 판매점 통계</a>에 있습니다. 함께 읽기: <a href="blog/lucky-store-myth.html">로또 명당은 정말 있을까</a>`,
                 `Rankings and how we check whether a place simply sells a lot are in <a href="${STORES_FILE}">1st-prize retailer statistics</a>. Read next: <a href="blog/lucky-store-myth.html">are there really lucky lottery stores?</a>`)}
@@ -3873,8 +3873,8 @@ function rssFeed(posts) {
     const x = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
     const rfc = d => new Date(d + 'T12:00:00+09:00').toUTCString();
     const items = posts.filter(p => p.date).map(p => ({ title: p.title, link: SITE + p.path, date: p.date, desc: p.description }))
-        .concat((() => { const sn = lottohexSnap(); return sn && sn.at ? [{ title: `LottoHex 이번 주 Map 랭킹 (${sn.at})`, link: `${SITE}/${LOTTOHEX_FILE}`, guid: `${SITE}/${LOTTOHEX_FILE}#${sn.at}`, date: sn.at,
-            desc: `참여 ${sn.players}명 · 차지된 블록 ${(sn.cells || []).length}개. 다녀온 판매점으로 육각 블록을 차지하는 땅따먹기 LottoHex의 이번 주 순위.` }] : []; })())
+        .concat((() => { const sn = lottohexSnap(); return sn && sn.at ? [{ title: `로땅 이번 주 Map 랭킹 (${sn.at})`, link: `${SITE}/${LOTTOHEX_FILE}`, guid: `${SITE}/${LOTTOHEX_FILE}#${sn.at}`, date: sn.at,
+            desc: `참여 ${sn.players}명 · 차지된 블록 ${(sn.cells || []).length}개. 다녀온 판매점으로 육각 블록을 차지하는 로또 땅따먹기 로땅의 이번 주 순위.` }] : []; })())
         // draws 는 최신 회차가 앞(66줄 내림차순)이라 앞에서 30개가 최근 30회다(전에는 slice(-30) 이라 1~30회가 들어갔다, 2026-11-13)
         .concat(draws.slice(0, 30).map(d => ({ title: `로또 ${d.round}회 당첨번호 (${d.date})`, link: `${SITE}/round/${d.round}.html`, date: d.date,
             desc: `당첨번호 ${d.numbers.join(' · ')} + 보너스 ${d.bonus}. 등수별 당첨금 · 당첨 게임 수${STORES && STORES.d.rounds[d.round] ? ' · 1등 판매점' : ''}.` })))

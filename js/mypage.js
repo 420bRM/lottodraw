@@ -359,8 +359,8 @@
         });
         if (!on) toggle.classList.remove('btn-secondary');
         return [
-            el('h3', { className: 'my-sub', text: tr('my.hexMailH', 'LottoHex 블록 알림 메일') }),
-            el('p', { text: tr('my.hexMailLead', 'LottoHex에 참여하면, 내 블록을 빼앗긴 날 저녁에 한 번 몇 블록을 빼앗겼는지 메일로 알려 드립니다. 이 메일은 처음부터 켜져 있으며, 여기나 메일의 "알림 끄기"로 끌 수 있습니다.') }),
+            el('h3', { className: 'my-sub', text: tr('my.hexMailH', '로땅 블록 알림 메일') }),
+            el('p', { text: tr('my.hexMailLead', '로땅에 참여하면, 내 블록을 빼앗긴 날 저녁에 한 번 몇 블록을 빼앗겼는지 메일로 알려 드립니다. 이 메일은 처음부터 켜져 있으며, 여기나 메일의 "알림 끄기"로 끌 수 있습니다.') }),
             row(tr('my.mailState', '상태'), on ? tr('my.mailIsOn', '받는 중') : tr('my.mailIsOff', '받지 않음')),
             el('div', { className: 'my-actions' }, [toggle]),
         ];
@@ -431,7 +431,7 @@
             // 위치 이용 동의(2026-11-09 — 서버의 위치 인증이 켜져 있을 때만): 동의한 날 + 철회 단추. 철회하면 위치로 인증한 다녀온 곳을 지운다
             A && A.gps && A.gps() ? row(tr('my.geo', '위치 이용 동의'), user.geo ? tr('my.geoOn', '동의함 · {date}', { date: ymd(user.geo.at) }) : tr('my.geoOff', '동의 안 함 — 판매점 지도에서 "다녀왔어요"를 누르면 안내가 나옵니다'),
                 user.geo ? btn(tr('my.geoWithdraw', '철회'), async e => {
-                    if (!window.confirm(tr('my.geoConfirm', '위치 이용 동의를 철회합니까? 위치로 인증한 다녀온 곳이 모두 지워지고 LottoHex 집계에서도 빠집니다.'))) return;
+                    if (!window.confirm(tr('my.geoConfirm', '위치 이용 동의를 철회합니까? 위치로 인증한 다녀온 곳이 모두 지워지고 로땅 집계에서도 빠집니다.'))) return;
                     e.target.disabled = true;
                     try { const r = await A.call('/api/me/geo', { method: 'POST', body: { agree: false } }); if (A.patchUser) A.patchUser({ geo: null, visits: {}, visitAt: {} }); showProfile(Object.assign({}, user, { geo: null }, r && r.user ? { visits: r.user.visits } : {})); }
                     catch (err) { e.target.disabled = false; window.alert((err && err.message) || tr('my.saveFail', '저장하지 못했습니다.')); }
@@ -464,9 +464,9 @@
             sc.join ? row(tr('my.join', '가입 축하'), tr('my.ptsN', '{n}P', { n: num(sc.join) })) : null,   // 2026-11-24 — 새로 가입한 회원 한 번
             sc.buy ? row(tr('my.buy', '이용권 포인트'), tr('my.ptsN', '{n}P', { n: num(sc.buy) })) : null,   // 2026-11-24 전에 산 이용권(현금 판매를 마침)
             sc.verified ? row(tr('my.verified', '다녀온 곳 인증'), tr('my.verifiedN', '{n}번 · {p}P', { n: num(sc.verified), p: num(sc.verified * 10) })) : null,
-            sc.hex ? row(tr('my.hex', 'LottoHex 보상'), tr('my.ptsN', '{n}P', { n: num(sc.hex) })) : null,
-            sc.hold ? row(tr('my.hold', 'LottoHex 점령'), tr('my.ptsN', '{n}P', { n: num(sc.hold) })) : null,   // 2026-11-12 — 차지한 칸 하나에 하루 0.1
-            sc.vbonus ? row(tr('my.vbonus', 'LottoHex 추가 보상'), tr('my.ptsN', '{n}P', { n: num(sc.vbonus) })) : null,   // 2026-12-03 — 이번 회차 당첨 판매점 · 내 점령 블록 방문
+            sc.hex ? row(tr('my.hex', '로땅 보상'), tr('my.ptsN', '{n}P', { n: num(sc.hex) })) : null,
+            sc.hold ? row(tr('my.hold', '로땅 점령'), tr('my.ptsN', '{n}P', { n: num(sc.hold) })) : null,   // 2026-11-12 — 차지한 칸 하나에 하루 0.1
+            sc.vbonus ? row(tr('my.vbonus', '로땅 추가 보상'), tr('my.ptsN', '{n}P', { n: num(sc.vbonus) })) : null,   // 2026-12-03 — 이번 회차 당첨 판매점 · 내 점령 블록 방문
             sc.ms ? row(tr('my.ms', '마일스톤'), tr('my.ptsN', '{n}P', { n: num(sc.ms) })) : null,   // 2026-11-09 — 단계마다 한 번
             sc.spent ? row(tr('my.spent', '쓴 포인트'), tr('my.ptsN', '{n}P', { n: num(sc.spent) })) : null,
             el('div', { className: 'my-actions' }, [el('a', { className: 'btn btn-secondary btn-mini', href: 'ranking.html', text: tr('my.goRanking', '랭킹 보기') })]),
@@ -485,7 +485,7 @@
         }
     }
 
-    // LottoHex(2026-11-16 사장님 — "마이페이지에 로또헥스 정보"): 참여 여부 · 내 블록 · Map 랭킹 · 다녀온 판매점 · 점령 포인트 · 지난 분기 확정 순위 · 칭호 · 바로 가기.
+    // LottoHex(2026-11-16 사장님 — "마이페이지에 로땅 정보"): 참여 여부 · 내 블록 · Map 랭킹 · 다녀온 판매점 · 점령 포인트 · 지난 분기 확정 순위 · 칭호 · 바로 가기.
     // 서버의 위치 인증이 켜져 있을 때만 보인다(LottoHex 는 위치로 인증한 다녀온 곳만 센다). 블록 · 순위는 지도와 같은 /api/territory 로 묻는다
     const seasonOf = id => { const m = /^(\d{4})Q(\d)$/.exec(id || ''); return m ? tr('my.season', '{y}년 {q}분기', { y: m[1], q: m[2] }) : ''; };
     const titleName = t => ((window.I18N && window.I18N.lang) === 'en' ? t.en : t.ko);
@@ -498,7 +498,7 @@
                 tr('my.titleN', '얻은 칭호 {n}개', { n: num(user.titles.e.length) }),
             el('a', { className: 'btn btn-secondary btn-mini', href: 'lottohex.html', text: tr('my.titleGo', '칭호 도감') })) : null;
         const go = joined => el('div', { className: 'my-actions' }, [el('a', { className: 'btn btn-secondary btn-mini', href: 'lottohex.html',
-            text: joined ? tr('my.hexGo', 'LottoHex 열기') : tr('my.hexJoinGo', 'LottoHex 참여하러 가기') })]);
+            text: joined ? tr('my.hexGo', '로땅 열기') : tr('my.hexJoinGo', '로땅 참여하러 가기') })]);
         if (!user.terr) {
             fill('my-hex', [el('p', { text: tr('my.hexNot', '아직 참여하지 않았습니다. 다녀온 판매점으로 지도의 육각 블록을 차지하는 땅따먹기 게임입니다.') }), titles, go(false)]);
             return;
@@ -509,7 +509,7 @@
         let t = null;
         try { t = await A.call('/api/territory'); } catch (e) { t = null; }
         const me = t && t.me;
-        if (!me) { wait.querySelector('.my-v').textContent = tr('my.hexLoadFail', 'LottoHex 정보를 불러오지 못했습니다.'); return; }
+        if (!me) { wait.querySelector('.my-v').textContent = tr('my.hexLoadFail', '로땅 정보를 불러오지 못했습니다.'); return; }
         const n = me.cells.length, sc = user.score || {};
         const fresh = me.fresh && me.fresh.titles && me.fresh.titles.length ? me.fresh.titles : null;   // 이 부름에서 새로 얻은 칭호(지도에서는 알림으로 뜬다)
         fill('my-hex', [

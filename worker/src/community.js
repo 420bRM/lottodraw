@@ -711,7 +711,7 @@ const OPS = {
     },
 
     // 영역 참여(동의). 별명이 있어야 한다(칸 · 랭킹에 별명으로 나온다). cells: { 판매점 번호: 칸 } — 지금 다녀온 곳의 칸(Worker 가 찾는다)
-    // autoNick: 별명이 없으면 자동 별명을 바로 붙이고 참여한다(2026-11-28 사장님 — "LottoHex 시작 단계가 너무 많다", 한 번은 포인트 없이 바꾼다)
+    // autoNick: 별명이 없으면 자동 별명을 바로 붙이고 참여한다(2026-11-28 사장님 — "로땅 시작 단계가 너무 많다", 한 번은 포인트 없이 바꾼다)
     async terrJoin({ sub, now, v, cells, autoNick }) {
         const user = await this.storage.get('u:' + sub);
         if (!user) return { error: 'no_user' };
@@ -1553,7 +1553,7 @@ const NUM_OPS = {
         return { state: st };
     },
 
-    // ───── LottoHex 칸 알림 메일(2026-11-12 사장님 — "처음부터 켜 두고, 메일마다 알림 끄기, 마이페이지 · LottoHex 창 스위치, 하루 한 번 묶어서") ─────
+    // ───── LottoHex 칸 알림 메일(2026-11-12 사장님 — "처음부터 켜 두고, 메일마다 알림 끄기, 마이페이지 · 로땅 창 스위치, 하루 한 번 묶어서") ─────
     async setHexMail({ sub, on }) {
         const user = await this.storage.get('u:' + sub);
         if (!user) return { error: 'no_user' };

@@ -837,14 +837,14 @@ async function territoryJoin(request, env) {
     const s = await sessionUser(request, env);
     await limited(env.REACT_LIMIT, s.hash);
     const body = await readJson(request);
-    if (body.agree !== true || body.v !== terrConsent(env)) throw new HttpError(400, 'need_consent', 'LottoHex 참여에 동의해 주세요.');
+    if (body.agree !== true || body.v !== terrConsent(env)) throw new HttpError(400, 'need_consent', '로땅 참여에 동의해 주세요.');
     const autoNick = body.autoNick === true;
-    if (!s.user.nick && !autoNick) throw new HttpError(409, 'need_nick', 'LottoHex에는 별명으로 나옵니다. 별명을 먼저 정해 주세요.');
+    if (!s.user.nick && !autoNick) throw new HttpError(409, 'need_nick', '로땅에는 별명으로 나옵니다. 별명을 먼저 정해 주세요.');
     const map = await cellMap(siteUrl(env)).catch(() => { throw new HttpError(503, 'cells_unavailable', '블록 자료를 불러오지 못했습니다. 잠시 뒤 다시 해 주세요.'); });
     const cells = {};
     for (const id of Object.keys(s.user.visits || {})) { const c = map.get(id); if (c) cells[id] = c; }
     const r = await community(env, 'terrJoin', { sub: s.sub, now: Date.now(), v: terrConsent(env), cells, autoNick });
-    if (r.error === 'need_nick') throw new HttpError(409, 'need_nick', 'LottoHex에는 별명으로 나옵니다. 별명을 먼저 정해 주세요.');
+    if (r.error === 'need_nick') throw new HttpError(409, 'need_nick', '로땅에는 별명으로 나옵니다. 별명을 먼저 정해 주세요.');
     if (r.error) throw new HttpError(401, 'need_login', '다시 로그인해 주세요.');
     return json(request, env, { user: r.user });
 }
@@ -870,7 +870,7 @@ async function territoryBeam(request, env) {
     const body = await readJson(request);
     const r = await community(env, 'setTerrBeam', { sub: s.sub, on: body.on === true });
     if (r.error === 'need_points') throw new HttpError(402, 'need_points', `영역 빛 벽을 사려면 ${r.cost}P가 필요합니다. (지금 ${r.avail}P)`);
-    if (r.error === 'not_joined') throw new HttpError(409, 'not_joined', 'LottoHex에 참여한 뒤에 살 수 있습니다.');
+    if (r.error === 'not_joined') throw new HttpError(409, 'not_joined', '로땅에 참여한 뒤에 살 수 있습니다.');
     if (r.error) throw new HttpError(401, 'need_login', '다시 로그인해 주세요.');
     return json(request, env, { user: r.user, cost: r.cost });
 }
@@ -1185,22 +1185,22 @@ const kstDate = now => new Date(now + 9 * 3600e3).toISOString().slice(0, 10);
 function hexFrom(env) {
     const raw = String(env.WEEKLY_MAIL_FROM || env.MAIL_FROM || '');
     const addr = (raw.match(/<([^>]+)>/) || [, raw])[1].trim();
-    return '로또드로우 LottoHex <' + addr + '>';
+    return '로또드로우 로땅 <' + addr + '>';
 }
 function hexMailText(env, it, unsubUrl) {
     const site = siteUrl(env);
     const by = it.by.length ? it.by.map(n => n + '님').join(', ') + (it.byMore ? ` 외 ${it.byMore}명` : '') : '';
     return [
-        `${it.nick ? it.nick + '님, ' : ''}오늘 LottoHex 블록 ${it.lost}개를 빼앗겼습니다.`,
+        `${it.nick ? it.nick + '님, ' : ''}오늘 로땅 블록 ${it.lost}개를 빼앗겼습니다.`,
         ...(by ? [`지금 그 블록 주인: ${by}`] : []),
         `지금 내 블록 ${it.cells}개` + (it.rank ? ` · Map 랭킹 ${it.rank}위` : ''),
         '',
         '빼앗긴 블록의 판매점에 다시 다녀와 위치로 인증하면 되찾을 수 있습니다(같은 곳은 하루 한 번).',
-        `LottoHex 열기: ${site}/lottohex.html?utm_source=mail&utm_medium=email&utm_campaign=hex_lost`,
+        `로땅 열기: ${site}/lottohex.html?utm_source=mail&utm_medium=email&utm_campaign=hex_lost`,
         '',
-        '이 메일은 LottoHex에 참여한 회원에게, 블록을 빼앗긴 날 저녁에 한 번 보냅니다.',
+        '이 메일은 로땅에 참여한 회원에게, 블록을 빼앗긴 날 저녁에 한 번 보냅니다.',
         `알림 끄기: ${unsubUrl}`,
-        '마이페이지 · LottoHex 창에서도 끄고 켤 수 있습니다.',
+        '마이페이지 · 로땅 창에서도 끄고 켤 수 있습니다.',
         '문의: contact@lottodraw.kr',
     ].join('\n');
 }
@@ -1221,7 +1221,7 @@ async function hexMail(env, now) {
             const unsubUrl = `${api}/api/mail/unsubscribe?r=${encodeURIComponent(it.ref)}&t=${encodeURIComponent(it.token)}&k=hex`;
             return {
                 from, to: [it.email], reply_to: 'contact@lottodraw.kr',
-                subject: `LottoHex: 오늘 블록 ${it.lost}개를 빼앗겼습니다`,
+                subject: `로땅: 오늘 블록 ${it.lost}개를 빼앗겼습니다`,
                 text: hexMailText(env, it, unsubUrl),
                 headers: { 'List-Unsubscribe': `<${unsubUrl}>`, 'List-Unsubscribe-Post': 'List-Unsubscribe=One-Click' },
             };
@@ -1237,12 +1237,12 @@ async function hexMail(env, now) {
             if (!ok) why = `HTTP ${res.status}`;
         } catch (e) { why = '메일 서버 연결 실패'; }
         if (!ok) {   // 지난번 칸은 그대로 둔다 — 다음 시간(10시 전) 또는 다음 날 그날 것까지 함께
-            if (hour === HEX_MAIL.toHour - 1) await notify(env, `LottoHex 블록 알림 메일을 보내지 못했습니다 (${why}). 내일 저녁에 이틀 치를 함께 보냅니다.`);
+            if (hour === HEX_MAIL.toHour - 1) await notify(env, `로땅 블록 알림 메일을 보내지 못했습니다 (${why}). 내일 저녁에 이틀 치를 함께 보냅니다.`);
             return { failed: why };
         }
     }
     await community(env, 'hexDigestCommit', { day, snap: d.snap, sent: items.length, now, utc });
-    if (items.length) await notify(env, `LottoHex 블록 알림 메일 ${items.length}통` + (d.items.length > items.length ? ` (하루 한도로 ${d.items.length - items.length}명은 못 보냄)` : ''));
+    if (items.length) await notify(env, `로땅 블록 알림 메일 ${items.length}통` + (d.items.length > items.length ? ` (하루 한도로 ${d.items.length - items.length}명은 못 보냄)` : ''));
     return { sent: items.length, skippedByBudget: d.items.length - items.length };
 }
 
@@ -1252,7 +1252,7 @@ async function unsubscribe(request, env, url) {
     const ref = String(url.searchParams.get('r') || '').slice(0, 64);
     const token = String(url.searchParams.get('t') || '').slice(0, 64);
     const hex = url.searchParams.get('k') === 'hex';   // LottoHex 칸 알림 메일(2026-11-12)
-    const what = hex ? 'LottoHex 블록 알림 메일' : '추첨 결과 메일';
+    const what = hex ? '로땅 블록 알림 메일' : '추첨 결과 메일';
     const page = (title, msg, form) => new Response(`<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>${title} | lottodraw.kr</title>
 <style>body{font:16px/1.6 system-ui,sans-serif;max-width:32rem;margin:3rem auto;padding:0 16px;color:#1f2a44;background:#fff}h1{font-size:1.3rem}button{font:inherit;padding:.6rem 1.2rem;border:0;border-radius:6px;background:#1f2a44;color:#fff;cursor:pointer}a{color:#2456c8}</style></head>
 <body><h1>${title}</h1><p>${msg}</p>${form || ''}<p><a href="${siteUrl(env)}/mypage.html">마이페이지</a>에서 언제든 메일을 켜고 끌 수 있습니다.</p></body></html>`,
@@ -1266,7 +1266,7 @@ async function unsubscribe(request, env, url) {
     }
     const r = await community(env, 'mailUnsub', { ref, token, kind: hex ? 'hex' : null });
     if (r.error) return page('링크를 확인해 주세요', '수신 거부 링크가 올바르지 않습니다. 마이페이지에서 메일을 끌 수 있습니다.');
-    return page('수신을 거부했습니다', what + '을 더 보내지 않습니다.' + (hex ? ' LottoHex 창에서도 다시 켤 수 있습니다.' : ''));
+    return page('수신을 거부했습니다', what + '을 더 보내지 않습니다.' + (hex ? ' 로땅 창에서도 다시 켤 수 있습니다.' : ''));
 }
 
 const weeklyDaily = env => { const n = Math.floor(Number(env.WEEKLY_MAIL_DAILY)); return n > 0 ? Math.min(n, 5000) : WEEKLY.daily; };

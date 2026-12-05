@@ -34,7 +34,7 @@ export const TITLES = [
     { id: 'v100', g: 'visit', ko: '베테랑 탐험가', en: 'Veteran Explorer', d: ['판매점 100곳 인증', 'Verify 100 retailers'] },
     { id: 'v300', g: 'visit', ko: '전국구 탐험가', en: 'Nationwide Explorer', d: ['판매점 300곳 인증', 'Verify 300 retailers'] },
     { id: 'v1000', g: 'visit', ko: '전설의 탐험가', en: 'Legendary Explorer', d: ['판매점 1,000곳 인증', 'Verify 1,000 retailers'] },
-    { id: 't1', g: 'terr', ko: '첫 깃발', en: 'First Flag', d: ['LottoHex 블록 1개 차지', 'Hold 1 LottoHex block'] },
+    { id: 't1', g: 'terr', ko: '첫 깃발', en: 'First Flag', d: ['로땅 블록 1개 차지', 'Hold 1 LottoHex block'] },
     { id: 't5', g: 'terr', ko: '세력확장자', en: 'Expansionist', d: ['블록 5개를 동시에 차지', 'Hold 5 blocks at once'] },
     { id: 't10', g: 'terr', ko: '영주', en: 'Lord', d: ['블록 10개를 동시에 차지', 'Hold 10 blocks at once'] },
     { id: 't30', g: 'terr', ko: '군주', en: 'Monarch', d: ['블록 30개를 동시에 차지', 'Hold 30 blocks at once'] },
@@ -50,7 +50,7 @@ export const TITLES = [
     { id: 'isles', g: 'shape', ko: '섬나라', en: 'Archipelago', d: ['서로 떨어진 블록 묶음 5개', 'Five separate groups of blocks'] },
     { id: 'dense', g: 'area', ko: '골목대장', en: 'Block Boss', d: ['한 블록 안의 판매점 10곳 인증', 'Verify 10 retailers in one block'] },
     { id: 'all17', g: 'area', ko: '팔도유람', en: 'Grand Tour', d: ['17개 시·도 모두에서 인증', 'Verify a retailer in all 17 provinces'] },
-    { id: 'pioneer', g: 'hidden', ko: '개척자', en: 'Pioneer', d: ['LottoHex 참여자가 아무도 다녀가지 않은 블록에 처음 인증', 'First LottoHex player to verify a retailer in a block'] },
+    { id: 'pioneer', g: 'hidden', ko: '개척자', en: 'Pioneer', d: ['로땅 참여자가 아무도 다녀가지 않은 블록에 처음 인증', 'First LottoHex player to verify a retailer in a block'] },
     { id: 'island', g: 'hidden', ko: '섬마을 손님', en: 'Island Visitor', d: ['섬(울릉 · 옹진 · 신안 · 완도) 판매점 인증', 'Verify a retailer on an island county'] },
     { id: 'rest', g: 'hidden', ko: '휴게소 손님', en: 'Rest Stop Visitor', d: ['고속도로 휴게소 판매점 인증', 'Verify a highway rest-stop retailer'] },
     // 이번 주 당첨 판매점(2026-12-03 사장님 — 추가 보상과 함께 숨은 칭호로). user.vbp 의 c1 · c2(받은 당첨 몫 횟수) · w.n1(이번 회차 1등 판매점 수)로 센다
