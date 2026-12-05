@@ -813,6 +813,15 @@ const OPS = {
         const at0 = (now || Date.now()) - HEX_WAR_MS, war = {};
         for (const [c, w] of Object.entries((await this.storage.get('hxw')) || {})) if (warAt(w) > at0 && t.cells[c]) war[c] = [warAt(w), (w && w.from) || null];   // [빼앗은 시각, 빼앗긴 사람 별명]
         out.war = war;
+        // 지켜낸 블록 🛡️(2026-12-05 사장님 — "여러 명이 경쟁하는 땅에서 빼앗지 못하고 경쟁만 이루어진 땅"): 최근 HEX_WAR_MS 안에 주인 아닌 참여자가
+        // 그 블록 판매점을 인증했는데 주인이 그대로인 블록 → { 칸: 도전한 사람 수 }. 빼앗긴 블록(war)은 빼고, 누가 도전했는지는 내보내지 않는다
+        const ch = new Map();
+        for (const p of await this.terrList()) for (const [, [vt, c]] of Object.entries(p.v || {})) {
+            if (!c || vt <= at0 || !t.cells[c] || t.cells[c].sub === p.sub || war[c]) continue;
+            if (!ch.has(c)) ch.set(c, new Set());
+            ch.get(c).add(p.sub);
+        }
+        out.shield = Object.fromEntries([...ch].map(([c, set]) => [c, set.size]));
         if (out.me && fresh) out.me.fresh = freshOut(fresh);
         return out;
     },

@@ -562,7 +562,7 @@
         }
         return best;
     }
-    const onWar = pt => !!(map.getLayer('terr-war') && map.getLayoutProperty('terr-war', 'visibility') !== 'none' && map.queryRenderedFeatures(pt, { layers: ['terr-war'] }).length);   // ⚔️ 위(판매점보다 먼저 — 2026-12-03 사장님)
+    const onWar = pt => { const ids = ['terr-war', 'terr-shield'].filter(id => map.getLayer(id) && map.getLayoutProperty(id, 'visibility') !== 'none'); return !!(ids.length && map.queryRenderedFeatures(pt, { layers: ids }).length); };   // ⚔️ · 🛡️ 위   // ⚔️ 위(판매점보다 먼저 — 2026-12-03 사장님)
     function storeTap(e) {
         if (onWar(e.point)) return;
         const f = storeAt(e.point);
@@ -1270,11 +1270,20 @@
         const who = n => (n ? esc(n) : T('다른 참여자', 'another player'));
         const line = from ? T('<b>' + who(by) + '</b>님이 <b>' + esc(from) + '</b>님의 블록을 빼앗았습니다', '<b>' + who(by) + '</b> took this block from <b>' + esc(from) + '</b>')
             : T('<b>' + who(by) + '</b>님이 이 블록을 빼앗았습니다', '<b>' + who(by) + '</b> took this block from another player');   // 빼앗긴 사람이 별명이 없거나 그만뒀을 때
-        const html = '<div class="sm-war-pop-t">⚔️ ' + line + '</div>';   // 언제였는지는 빼다(2026-12-03 사장님)
-        warPopup = new maplibregl.Popup({ className: 'sm-war-pop', closeButton: false, closeOnClick: false, offset: [0, -62], maxWidth: '280px' }).setLngLat(HX.centerOf(k)).setHTML(html).addTo(map);
+        popAt(k, '<div class="sm-war-pop-t">⚔️ ' + line + '</div>');   // 언제였는지는 빼다(2026-12-03 사장님)
+    }
+    // 🛡️ 글: 지금 주인이 도전을 막아 냈다(2026-12-05 사장님) — 누가 도전했는지는 없이 사람 수만
+    function shieldPop(k, by, n) {
+        if (warPopup) warPopup.remove();
+        warKey = 's:' + k;
+        const who = by ? esc(by) : T('다른 참여자', 'another player');
+        popAt(k, '<div class="sm-war-pop-t">🛡️ ' + T('<b>' + who + '</b>님이 이 블록을 지키고 있습니다 · 도전 ' + n + '명', '<b>' + who + '</b> is holding this block · ' + n + (n > 1 ? ' challengers' : ' challenger')) + '</div>');
+    }
+    function popAt(k, html) {
+        warPopup = new maplibregl.Popup({ className: 'sm-war-pop', closeButton: false, closeOnClick: false, offset: [0, -76], maxWidth: '280px' }).setLngLat(HX.centerOf(k)).setHTML(html).addTo(map);
     }
     // ⚔️ 표시 그림: 칼 두 자루(이모지 — 기기 글꼴)만. 64px(화면 32px)
-    function warImage() {
+    function warImage(ch) {
         const S = 64, cv = document.createElement('canvas');
         cv.width = cv.height = S;
         const g = cv.getContext('2d');
@@ -1282,7 +1291,7 @@
         g.shadowColor = 'rgba(0, 0, 0, .85)'; g.shadowBlur = 6;
         g.font = '44px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif';
         g.textAlign = 'center'; g.textBaseline = 'middle';
-        g.fillText('⚔️', S / 2, S / 2 + 2);
+        g.fillText(ch || '⚔️', S / 2, S / 2 + 2);
         return g.getImageData(0, 0, S, S);
     }
     function terrFeatures() {
@@ -1295,7 +1304,7 @@
             const c = sk ? sk.c : '#8a94a6';
             polys.push({ type: 'Feature', geometry: { type: 'Polygon', coordinates: [HX.ringOf(k)] }, properties: { k, o: own ? 1 : 0, me: me ? 1 : 0, c, pat: own ? skinImage(own[4]) : '' } });
             if (own) {
-                pts.push({ type: 'Feature', geometry: { type: 'Point', coordinates: HX.centerOf(k) }, properties: { k, nm: (own[0] || T('(별명 없음)', '(no nickname)')) + ' · ' + own[1], c, war: terr && terr.war && terr.war[k] ? 1 : 0 } });
+                pts.push({ type: 'Feature', geometry: { type: 'Point', coordinates: HX.centerOf(k) }, properties: { k, nm: (own[0] || T('(별명 없음)', '(no nickname)')) + ' · ' + own[1], c, war: terr && terr.war && terr.war[k] ? 1 : 0, sh: terr && terr.shield && terr.shield[k] && !(terr.war && terr.war[k]) ? 1 : 0 } });
                 rings.push({ type: 'Feature', geometry: { type: 'LineString', coordinates: HX.ringOf(k).slice().reverse() }, properties: { k } });   // 시계 방향(빛이 도는 차례)
                 glintCells.push(glintCell(k));
                 if (own[6] === 1) beams.push(...beamWalls(k, c, ownerKey));   // 빛 벽을 산 사람이 켜 둔 칸(모두에게)
@@ -1316,6 +1325,20 @@
     const BEAM_N = 28, BEAM_T = 0.025, BEAM_PX = [[8, 200], [11, 170], [13, 130], [14.5, 95], [16, 65], [18, 40]];
     const beamPx = z => { for (let i = 1; i < BEAM_PX.length; i++) { const [z0, p0] = BEAM_PX[i - 1], [z1, p1] = BEAM_PX[i]; if (z <= z1) return p0 + (p1 - p0) * (z - z0) / (z1 - z0); } return BEAM_PX[BEAM_PX.length - 1][1]; };
     const beamIds = Array.from({ length: BEAM_N }, (_, i) => 'terr-beam-' + i);
+    // 빛 벽을 카메라 반대쪽(뒤) 벽과 카메라 쪽(앞) 벽으로 나눠 그린다(2026-12-05 사장님 — ⚔️ · 🛡️ 가 블록 안에 선 것처럼: 뒤 벽보다 앞, 앞 벽보다 뒤).
+    // 차례: 뒤 벽(beamIds) → ⚔️ · 🛡️ → 앞 벽(beamIdsF) → 글자. 지도를 돌리면(bearing) 앞뒤를 다시 나눈다(splitBeams)
+    const beamIdsF = Array.from({ length: BEAM_N }, (_, i) => 'terr-beam-f-' + i);
+    const BEAM_ALL = beamIds.concat(beamIdsF);
+    let beamAll = { type: 'FeatureCollection', features: [] }, beamSplitAt = null;
+    function splitBeams(fc) {
+        if (fc) beamAll = fc;
+        const b = (map ? map.getBearing() : 0) * Math.PI / 180, fx = Math.sin(b), fy = Math.cos(b), back = [], front = [];
+        for (const f of beamAll.features) (f.properties.dx * fx + f.properties.dy * fy < 0 ? front : back).push(f);   // 카메라는 bearing 반대쪽에서 본다 — 그쪽 벽이 앞
+        beamSplitAt = map ? map.getBearing() : 0;
+        if (map && map.getSource('terr-beam')) map.getSource('terr-beam').setData({ type: 'FeatureCollection', features: back });
+        if (map && map.getSource('terr-beam-f')) map.getSource('terr-beam-f').setData({ type: 'FeatureCollection', features: front });
+        return { back: { type: 'FeatureCollection', features: back }, front: { type: 'FeatureCollection', features: front } };
+    }
     // 칸 주인 구별(별명 + 칸 모양) — 같은 주인의 칸끼리 맞닿은 변에는 벽을 세우지 않는다
     function ownerKey(k) { const o = terr && terr.cells && terr.cells[k]; return o ? (o[0] || '') + '|' + o[4] : null; }
     // 칸 k 의 바깥 변마다 벽 한 장: 변 [a, b] 와 칸 가운데 쪽으로 BEAM_T 만큼 들어간 [b', a'] 사이(이웃 변의 벽과 꼭짓점에서 맞물린다)
@@ -1328,7 +1351,7 @@
             const a = ring[i], b = ring[i + 1], m = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
             const nb = HX.cellOf(ctr[1] + 2 * (m[1] - ctr[1]), ctr[0] + 2 * (m[0] - ctr[0]));   // 이 변 너머 칸
             if (keyOf(nb) === keyOf(k)) continue;   // 같은 주인의 칸끼리 맞닿은 변 — 벽을 세우지 않는다(영토 바깥 테두리만)
-            out.push({ type: 'Feature', geometry: { type: 'Polygon', coordinates: [[a, b, inn(b), inn(a), a]] }, properties: { bc } });
+            out.push({ type: 'Feature', geometry: { type: 'Polygon', coordinates: [[a, b, inn(b), inn(a), a]] }, properties: { bc, dx: (m[0] - ctr[0]) * Math.cos(ctr[1] * Math.PI / 180), dy: m[1] - ctr[1] } });   // dx · dy: 칸 가운데에서 이 벽 쪽(앞뒤 나누기)
         }
         return out;
     }
@@ -1342,28 +1365,33 @@
     function beamOrder() {
         const ids = map.getStyle().layers.map(l => l.id), b0 = ids.indexOf(beamIds[0]);
         if (b0 < 0) return;
-        if (!ids.slice(b0 + 1).some(id => !beamIds.includes(id) && /^(st|hx|rail|terr)-/.test(id) && !BEAM_LABEL.test(id))) return;   // 이미 맞다
+        const mid = ['terr-war', 'terr-shield'].filter(id => ids.includes(id)), f0 = ids.indexOf(beamIdsF[0]);
+        const midOk = mid.every(id => ids.indexOf(id) > ids.indexOf(beamIds[BEAM_N - 1]) && ids.indexOf(id) < f0);
+        if (midOk && !ids.slice(b0 + 1).some(id => !BEAM_ALL.includes(id) && !mid.includes(id) && /^(st|hx|rail|terr)-/.test(id) && !BEAM_LABEL.test(id))) return;   // 이미 맞다
         beamIds.forEach(id => map.moveLayer(id));
+        mid.forEach(id => map.moveLayer(id));   // 뒤 벽과 앞 벽 사이
+        beamIdsF.forEach(id => map.getLayer(id) && map.moveLayer(id));
         ids.filter(id => BEAM_LABEL.test(id)).forEach(id => map.moveLayer(id));
     }
     // force: 층을 새로 더했을 때 — 보이는 중이면 차례를 다시 맞춘다(지도 기울이는 동안에는 바뀔 때만)
     function beamShow(force) {
         if (!map || !map.getLayer(beamIds[0])) return;
         const v = beamVis() ? 'visible' : 'none', was = map.getLayoutProperty(beamIds[0], 'visibility');
-        if (was !== v) beamIds.forEach(id => map.setLayoutProperty(id, 'visibility', v));
+        if (was !== v) BEAM_ALL.forEach(id => map.getLayer(id) && map.setLayoutProperty(id, 'visibility', v));
         if (v === 'visible' && (was !== v || force)) beamOrder();
     }
     function beamLayers(below) {
         const A = isNight() ? 0.85 : 0.75;
-        beamIds.forEach((id, i) => {
-            map.addLayer({ id, type: 'fill-extrusion', source: 'terr-beam', layout: { visibility: 'none' }, paint: {
+        BEAM_ALL.forEach((id, j) => {
+            const i = j % BEAM_N;
+            map.addLayer({ id, type: 'fill-extrusion', source: j < BEAM_N ? 'terr-beam' : 'terr-beam-f', layout: { visibility: 'none' }, paint: {
                 'fill-extrusion-color': ['get', 'bc'], 'fill-extrusion-base': beamH(i / BEAM_N), 'fill-extrusion-height': beamH((i + 1) / BEAM_N),
-                'fill-extrusion-opacity': +(A * Math.pow(1 - i / BEAM_N, 1.5)).toFixed(3), 'fill-extrusion-vertical-gradient': false } }, below);
+                'fill-extrusion-opacity': ['interpolate', ['linear'], ['zoom'], 13, +(A * Math.pow(1 - i / BEAM_N, 1.5)).toFixed(3), 16, +(A * 0.5 * Math.pow(1 - i / BEAM_N, 1.5)).toFixed(3)], 'fill-extrusion-vertical-gradient': false } }, below);   // 가까이 볼수록 빛 벽도 옅게(2026-12-05)
         });
         map.on('pitch', beamShow);
         beamShow();
     }
-    const TERR_LAYERS = ['terr-fill', 'terr-pat', 'terr-glint', 'terr-line', 'terr-sel', 'terr-glow', 'terr-name', 'terr-war'];
+    const TERR_LAYERS = ['terr-fill', 'terr-pat', 'terr-glint', 'terr-line', 'terr-sel', 'terr-glow', 'terr-name', 'terr-war', 'terr-shield'];
     // 회색지대(2026-11-08 사장님): 주인 없는 칸은 옅은 회색. 낮은 밝은 지도라 조금 진하게, 밤은 어두운 지도에서 밝은 회색이 옅게 비치게. 멀리서는 더 옅게
     const GREY = () => (isNight() ? '#b4bcc9' : '#8a93a2');
     const greyFill = () => { const g = isNight() ? 0.13 : 0.17; return ['interpolate', ['linear'], ['zoom'], 6, ['case', ['==', ['get', 'o'], 1], 0, g * 0.5], 10, ['case', ['==', ['get', 'o'], 1], 0, g]]; };
@@ -1371,7 +1399,7 @@
     // 밤 지도에서 차지한 칸 테두리를 은은한 빛이 시계 방향으로 돈다(2026-11-07 사장님 — 줌 12 이상, 움직임 줄이기 설정이면 끔)
     const REDUCED = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
     const NIGHT_FX = ['terr-glow', 'terr-glint'];
-    const terrVis = id => shown.terr && (id === 'terr-war' ? !!map && map.getPitch() > 20 : (!NIGHT_FX.includes(id) || (isNight() && !REDUCED)));   // ⚔️ 는 3D(기울인 지도)에서만(2026-12-03 사장님)
+    const terrVis = id => shown.terr && (id === 'terr-war' || id === 'terr-shield' ? !!map && map.getPitch() > 20 : (!NIGHT_FX.includes(id) || (isNight() && !REDUCED)));   // ⚔️ 는 3D(기울인 지도)에서만(2026-12-03 사장님)
     // 밤 지도에서 차지한 칸 면에 유리 반짝임(2026-11-07 사장님 — "유리가 각이 바뀌면서 빛에 비치듯, 45도 방향으로"):
     // 45° 빛줄기(/)가 칸을 왼쪽 위에서 오른쪽 아래로 번쩍 훑고 지나간다. 가운데가 밝고 가장자리는 옅게(겹친 띠 셋) + 뒤따르는 가는 줄 하나.
     // GLINT_CYCLE 마다 한 번, 훑는 데는 GLINT_MS 만(같은 날 사장님 — "좀 빠르게": 처음 4.2초마다 1.4초 → 2.8초마다 0.38초, 더 밝고 가늘게).
@@ -1457,7 +1485,7 @@
             map.getSource('terr').setData(f.polys);
             map.getSource('terr-pt').setData(f.pts);
             map.getSource('terr-ring').setData(f.rings);
-            if (map.getSource('terr-beam')) map.getSource('terr-beam').setData(f.beams);
+            if (map.getSource('terr-beam')) splitBeams(f.beams);
         } else {
             map.addSource('terr', { type: 'geojson', data: f.polys });
             map.addSource('terr-pt', { type: 'geojson', data: f.pts });
@@ -1469,7 +1497,7 @@
             // 주인 없는 칸 = 회색지대(옅은 회색), 차지한 칸은 그 사람의 무늬(terr-pat). terr-fill 은 칸 누르기도 받는다
             map.addLayer({ id: 'terr-fill', type: 'fill', source: 'terr', paint: { 'fill-color': greyColor(), 'fill-opacity': greyFill() } }, under);
             map.addLayer({ id: 'terr-pat', type: 'fill', source: 'terr', filter: ['==', ['get', 'o'], 1], paint: {
-                'fill-pattern': ['get', 'pat'], 'fill-opacity': ['case', ['==', ['get', 'me'], 1], 0.55, 0.42] } }, under);
+                'fill-pattern': ['get', 'pat'], 'fill-opacity': ['interpolate', ['linear'], ['zoom'], 11, ['case', ['==', ['get', 'me'], 1], 0.55, 0.42], 14, ['case', ['==', ['get', 'me'], 1], 0.34, 0.26], 16, ['case', ['==', ['get', 'me'], 1], 0.22, 0.16]] } }, under);   // 가까이 볼수록 옅게 — 길 · 건물 이름이 보이게(2026-12-05 사장님 "지도가 너무 안 보인다")
             map.addLayer({ id: 'terr-glint', type: 'fill', source: 'terr-glint', minzoom: 11, paint: { 'fill-color': '#fff6dc', 'fill-opacity': ['get', 'a'] } }, under);
             map.addLayer({ id: 'terr-line', type: 'line', source: 'terr', paint: {
                 'line-color': greyColor(), 'line-width': ['case', ['==', ['get', 'me'], 1], 1.76, ['==', ['get', 'o'], 1], 1.12, 0.64],   // 2026-11-07 사장님 — 처음보다 0.8배
@@ -1478,17 +1506,25 @@
             map.addLayer({ id: 'terr-glow', type: 'line', source: 'terr-ring', minzoom: 12.5, layout: { 'line-cap': 'round', 'line-join': 'round' },
                 paint: { 'line-width': 5, 'line-blur': 3, 'line-gradient': glowGradient(0) } }, under);
             terrGlowLoop();
-            map.addSource('terr-beam', { type: 'geojson', data: f.beams });
+            const sp = splitBeams(f.beams);
+            map.addSource('terr-beam', { type: 'geojson', data: sp.back });
+            map.addSource('terr-beam-f', { type: 'geojson', data: sp.front });
+            map.on('rotate', () => { if (beamSplitAt !== null && Math.abs(((map.getBearing() - beamSplitAt + 540) % 360) - 180) > 8 && beamVis()) splitBeams(); });   // 돌리면 앞뒤를 다시
             beamLayers(below);
             map.addLayer({ id: 'terr-name', type: 'symbol', source: 'terr-pt', minzoom: 11, layout: { 'text-field': ['get', 'nm'], 'text-font': ['Noto Sans Bold'], 'text-size': 12, 'text-max-width': 8, 'text-padding': 4 },
                 paint: { 'text-color': ['get', 'c'], 'text-halo-color': isNight() ? 'rgba(10, 14, 22, .9)' : 'rgba(255, 255, 255, .95)', 'text-halo-width': 1.6 } });
             // 최근 3일 안에 남에게서 빼앗은 블록 위 ⚔️(2026-12-03 사장님 — 3D 에서만, 서버 terr.war). 블록 이름 위에 서 있게(화면을 향해 세운다)
-            if (!map.hasImage('hex-war')) map.addImage('hex-war', warImage(), { pixelRatio: 2 });
+            if (!map.hasImage('hex-war')) map.addImage('hex-war', warImage('⚔️'), { pixelRatio: 2 });
+            if (!map.hasImage('hex-shield')) map.addImage('hex-shield', warImage('🛡️'), { pixelRatio: 2 });
             map.addLayer({ id: 'terr-war', type: 'symbol', source: 'terr-pt', minzoom: WAR_MINZOOM, filter: ['==', ['get', 'war'], 1],
-                layout: { 'icon-image': 'hex-war', 'icon-anchor': 'bottom', 'icon-offset': [0, -12], 'icon-allow-overlap': true, 'icon-ignore-placement': true,
+                layout: { 'icon-image': 'hex-war', 'icon-anchor': 'bottom', 'icon-offset': [0, -26], 'icon-allow-overlap': true, 'icon-ignore-placement': true,
                     'icon-pitch-alignment': 'viewport', 'icon-size': ['interpolate', ['linear'], ['zoom'], 12, 1, 13, 1.3, 16, 1.6] } });
+            // 지켜낸 블록 🛡️(2026-12-05 사장님 — 최근 7일 도전이 있었지만 주인이 그대로, 서버 terr.shield). ⚔️ 와 같은 자리 · 같은 규칙(3D · 줌 12 이상)
+            map.addLayer({ id: 'terr-shield', type: 'symbol', source: 'terr-pt', minzoom: WAR_MINZOOM, filter: ['==', ['get', 'sh'], 1],
+                layout: { 'icon-image': 'hex-shield', 'icon-anchor': 'bottom', 'icon-offset': [0, -26], 'icon-allow-overlap': true, 'icon-ignore-placement': true,
+                    'icon-pitch-alignment': 'viewport', 'icon-size': ['interpolate', ['linear'], ['zoom'], 12, 0.9, 13, 1.15, 16, 1.4] } });
             let warOn = null;
-            map.on('pitch', () => { const v = terrVis('terr-war'); if (v !== warOn && map.getLayer('terr-war')) { warOn = v; map.setLayoutProperty('terr-war', 'visibility', v ? 'visible' : 'none'); } if (!v) warClose(); });   // 2D 로 돌아가면 글도 닫는다
+            map.on('pitch', () => { const v = terrVis('terr-war'); if (v !== warOn && map.getLayer('terr-war')) { warOn = v; ['terr-war', 'terr-shield'].forEach(id => map.getLayer(id) && map.setLayoutProperty(id, 'visibility', v ? 'visible' : 'none')); } if (!v) warClose(); });   // 2D 로 돌아가면 글도 닫는다
             map.on('zoom', () => { if (warPopup && map.getZoom() < WAR_MINZOOM) warClose(); });   // ⚔️ 가 사라지는 줌이면 글도
             // ⚔️ 를 누르면 "○○님이 ○○님의 블록을 빼앗았습니다 · N일 전"(2026-12-03 사장님) — 블록 고르기(terr-fill)보다 먼저
             map.on('click', 'terr-war', e => {
@@ -1500,8 +1536,16 @@
             map.on('click', e => {   // ⚔️ 말고 다른 곳을 누르면 닫는다
                 if (warPopup && !onWar(e.point)) warClose();
             });
-            map.on('mouseenter', 'terr-war', () => { map.getCanvas().style.cursor = 'pointer'; });
-            map.on('mouseleave', 'terr-war', () => { map.getCanvas().style.cursor = ''; });
+            map.on('click', 'terr-shield', e => {
+                const ft = e.features && e.features[0], k = ft && ft.properties.k, n = k && terr && terr.shield && terr.shield[k], own = k && terr && terr.cells && terr.cells[k];
+                if (!n || !own) return;
+                if (warPopup && warKey === 's:' + k) { warClose(); return; }
+                shieldPop(k, own[0], n);
+            });
+            ['terr-war', 'terr-shield'].forEach(id => {
+                map.on('mouseenter', id, () => { map.getCanvas().style.cursor = 'pointer'; });
+                map.on('mouseleave', id, () => { map.getCanvas().style.cursor = ''; });
+            });
             map.on('click', 'terr-fill', e => {
                 if (onWar(e.point)) return;   // ⚔️ 를 누른 것
                 if (storeAt(e.point)) return;   // 판매점을 누른 것(둘레 포함) — 판매점 카드가 열린다(storeTap)

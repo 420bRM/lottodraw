@@ -2,6 +2,26 @@
   "note": "공지사항(2026-11-30 사장님). notice.html(tools/build-static-stats.js 가 만든다)과 머리글 종 단추 · 첫 화면 한 줄(js/theme.js)이 읽는다. 맨 위가 가장 최근. id 는 날짜(같은 날 둘이면 뒤에 -1 · -2, 나중 것이 큰 번호), 한 · 영 둘 다 쓴다. 이용자가 읽을 말로만(파일 이름 · 절차 없이)",
   "items": [
     {
+      "id": "2026-12-05-1",
+      "date": "2026-12-05",
+      "ko": {
+        "title": "로땅: 지켜낸 블록에 🛡️ · 가까이 볼 때 지도가 더 잘 보이게",
+        "body": [
+          "최근 7일 동안 다른 사람이 도전했지만 주인이 지켜낸 블록에는 3D 지도에서 🛡️ 가 섭니다. 누르면 몇 명이 도전했는지 보입니다.",
+          "⚔️ · 🛡️ 는 블록 안에 선 것처럼 뒤쪽 빛 벽보다 앞, 앞쪽 빛 벽보다 뒤에 보입니다.",
+          "지도를 가까이 볼수록 블록 색과 빛 벽이 옅어져 길과 건물 이름이 잘 보입니다."
+        ]
+      },
+      "en": {
+        "title": "로땅: 🛡️ on defended blocks · clearer map up close",
+        "body": [
+          "Blocks whose holder fought off a challenge in the last 7 days show 🛡️ on the 3D map. Tap it to see how many challenged.",
+          "⚔️ and 🛡️ now stand inside the block: in front of the back light wall and behind the front one.",
+          "The closer you zoom in, the lighter block colours and light walls become, so streets and building names stay readable."
+        ]
+      }
+    },
+    {
       "id": "2026-12-05",
       "date": "2026-12-05",
       "ko": {
