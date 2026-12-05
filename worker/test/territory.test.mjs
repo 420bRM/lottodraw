@@ -917,12 +917,16 @@ test('LottoHex 소식: 위치로 인증해 칸 주인이 되면 띠 · 채팅에
     assert.equal(r.data.cap, null, '이미 내 칸');
     r = await go(b, 1);
     assert.equal(r.data.cap, null, '1 : 2 — 못 빼앗음');
+    // 🛡️(2026-12-05): 라마바가 도전했지만 가나다가 지킨 칸 '1,0' — 도전한 사람 수만
+    let ts = await terr(env);
+    assert.deepEqual(ts.data.shield, { '1,0': 1 }, '지켜낸 블록 · 도전 1명');
     r = await go(b, 2);
     assert.deepEqual(r.data.cap, Object.assign({}, r.data.cap, { nick: '라마바', n: 1, st: 1, from: '가나다' }), '2 : 2 면 더 최근 — 가나다의 칸을 빼앗음');
     assert.equal(r.data.cap.from, '가나다');
     // 빼앗긴 칸 ⚔️(2026-12-03): 지도 자료에 7일 동안 · 그 뒤로는 빠진다 · 처음 점령한 칸은 없다
     let tw = await terr(env);
     assert.deepEqual(Object.keys(tw.data.war), ['1,0'], '빼앗은 칸만');
+    assert.deepEqual(tw.data.shield, {}, '빼앗긴 블록은 🛡️ 아님');
     assert.equal(tw.data.war['1,0'][1], '가나다', '빼앗긴 사람 별명(⚔️ 를 누르면 보인다)');
     env.COMMUNITY._m.set('hxw', { '1,0': Date.now() - 8 * 86400e3 });
     env.COMMUNITY.restart();
