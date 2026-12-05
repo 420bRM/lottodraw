@@ -1090,8 +1090,8 @@ test('LottoHex 칸 알림 메일(2026-11-12): 처음엔 지난번 칸만 적고,
         assert.equal(sent.length, 1);
         const m = sent[0];
         assert.deepEqual(m.to, ['m1@gmail.com']);
-        assert.equal(m.subject, 'LottoHex: 오늘 블록 1개를 빼앗겼습니다');
-        assert.match(m.text, /가나다님, 오늘 LottoHex 블록 1개를 빼앗겼습니다/);
+        assert.equal(m.subject, '로땅: 오늘 블록 1개를 빼앗겼습니다');
+        assert.match(m.text, /가나다님, 오늘 로땅 블록 1개를 빼앗겼습니다/);
         assert.match(m.text, /지금 그 블록 주인: 라마바님/);
         assert.match(m.text, /지금 내 블록 1개 · Map 랭킹 \d위/);
         assert.ok(!/0,0|1,0|1110040|마포|37\.5/.test(m.text), '어느 칸 · 판매점 · 지역은 없다');
@@ -1101,7 +1101,7 @@ test('LottoHex 칸 알림 메일(2026-11-12): 처음엔 지난번 칸만 적고,
         // 알림 끄기 링크: GET 은 확인 단추, POST 로 끔. 결과 메일 서명으로는 못 끈다
         const link = new URL(m.headers['List-Unsubscribe'].slice(1, -1));
         const get = await worker.fetch(new Request(link.toString()), env, ctx);
-        assert.match(await get.text(), /LottoHex 블록 알림 메일 수신 거부/);
+        assert.match(await get.text(), /로땅 블록 알림 메일 수신 거부/);
         const wrong = new URL(link); wrong.searchParams.delete('k');
         await worker.fetch(new Request(wrong.toString(), { method: 'POST' }), env, ctx);
         assert.equal((await me(a)).hexMail, true, '다른 메일 서명으로는 안 꺼짐');

@@ -15,7 +15,7 @@
     const base = me && me.src ? me.src.replace(/js\/theme\.js(\?.*)?$/, '') : '';   // 사이트 맨 위 주소(blog/ · round/ 에서도 맞게)
 
     // i18n.js 가 머리에서 이 파일을 붙이므로, 캐시에서 곧바로 오면 몸통(머리글 · 메뉴 · 바닥글)을 읽기 전에 돈다(2026-11-28 사장님 —
-    // "다른 페이지에 갔다 돌아오면 판매점 지도 · LottoHex 단추가 사라짐"). 그래서 붙이는 일은 몸통을 다 읽은 뒤에 한다.
+    // "다른 페이지에 갔다 돌아오면 판매점 지도 · 로땅 단추가 사라짐"). 그래서 붙이는 일은 몸통을 다 읽은 뒤에 한다.
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
     else boot();
 
@@ -97,15 +97,15 @@
                 band.querySelector('small').textContent = tr('mapLink.sub', '1등 · 2등이 나온 판매점 1만 곳을 지도에서 봅니다. 서울부터 백령도까지, 다녀온 곳도 표시할 수 있습니다.');
                 band.querySelector('.map-band-go').textContent = tr('mapLink.go', '지도 열기 →');
                 foot.insertAdjacentElement('afterend', band);
-                // LottoHex 가는 띠(2026-11-09 사장님 — "로또헥스도 지도처럼 바로가기 배너"): 지도 띠 바로 아래. 배경은 실제 밤 지도 위 육각 칸(img/hex-banner*.jpg),
+                // LottoHex 가는 띠(2026-11-09 사장님 — "로땅도 지도처럼 바로가기 배너"): 지도 띠 바로 아래. 배경은 실제 밤 지도 위 육각 칸(img/hex-banner*.jpg),
                 // 낮 · 밤 모드 모두 LottoHex 화면처럼 어두운 색 — css/site.css
                 const hex = document.createElement('a');
                 hex.className = 'hex-band';
                 hex.href = base + 'lottohex.html';
-                hex.innerHTML = '<span class="hex-band-txt"><span class="hex-band-legend"><i>⬡</i><span></span></span><b><span class="hex-band-ico" aria-hidden="true"></span>LottoHex</b><small></small></span><span class="hex-band-go"></span>';
+                hex.innerHTML = '<span class="hex-band-txt"><span class="hex-band-legend"><i>⬡</i><span></span></span><b><span class="hex-band-ico" aria-hidden="true"></span>' + tr('brand.hex', '로땅') + '</b><small></small></span><span class="hex-band-go"></span>';
                 hex.querySelector('.hex-band-legend span').textContent = tr('hexLink.legend', '육각 블록 땅따먹기 · 칭호 도감 · 분기 랭킹');
                 hex.querySelector('small').textContent = tr('hexLink.sub', '판매점에 다녀와 위치로 인증하면 육각 블록을 차지합니다. 칭호를 모으고 분기 랭킹에 도전해 보세요.');
-                hex.querySelector('.hex-band-go').textContent = tr('hexLink.go', 'LottoHex 열기 →');
+                hex.querySelector('.hex-band-go').textContent = tr('hexLink.go', '로땅 열기 →');
                 band.classList.add('has-next');
                 band.insertAdjacentElement('afterend', hex);
                 // 띠 바탕 그림(지도 75KB · LottoHex 98KB)은 화면 가까이 올 때 받는다(2026-12-02 UX 점검 — 쪽을 열자마자 받던 것). css .is-far
@@ -130,11 +130,11 @@
                 links.className = 'banner-links';
                 links.appendChild(a);
                 bannerEl.appendChild(links);
-                // 그 바로 아래 LottoHex(2026-11-11 사장님 — "여기 로또헥스 버튼도 놓자"). 무엇인지 보이게 작은 "땅따먹기 게임"(지도 모드 단추와 같은 꼴)
+                // 그 바로 아래 LottoHex(2026-11-11 사장님 — "여기 로땅 버튼도 놓자"). 무엇인지 보이게 작은 "땅따먹기 게임"(지도 모드 단추와 같은 꼴)
                 const h = document.createElement('a');
                 h.className = 'banner-hex';
                 h.href = base + 'lottohex.html';
-                h.innerHTML = '<span class="banner-hex-ico" aria-hidden="true"></span><span class="banner-hex-txt">LottoHex<small></small></span>';
+                h.innerHTML = '<span class="banner-hex-ico" aria-hidden="true"></span><span class="banner-hex-txt">' + tr('brand.hex', '로땅') + '<small></small></span>';
                 const sub = h.querySelector('small');
                 sub.textContent = tr('nav.hexSub', '땅따먹기 게임');
                 sub.dataset.i18n = 'nav.hexSub';
@@ -153,7 +153,7 @@
                 const hx = document.createElement('a');
                 hx.className = 'nav-hex';
                 hx.href = base + 'lottohex.html';
-                hx.innerHTML = '<span class="nav-hex-ico" aria-hidden="true"></span><b>LottoHex</b><small></small>';
+                hx.innerHTML = '<span class="nav-hex-ico" aria-hidden="true"></span><b>' + tr('brand.hex', '로땅') + '</b><small></small>';
                 const hs = hx.querySelector('small');
                 hs.textContent = tr('nav.hexSub', '땅따먹기 게임');
                 hs.dataset.i18n = 'nav.hexSub';

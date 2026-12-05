@@ -34,7 +34,7 @@
         ])));
     }
 
-    // LottoHex 몫(2026-11-12 사장님 — "랭킹 설명에 로또헥스 점수 포함이라고"): 위치 인증한 다녀온 곳 + 점령 점수 + 분기 순위 보상 + 마일스톤 — worker score() 의 verified · hold · hex · ms
+    // LottoHex 몫(2026-11-12 사장님 — "랭킹 설명에 로땅 점수 포함이라고"): 위치 인증한 다녀온 곳 + 점령 점수 + 분기 순위 보상 + 마일스톤 — worker score() 의 verified · hold · hex · ms
     const hexPts = (me, p) => Math.round(((me.verified || 0) * ((p && p.visit) || 10) + (me.hold || 0) + (me.hex || 0) + (me.ms || 0)) * 10) / 10;
 
     function showMe(me, p) {
@@ -45,7 +45,7 @@
         box.appendChild(el('p', { className: 'rank-me-line' }, [
             el('b', { text: me.nick ? tr('rank.meNamed', '{nick} 님은 {rank}위', { nick: me.nick, rank: me.rank }) : tr('rank.meUnnamed', '별명을 정하면 {rank}위로 랭킹에 오릅니다', { rank: me.rank }) }),
             ' ',
-            el('span', { text: tr('rank.meScore', '모은 포인트 {total}P (출석 {days}일 · 반응 {reacts}개 · 이용권 {buy}P · LottoHex {hexPts}P) · 쓸 수 있는 포인트 {avail}P', Object.assign({ avail: me.total, hexPts: hexPts(me, p) }, me)) }),
+            el('span', { text: tr('rank.meScore', '모은 포인트 {total}P (출석 {days}일 · 반응 {reacts}개 · 이용권 {buy}P · 로땅 {hexPts}P) · 쓸 수 있는 포인트 {avail}P', Object.assign({ avail: me.total, hexPts: hexPts(me, p) }, me)) }),
         ]));
     }
 

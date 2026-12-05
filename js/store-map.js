@@ -63,7 +63,7 @@
     let map = null;
     const shown = { top: false, w1: true, w2: true, closed: false, all: false, mine: false, terr: false };   // terr: 영역(육각 칸, 2026-11-07 시험판)   // mine: 내 기록(다녀온 곳만, 2026-10-27)   // top: TOP 50 만 별로 보기(2026-10-27)
     let terrOnly = false;                          // 영역만 보기(2026-11-08) — 영역을 켰을 때만 뜻이 있다
-    // 휴대폰 지도 모드(2026-11-08 사장님 — "LottoHex 랑 지도 기능이 한곳에 모여 불편"): 'store' 판매점 · 'hex' LottoHex(아래 판 + 탭)
+    // 휴대폰 지도 모드(2026-11-08 사장님 — "로땅 랑 지도 기능이 한곳에 모여 불편"): 'store' 판매점 · 'hex' LottoHex(아래 판 + 탭)
     let hexMode = false, terrTab = 'now', sheetSnap = 'peek', sheetNoClick = 0, sheetBefore = null;   // 아래 판은 접힌 채로 시작(2026-11-09 사장님)
     const hexMobile = () => hexMode && !isWide();
     const modes = { A: true, M: true, S: true };   // 1등 방식 체크(로그인 회원)
@@ -203,7 +203,7 @@
             paint: { 'line-color': LB.adm4, 'line-width': ['interpolate', ['linear'], ['zoom'], 6, 0.8, 10, 1.7, 14, 2.6] } }, firstLabel);
     }
 
-    // ───── 동네 찾기 표시(2026-11-16 사장님 — "LottoHex 맵에서 자기 동네를 못 찾아 애먹는 사람이 많다") ─────
+    // ───── 동네 찾기 표시(2026-11-16 사장님 — "로땅 맵에서 자기 동네를 못 찾아 애먹는 사람이 많다") ─────
     // ① 시 · 도 / 시 · 군 · 구 / 읍 · 면 · 동 이름: 검색창 지역 찾기와 같은 행정동 자료(store-map-places.json)로 직접 쓴다(한국어 화면만 — 자료에 영어 이름이 없다).
     //    시 · 군 · 구 이름은 한 줄로, 시 · 도보다 옅은 회색(처음엔 위에 시 · 도를 작게 얹었다 — 2026-11-17 사장님: 시 · 도는 넓게 볼 때 이미 보이니 빼고, 그 회색을 구 이름에). 바탕 지도의 같은 이름은 감춘다(두 번 나오지 않게)
     // ② 학교(초 · 중 · 고) · 대학교 · 공원 · 도서관 · 행정 건물(시청 · 구청 · 군청 · 도청 · 주민센터 · 법원) · 공영주차장: 바탕 지도 자료(OpenMapTiles poi)에서 골라 그림 표시와 함께.
@@ -1530,7 +1530,7 @@
         if (isWide()) setTab('terr'); else { card.hidden = true; nearPanel.hidden = true; minePanel.hidden = true; }
         drawTerr();
     }
-    // PC "랭킹" 탭(2026-11-11 사장님 — "LottoHex 창 맨 아래까지 내려야 랭킹이 보여 불편"): 탭 줄 빈 칸에 랭킹만 따로. 꺼져 있으면 LottoHex 를 켜고 랭킹으로
+    // PC "랭킹" 탭(2026-11-11 사장님 — "로땅 창 맨 아래까지 내려야 랭킹이 보여 불편"): 탭 줄 빈 칸에 랭킹만 따로. 꺼져 있으면 LottoHex 를 켜고 랭킹으로
     let wantRank = false;
     function openRank() {
         if (!shown.terr) { wantRank = true; setMapMode('hex'); return; }
@@ -1557,7 +1557,7 @@
         }
         terrOpen = true;
         terrPanel.hidden = false;
-        const loading = '<p class="sm-small">' + T('LottoHex를 불러오는 중…', 'Loading LottoHex…') + '</p>';
+        const loading = '<p class="sm-small">' + T('로땅을 불러오는 중…', 'Loading LottoHex…') + '</p>';
         terrPanel.innerHTML = hexMobile() ? '<div class="sm-sheet-head"><span class="sm-sheet-grip" aria-hidden="true"></span></div><div class="sm-sheet-body">' + loading + '</div>' : loading;
         if (isWide()) { setTab(wantRank ? 'rank' : 'terr'); wantRank = false; } else { card.hidden = true; nearPanel.hidden = true; minePanel.hidden = true; }
         const A = account();
@@ -1777,12 +1777,12 @@
         } catch (e) { /* 구형 · file:// */ }
         const h1 = root.querySelector('.sm-title');
         if (h1) {   // 화면에는 "LottoHex"만(PC 칸이 좁다), 설명은 글 속에(검색 · 화면 읽기 프로그램)
-            const sub = t => 'LottoHex<span class="sr-only"> · ' + t + '</span>';
+            const sub = t => T('로땅', 'LottoHex') + '<span class="sr-only"> · ' + t + '</span>';
             h1.innerHTML = on ? T(sub('판매점 땅따먹기'), sub('retailer turf game')) : T('로또 판매점 지도', 'Lotto retailer map');
             h1.setAttribute('data-i18n-en', on ? sub('retailer turf game') : 'Lotto retailer map');
             h1.dataset.i18nKoEn = on ? sub('판매점 땅따먹기') : '로또 판매점 지도';   // i18n.js 가 기억한 한국어 원문도 바꾼다(언어를 바꿔도 이 모드 제목)
         }
-        document.title = on ? T('LottoHex · 로또 판매점 땅따먹기 | lottodraw.kr', 'LottoHex · lotto retailer turf game | lottodraw.kr') : T('로또 판매점 지도 | lottodraw.kr', 'Lotto retailer map | lottodraw.kr');
+        document.title = on ? T('로땅 · 로또 판매점 땅따먹기 | lottodraw.kr', 'LottoHex · lotto retailer turf game | lottodraw.kr') : T('로또 판매점 지도 | lottodraw.kr', 'Lotto retailer map | lottodraw.kr');
     }
     function setMapMode(m, instant) {
         const on = m === 'hex';
@@ -2169,7 +2169,7 @@
     // 휴대폰은 지도 위 머리(.sm-top) 바로 아래, PC 는 지도 오른쪽 위 모서리
     let scoreNow = null, scoreAnim = 0;
     const fmtP = n => (Math.round(n * 10) / 10).toLocaleString(en() ? 'en-US' : 'ko-KR', { maximumFractionDigits: 1 });
-    // 자리(2026-12-03 사장님): 휴대폰은 위 한 줄 "내 블록 · 순위" 오른쪽 끝(#sm-hexbar-stat), PC 는 왼쪽 판 LottoHex 카드의 "LottoHex만 보기" 줄 오른쪽(#sm-turf)
+    // 자리(2026-12-03 사장님): 휴대폰은 위 한 줄 "내 블록 · 순위" 오른쪽 끝(#sm-hexbar-stat), PC 는 왼쪽 판 LottoHex 카드의 "로땅만 보기" 줄 오른쪽(#sm-turf)
     function scoreBox() {
         let b = document.getElementById('sm-myscore');
         if (!b) {
@@ -2383,9 +2383,9 @@
         const rank = (terr && terr.rank) || [];
         const last = terr && terr.last;
         const joined = !!(A && A.session() && me && me.joined), sheet = hexMobile();
-        const title = '<h3><span class="sm-turf-ico" aria-hidden="true"></span> LottoHex</h3>' +   // 시험판 표시는 없앴다(2026-11-09 사장님)
+        const title = '<h3><span class="sm-turf-ico" aria-hidden="true"></span> ' + T('로땅', 'LottoHex') + '</h3>' +   // 시험판 표시는 없앴다(2026-11-09 사장님)
             '<p class="sm-terr-season">' + (terr ? T('참여 ' + fmt(terr.players) + '명 · ', fmt(terr.players) + ' players · ') : '') + T('판매점 땅따먹기 게임 · 분기마다 Map 랭킹 확정', 'Retailer turf game · Map ranking finalised each quarter') + '</p>' +
-            (terr ? '' : '<p class="sm-small is-warn">' + T('LottoHex를 불러오지 못했습니다. 잠시 뒤 다시 열어 주세요.', 'Could not load LottoHex. Try again later.') + '</p>');
+            (terr ? '' : '<p class="sm-small is-warn">' + T('로땅을 불러오지 못했습니다. 잠시 뒤 다시 열어 주세요.', 'Could not load LottoHex. Try again later.') + '</p>');
         const statusPart = '<div class="sm-terr-status">' + status + '</div>';
         const cellPart = terrSel ? cellBlock() : '', hint = terrSel ? '' : '<p class="sm-small">' + T('블록을 누르면 그 블록의 주인과 판매점이 나옵니다.', 'Tap a block to see who holds it and its retailers.') + '</p>';
         const tab = sheet ? terrTab : null;
@@ -2401,7 +2401,7 @@
             '<li>' + T('주인이 없는 블록은 <b>회색지대</b>로, 지도에 옅은 회색으로 보입니다. 판매점 한 곳만 다녀와도 차지합니다.', 'Blocks no one holds are the <b>grey zone</b>, shown in light grey. One visit takes one.') + '</li>' +
             '<li>' + T('같은 수면 그 블록에 더 최근에 다녀온 사람이 차지합니다. 빼앗기면 그 블록 판매점 카드의 "오늘 또 다녀왔어요"로 되찾을 수 있습니다(같은 곳은 하루 한 번).', 'On a tie, whoever visited the block most recently holds it. Lost it? Use "Visited again today" on a retailer card in that block (once a day per retailer).') + '</li>' +
             '<li>' + T('블록 모양: 참여자마다 색 두 가지와 무늬(단색 · 줄무늬 · 물방울 · 체크)가 무작위로 정해지고 모두에게 같게 보입니다. 내 블록 모양은 ' + SKIN_COST + 'P로 바꿀 수 있습니다. 내 블록은 테두리가 조금 굵습니다.', 'Skins: each player gets two colours and a pattern (solid, stripes, dots or checks) at random, and everyone sees the same. You can change yours for ' + SKIN_COST + ' pts. Your blocks have a slightly thicker edge.') + '</li>' +
-            '<li>' + T('소식 띠: 누가 블록을 새로 차지하면 "○○님이 N번째 블록을 점령했습니다", 남의 블록을 빼앗으면 "○○님이 △△님의 블록을 빼앗았습니다"가 LottoHex 화면 위 띠와 채팅에 나옵니다. 칭호를 얻으면 "○○님이 「첫 깃발」 칭호를 얻었습니다"가 띠에 나옵니다(지역 칭호 · 숨은 칭호는 이름 없이). 어느 블록 · 지역인지는 나오지 않습니다.', 'News ticker: when someone takes a new block, "X captured block #N" (or "X took a block from Y") runs along the top of the LottoHex screen and in the chat. New titles show there too ("X earned the title “First Flag”"; area and hidden titles without their names). Which block or area is never shown.') + '</li>' +
+            '<li>' + T('소식 띠: 누가 블록을 새로 차지하면 "○○님이 N번째 블록을 점령했습니다", 남의 블록을 빼앗으면 "○○님이 △△님의 블록을 빼앗았습니다"가 로땅 화면 위 띠와 채팅에 나옵니다. 칭호를 얻으면 "○○님이 「첫 깃발」 칭호를 얻었습니다"가 띠에 나옵니다(지역 칭호 · 숨은 칭호는 이름 없이). 어느 블록 · 지역인지는 나오지 않습니다.', 'News ticker: when someone takes a new block, "X captured block #N" (or "X took a block from Y") runs along the top of the LottoHex screen and in the chat. New titles show there too ("X earned the title “First Flag”"; area and hidden titles without their names). Which block or area is never shown.') + '</li>' +
             '<li>' + T('영역 빛 벽: ' + BEAM_COST + 'P로 한 번 사면 계속 씁니다. 3D에서 내 영역 바깥 테두리가 위로 빛나고 모두에게 보입니다. 켜고 끄기는 무료입니다.', 'Light wall: buy it for ' + BEAM_COST + ' pts (yours to keep) and your territory edge glows upward in 3D for everyone. Switching it on or off is free.') + '</li>' +
             '<li>' + T('밤 지도에서 크게 보면 차지한 블록 테두리를 빛이 시계 방향으로 돌고, 블록 면에는 유리에 비친 듯한 45° 빛이 번쩍 지나갑니다.', 'On the night map, zoomed in, a light runs clockwise round held blocks and a quick glassy 45° glint flashes across them.') + '</li>' +
             '<li>' + T('블록은 비우지 않습니다. 분기(1 · 4 · 7 · 10월 1일 0시)마다 그때의 Map 랭킹을 확정해 남깁니다.', 'Blocks are never cleared. At the start of each quarter the Map ranking at that moment is finalised and kept.') + '</li>' +
@@ -2412,7 +2412,7 @@
                 : T('지금은 "다녀왔어요"를 누른 기록만 셉니다. 위치 인증(판매점 50m 안)은 준비 중입니다. 폐점한 곳은 세지 않습니다.', 'For now a tap on "I\'ve been here" counts. Location check (within 50 m) is coming. Closed retailers do not count.')) + '</li>' +
             '<li>' + T('복권을 살 필요는 없습니다. 어디서 사든 1등 확률은 1/8,145,060으로 같습니다.', 'No purchase needed. Your chance of 1st prize is 1 in 8,145,060 wherever you buy.') + '</li>' +
             '</ul></details>';
-        const leave = me && me.joined ? '<p class="sm-terr-leave-p"><button type="button" class="sm-terr-leave">' + T('LottoHex 그만두기', 'Leave LottoHex') + '</button></p>' : '';
+        const leave = me && me.joined ? '<p class="sm-terr-leave-p"><button type="button" class="sm-terr-leave">' + T('로땅 그만두기', 'Leave LottoHex') + '</button></p>' : '';
         const msg = '<p class="sm-terr-msg" role="status"></p>';
         if (sheet) {
             // 휴대폰 LottoHex 모드: 아래 판 — 손잡이 + 탭(현황 · 할 일 · 도감 · 랭킹), 고른 탭만
@@ -2429,7 +2429,7 @@
         } else if (side.dataset.tab === 'rank') {
             // PC "랭킹" 탭: 랭킹만(지금 분기 + 지난 분기 확정)
             terrPanel.innerHTML = '<button type="button" class="sm-close" aria-label="' + T('닫기', 'Close') + '">×</button>' +
-                '<h3><span class="sm-turf-ico" aria-hidden="true"></span> ' + T('LottoHex', 'LottoHex ranking') + '</h3>' + rankPart + msg;
+                '<h3><span class="sm-turf-ico" aria-hidden="true"></span> ' + T('로땅', 'LottoHex ranking') + '</h3>' + rankPart + msg;
         } else {
             terrPanel.innerHTML = '<button type="button" class="sm-close" aria-label="' + T('닫기', 'Close') + '">×</button>' +
                 title + statusPart + cellPart + hint + news + ms + todo + dex +
@@ -2453,14 +2453,14 @@
         if (tOff) tOff.addEventListener('click', () => pickTitle(null));
         const jb = terrPanel.querySelector('.sm-terr-join');
         if (jb) jb.addEventListener('click', async () => {
-            if (!(await member(T('LottoHex는 로그인한 회원이 참여합니다.', 'Sign in to join LottoHex.')))) return;
+            if (!(await member(T('로땅은 로그인한 회원이 참여합니다.', 'Sign in to join LottoHex.')))) return;
             if (hexMobile()) { drawConsent(); return; }   // 휴대폰: 가운데 창만 띄우고 아래 판은 그대로
             terrView = 'consent';
             drawTerr();
         });
         const lb = terrPanel.querySelector('.sm-terr-leave');
         if (lb) lb.addEventListener('click', async () => {
-            if (!window.confirm(T('LottoHex를 그만두시겠습니까? 차지한 블록을 모두 잃고 랭킹에서도 바로 빠집니다. 다녀온 곳 기록은 남습니다.', 'Leave LottoHex? You lose all your blocks and leave the ranking at once. Your visited places stay.'))) return;
+            if (!window.confirm(T('로땅을 그만두시겠습니까? 차지한 블록을 모두 잃고 랭킹에서도 바로 빠집니다. 다녀온 곳 기록은 남습니다.', 'Leave LottoHex? You lose all your blocks and leave the ranking at once. Your visited places stay.'))) return;
             try { await A.call('/api/territory/leave', { method: 'POST', body: {} }); await A.refresh().catch(() => null); await loadTerr(); drawTerrLayers(); drawTerr(); }
             catch (e) { terrPanel.querySelector('.sm-terr-msg').textContent = e.message || T('그만두지 못했습니다.', 'Could not leave.'); }
         });
@@ -2482,7 +2482,7 @@
         const A = account(), g = gpsCfg(), needGeo = !!g && !geoAgreed();
         const u = (A && A.me() && A.me().user) || {};
         const html = '<button type="button" class="sm-close" aria-label="' + T('닫기', 'Close') + '">×</button>' +
-            '<h3>' + T('LottoHex 시작하기', 'Start LottoHex') + '</h3>' +   // 시험판 표시 없이(2026-11-09 사장님)
+            '<h3>' + T('로땅 시작하기', 'Start LottoHex') + '</h3>' +   // 시험판 표시 없이(2026-11-09 사장님)
             (u.nick ? '' : '<label class="sm-agree-nick"><span>' + T('별명', 'Nickname') + '</span><input type="text" maxlength="12" autocomplete="nickname" placeholder="' +
                 T('비워 두면 자동으로 붙습니다', 'Leave empty for an automatic one') + '"></label>' +
                 '<p class="sm-small sm-agree-nick-note">' + T('블록 · 랭킹에 이 별명으로 나옵니다.', 'Shown on blocks and the ranking.') + '</p>') +
@@ -2494,7 +2494,7 @@
         if (hexMobile()) {
             pop = document.getElementById('sm-consent-pop');
             if (!pop) { pop = document.createElement('div'); pop.id = 'sm-consent-pop'; pop.className = 'sm-consent-pop'; pop.setAttribute('role', 'dialog'); pop.setAttribute('aria-modal', 'true'); root.appendChild(pop); }
-            pop.setAttribute('aria-label', T('LottoHex 시작하기', 'Start LottoHex'));
+            pop.setAttribute('aria-label', T('로땅 시작하기', 'Start LottoHex'));
             el = pop;
         }
         el.innerHTML = html;
@@ -2548,7 +2548,7 @@
             '<div class="sm-agree-items">' +
             line('만 19세 이상입니다.', 'I am 19 or older.') +
             (signup ? line('이용약관 · 개인정보 처리방침에 동의합니다.', 'I agree to the Terms and the Privacy Policy.') : '') +
-            line('LottoHex 참여에 동의합니다.', 'I agree to join LottoHex.') +
+            line('로땅 참여에 동의합니다.', 'I agree to join LottoHex.') +
             (needGeo ? line('위치정보 서비스 이용에 동의합니다.', 'I agree to the location-based service.') : '') +
             '</div>' +
             '<p class="sm-small sm-agree-links"><a href="terms.html#location" target="_blank" rel="noopener">' + T('이용약관', 'Terms of Service') + '</a>' +
@@ -2584,7 +2584,7 @@
             extra: setLock => {
                 const box = document.createElement('div');
                 box.className = 'acct-hex';
-                box.innerHTML = '<p class="acct-hex-t">' + T('동의하면 로그인과 함께 LottoHex를 바로 시작합니다.', 'Agree, and LottoHex starts as you sign in.') + '</p>' + agreeHtml(true, !!g);
+                box.innerHTML = '<p class="acct-hex-t">' + T('동의하면 로그인과 함께 로땅을 바로 시작합니다.', 'Agree, and LottoHex starts as you sign in.') + '</p>' + agreeHtml(true, !!g);
                 agreeWire(box, done => setLock(!done));
                 return box;
             },
@@ -2832,7 +2832,7 @@
     // 철회: 앞으로 위치를 받지 않고, 위치로 인증한 다녀온 곳 · LottoHex 집계를 지운다
     async function geoWithdraw() {
         const A = account();
-        if (!window.confirm(T('위치 이용 동의를 철회하시겠습니까? 위치로 인증한 다녀온 곳이 모두 지워지고 LottoHex 집계에서도 빠집니다.', 'Withdraw consent? All verified visits are deleted and removed from LottoHex.'))) return;
+        if (!window.confirm(T('위치 이용 동의를 철회하시겠습니까? 위치로 인증한 다녀온 곳이 모두 지워지고 로땅 집계에서도 빠집니다.', 'Withdraw consent? All verified visits are deleted and removed from LottoHex.'))) return;
         try {
             const r = await A.call('/api/me/geo', { method: 'POST', body: { agree: false } });
             visits = {}; visitAt = {};
@@ -3338,7 +3338,7 @@
             const more = [];   // 일반 판매점(층이 꺼져 있어도 찾는다 — 고르면 층을 켠다)
             if (all) for (let i = 0; i < all.rows.length && hits.length + more.length < 20; i++) if (all.rows[i][2].toLowerCase().includes(q)) more.push(i);
             showList(true);
-            if (bk) item('<b>⬡ ' + esc(blockCode(bk)) + '</b> <span>' + esc(blockPlace(bk)) + ' · ' + T('LottoHex 블록', 'LottoHex block') + '</span>', () => openBlock(bk)).classList.add('sm-found-area');
+            if (bk) item('<b>⬡ ' + esc(blockCode(bk)) + '</b> <span>' + esc(blockPlace(bk)) + ' · ' + T('로땅 블록', 'LottoHex block') + '</span>', () => openBlock(bk)).classList.add('sm-found-area');
             if (!bk && !areas.length && !hits.length && !more.length) {
                 list.innerHTML = '<li class="sm-none">' + (places && (all || !root.dataset.all) ? T('찾는 판매점 · 지역이 없습니다.', 'No retailer or area found.') : T('찾는 중…', 'Searching…')) + '</li>';
                 return;

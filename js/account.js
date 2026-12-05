@@ -284,7 +284,7 @@
         box.id = 'inapp-strip';
         box.setAttribute('role', 'region');
         box.setAttribute('aria-label', tr('acct.inappAria', '브라우저로 열기 안내'));
-        box.firstChild.textContent = tr('acct.inappStrip', '앱 안 화면에서는 구글 로그인이 막혀 가입 · LottoHex 참여를 할 수 없습니다.');
+        box.firstChild.textContent = tr('acct.inappStrip', '앱 안 화면에서는 구글 로그인이 막혀 가입 · 로땅 참여를 할 수 없습니다.');
         box.appendChild(el('button', { type: 'button', className: 'inapp-strip-x', 'aria-label': tr('acct.close', '닫기'), text: '×', on: { click: () => {
             safe(() => sessionStorage.setItem(INAPP_SEEN, '1'));
             box.remove();
@@ -317,8 +317,8 @@
                 el('li', { text: tr('acct.perk2', '♥ 좋아요 · $ 대박 기원 남기기') }),
                 el('li', { text: tr('acct.perk3', '다른 기기에서 로그인해도 체험 이어 쓰기') }),
             ] : [
-                // LottoHex(2026-11-30 사장님 — "로그인 창에 로또헥스 내용 추가"): 맨 위에, 육각 표시와 함께
-                el('li', { className: 'acct-perk-hex' }, [el('b', { text: 'LottoHex' }), ' ', tr('acct.perkHex', '땅따먹기 게임 — 판매점에 다녀와 육각 블록 차지 · 칭호 · 분기 랭킹')]),
+                // LottoHex(2026-11-30 사장님 — "로그인 창에 로땅 내용 추가"): 맨 위에, 육각 표시와 함께
+                el('li', { className: 'acct-perk-hex' }, [el('b', { text: tr('brand.hex', '로땅') }), ' ', tr('acct.perkHex', '땅따먹기 게임 — 판매점에 다녀와 육각 블록 차지 · 칭호 · 분기 랭킹')]),
                 el('li', { text: tr('acct.perkChart', 'TOP 50 회차별 당첨금 그래프 보기') }),
                 el('li', { text: tr('acct.perkGen', '5게임 동시 생성 · 당첨 조합 제외 · 직전 회차 번호 넣기 · 설정 저장') }),
                 el('li', { text: tr('acct.perk2', '♥ 좋아요 · $ 대박 기원 남기기') }),
@@ -381,8 +381,8 @@
     // LottoHex 참여 알림(로그인과 함께 · 참여 창). 자동 별명이 붙었으면 바로 바꿀 수 있게
     function hexToast(m) {
         if (m.auto && m.nick) local.set(AUTO_NICK_STORE, m.nick);   // "자동 별명이 붙었습니다" 알림을 따로 또 띄우지 않게
-        toast(m.auto ? tr('acct.hexInAuto', 'LottoHex에 참여했습니다. 별명은 "{nick}"입니다 — 한 번은 포인트 없이 바꿀 수 있습니다.', { nick: m.nick })
-            : tr('acct.hexIn', 'LottoHex에 참여했습니다. 다녀온 판매점에서 "다녀왔어요"를 누르면 블록을 차지합니다.'),
+        toast(m.auto ? tr('acct.hexInAuto', '로땅에 참여했습니다. 별명은 "{nick}"입니다 — 한 번은 포인트 없이 바꿀 수 있습니다.', { nick: m.nick })
+            : tr('acct.hexIn', '로땅에 참여했습니다. 다녀온 판매점에서 "다녀왔어요"를 누르면 블록을 차지합니다.'),
             m.auto && me ? { text: tr('acct.nickChange', '별명 바꾸기'), on: () => openNick(false) } : null);
     }
 
@@ -394,7 +394,7 @@
         if (n.kind === 'trial') toast(tr('acct.welcome', '가입을 환영합니다! 5개월 통계와 상세 분석 4종이 {until}까지 열립니다.', { until: fmtDate(n.until) }), go);
         else if (n.kind === 'trialBack') toast(tr('acct.trialBack', '로그인했습니다. 무료 체험이 {until}까지 이어집니다.', { until: fmtDate(n.until) }), go);
         else if (n.more && n.more.hex) hexToast(n.more);   // LottoHex 를 로그인과 함께 시작했다
-        else if (n.more && n.more.fail) toast(tr('acct.hexFail', '로그인했습니다. LottoHex 참여는 마치지 못했습니다 — 아래 판의 "참여하기"를 눌러 주세요.'));
+        else if (n.more && n.more.fail) toast(tr('acct.hexFail', '로그인했습니다. 로땅 참여는 마치지 못했습니다 — 아래 판의 "참여하기"를 눌러 주세요.'));
         else if (n.kind === 'login') toast(tr('acct.loggedIn', '로그인했습니다.'));
         else if (n.kind === 'logout') toast(tr('acct.loggedOut', '로그아웃했습니다.'));
         else if (n.kind === 'deleted') toast(tr('acct.deleted', '탈퇴했습니다. 계정과 관련 기록을 모두 지웠습니다.'));
@@ -550,8 +550,8 @@
     async function withdraw() {
         const hadTrial = !!(me && me.user && me.user.trial);
         const ok = window.confirm(hadTrial
-            ? tr('acct.deleteConfirm', '탈퇴하면 계정과 별명, 포인트, 누른 좋아요, 저장한 내 번호, 메일 구독, 쓴 댓글, 다녀온 곳 · LottoHex 기록이 모두 지워집니다.\n받은 무료 체험은 기간까지 이 브라우저에서 그대로 쓸 수 있지만, 다시 가입해도 체험은 다시 받을 수 없습니다.\n\n탈퇴할까요?')
-            : tr('acct.deleteConfirmPlain', '탈퇴하면 계정과 별명, 포인트, 누른 좋아요, 저장한 내 번호, 메일 구독, 쓴 댓글, 다녀온 곳 · LottoHex 기록이 모두 지워집니다.\n\n탈퇴할까요?'));
+            ? tr('acct.deleteConfirm', '탈퇴하면 계정과 별명, 포인트, 누른 좋아요, 저장한 내 번호, 메일 구독, 쓴 댓글, 다녀온 곳 · 로땅 기록이 모두 지워집니다.\n받은 무료 체험은 기간까지 이 브라우저에서 그대로 쓸 수 있지만, 다시 가입해도 체험은 다시 받을 수 없습니다.\n\n탈퇴할까요?')
+            : tr('acct.deleteConfirmPlain', '탈퇴하면 계정과 별명, 포인트, 누른 좋아요, 저장한 내 번호, 메일 구독, 쓴 댓글, 다녀온 곳 · 로땅 기록이 모두 지워집니다.\n\n탈퇴할까요?'));
         if (!ok) return;
         try {
             await request('/api/me/delete', { method: 'POST', auth: true, body: { confirm: true } });
