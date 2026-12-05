@@ -5,15 +5,15 @@
       "id": "2026-12-05-2",
       "date": "2026-12-05",
       "ko": {
-        "title": "로땅으로 바뀔 때 LottoHex 로고",
+        "title": "로땅으로 바뀔 때 영문 로고 Lottang",
         "body": [
-          "판매점 지도에서 로땅으로 바뀔 때 잠깐 뜨는 큰 글자를 영문 로고 LottoHex 로 바꿨습니다."
+          "판매점 지도에서 로땅으로 바뀔 때 잠깐 뜨는 큰 글자를 영문 로고 Lottang 으로 바꿨습니다."
         ]
       },
       "en": {
-        "title": "LottoHex logo when switching",
+        "title": "Lottang logo when switching",
         "body": [
-          "The big title shown while switching from the retailer map to LottoHex now reads LottoHex in Korean too."
+          "The big title shown while switching from the retailer map to the turf game now reads Lottang."
         ]
       }
     },
