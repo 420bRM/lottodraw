@@ -6,7 +6,7 @@ import worker, { _resetForTests, _resultMailForTests as resultMail, Community } 
 import { _resetGoogleForTests } from '../src/google.js';
 import { b64urlEncode } from '../src/keys.js';
 import { saleRound, rankOf, cleanGame, sat } from '../src/lotto.js';
-import { MYNUM, GENLOG } from '../src/community.js';
+import { MYNUM, GENLOG, community } from '../src/community.js';
 
 const ADMIN = 'admin-token-0123456789abcdef';
 const ORIGIN = 'https://www.lottodraw.kr';
@@ -247,10 +247,10 @@ test('생성 이력 계정 보관(2026-11-23): 로그인 회원만, 한국 날�
     assert.deepEqual(g.days, [{ day: today, sets: ['1,2,3,4,5,6', '7,8,9,10,11,45'] }], '번호는 정렬해 넣은 차례대로');
     assert.equal(g.keepDays, 30);
     // 하루 100게임까지(최근 것), 30일 지난 날은 걷는다
-    const st = env.COMMUNITY._m.get('gl:1001');
+    const st = env.COMMUNITY._m.get('gh:1001');
     st.d['2026-01-01'] = ['1,2,3,4,5,6'];
     st.d[new Date(Date.now() + KST - 29 * 86400e3).toISOString().slice(0, 10)] = ['2,3,4,5,6,7'];
-    env.COMMUNITY._m.set('gl:1001', st);
+    env.COMMUNITY._m.set('gh:1001', st);
     for (let i = 0; i < 2; i++) await add(Array.from({ length: 60 }, (_, k) => [1, 2, 3, 4, 5, 6 + (k % 39)]));
     g = (await call(env, 'GET', '/api/me/genlog', { headers: auth(s) })).data;
     assert.equal(g.days.length, 2, '29일 전은 남고 오래된 날은 걷힌다');
@@ -261,12 +261,25 @@ test('생성 이력 계정 보관(2026-11-23): 로그인 회원만, 한국 날�
     await call(env, 'POST', '/api/me/genlog/clear', { headers: auth(s), body: { day: today } });
     assert.equal((await call(env, 'GET', '/api/me/genlog', { headers: auth(s) })).data.days.length, 1);
     await call(env, 'POST', '/api/me/genlog/clear', { headers: auth(s), body: {} });
-    assert.ok(!env.COMMUNITY._m.has('gl:1001'));
+    assert.ok(!env.COMMUNITY._m.has('gh:1001'));
     // 탈퇴하면 지운다
     await add([[1, 2, 3, 4, 5, 6]]);
-    assert.ok(env.COMMUNITY._m.has('gl:1001'));
+    assert.ok(env.COMMUNITY._m.has('gh:1001'));
     assert.equal((await call(env, 'POST', '/api/me/delete', { headers: auth(s), body: { confirm: true } })).status, 200);
-    assert.ok(!env.COMMUNITY._m.has('gl:1001'));
+    assert.ok(!env.COMMUNITY._m.has('gh:1001'));
+});
+
+test('생성 이력: 매시간 위치 기록 청소가 지우지 않는다 · 옛 gl:<sub> 는 읽을 때 gh: 로 옮긴다', async () => {
+    const env = makeEnv(); const s = await login(env);
+    const today = new Date(Date.now() + KST).toISOString().slice(0, 10);
+    env.COMMUNITY._m.set('gl:1001', { d: { [today]: ['1,2,3,4,5,6'] } });   // 고치기 전에 쓰던 자리
+    let g = (await call(env, 'GET', '/api/me/genlog', { headers: auth(s) })).data;
+    assert.deepEqual(g.days, [{ day: today, sets: ['1,2,3,4,5,6'] }]);
+    assert.ok(env.COMMUNITY._m.has('gh:1001') && !env.COMMUNITY._m.has('gl:1001'), '옮겨진다');
+    env.COMMUNITY._m.set('gl:1002', { d: { [today]: ['1,2,3,4,5,6'] } });   // 아직 안 옮긴 다른 회원
+    const h = await community(env, 'geoHousekeep', { now: Date.now(), gps: false });
+    assert.equal(h.pruned, 0);
+    assert.ok(env.COMMUNITY._m.has('gh:1001') && env.COMMUNITY._m.has('gl:1002'), '청소가 생성 이력을 건드리지 않는다');
 });
 
 /* ───── 추첨 결과 메일 ───── */
