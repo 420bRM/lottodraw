@@ -633,6 +633,8 @@ window.I18N_DICT = {
     'hexLink.legend': { ko: '육각 블록 땅따먹기 · 칭호 도감 · 분기 랭킹', en: 'Hex turf game · titles · quarterly ranking' },
     'hexLink.sub':   { ko: '판매점에 다녀와 위치로 인증하면 육각 블록을 차지합니다. 칭호를 모으고 분기 랭킹에 도전해 보세요.', en: 'Visit retailers and verify by location to take hexagon blocks. Collect titles and climb the quarterly ranking.' },
     'hexLink.go':    { ko: '로땅 열기 →', en: 'Open LottoHex →' },
+    'tvLink.sub':    { ko: '코인 거래량 분석 보고서 — 원화 마켓 전 코인을 매일 아침 · 자정에 분석하고, 지난 결과를 모두 공개 채점합니다.', en: 'Crypto volume reports — every KRW-market coin analyzed each morning and midnight, with every past result scored in public.' },
+    'tvLink.go':     { ko: '보러 가기 ↗', en: 'Visit ↗' },
     'mapLink.l1':    { ko: '1등 나온 곳', en: '1st prize' },
     'mapLink.l2':    { ko: '2등만 나온 곳', en: '2nd only' },
     'gen.acValN':    { ko: '{n}~10', en: '{n}\u201310' },

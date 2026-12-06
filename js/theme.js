@@ -108,13 +108,25 @@
                 hex.querySelector('.hex-band-go').textContent = tr('hexLink.go', '로땅 열기 →');
                 band.classList.add('has-next');
                 band.insertAdjacentElement('afterend', hex);
+                // TrueVolumes 홍보 띠(2026-12-06 사장님 — "사이트 하단에 truevolumes.com 홍보 배너"): 함께 운영하는 코인 거래량 분석 사이트.
+                // 지도 · 로땅 띠와 같은 높이, 바탕은 TrueVolumes 구글 광고 그림(민스키 거품 곡선, img/tv-banner.jpg) · 글자 로고(#024ad8) — css/site.css .tv-band
+                const tv = document.createElement('a');
+                tv.className = 'tv-band';
+                tv.href = 'https://truevolumes.com/?utm_source=lottodraw&utm_medium=banner&utm_campaign=footer';
+                tv.target = '_blank';
+                tv.rel = 'noopener';
+                tv.innerHTML = '<span class="tv-band-txt"><b><span class="tv-band-logo" aria-hidden="true"><svg viewBox="0 0 24 24" width="16" height="16"><path d="M5 16l5-5 3 3 6-6" fill="none" stroke="#fff" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span><span class="t1">true</span><span class="t2">volumes</span><span class="t3">.com</span></span></b><small></small></span><span class="tv-band-go"></span>';
+                tv.querySelector('small').textContent = tr('tvLink.sub', '코인 거래량 분석 보고서 — 원화 마켓 전 코인을 매일 아침 · 자정에 분석하고, 지난 결과를 모두 공개 채점합니다.');
+                tv.querySelector('.tv-band-go').textContent = tr('tvLink.go', '보러 가기 ↗');
+                hex.classList.add('has-next');
+                hex.insertAdjacentElement('afterend', tv);
                 // 띠 바탕 그림(지도 75KB · LottoHex 98KB)은 화면 가까이 올 때 받는다(2026-12-02 UX 점검 — 쪽을 열자마자 받던 것). css .is-far
                 if ('IntersectionObserver' in window) {
-                    band.classList.add('is-far'); hex.classList.add('is-far');
+                    band.classList.add('is-far'); hex.classList.add('is-far'); tv.classList.add('is-far');
                     const io = new IntersectionObserver(es => es.forEach(e => {
                         if (e.isIntersecting) { e.target.classList.remove('is-far'); io.unobserve(e.target); }
                     }), { rootMargin: '600px 0px' });
-                    io.observe(band); io.observe(hex);
+                    io.observe(band); io.observe(hex); io.observe(tv);
                 }
             }
             // 휴대폰(600px 밑): "판매점 지도"는 메뉴 끝 대신 머리글 오른쪽 위(2026-11-09 사장님). 넓은 화면은 아래 메뉴 그대로 — css/site.css
