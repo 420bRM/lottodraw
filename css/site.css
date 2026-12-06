@@ -2051,33 +2051,32 @@ details.pchart[open] > .pchart-fold { margin-bottom: 8px; }
     .hex-band-txt small { font-size: var(--fs-4); }
     .hex-band-go { margin-left: 0; }
 }
-/* TrueVolumes 홍보 띠(2026-12-06 사장님): 지도 · 로땅 띠 아래 작은 흰 띠, TrueVolumes 로고 색(#024ad8 · 잉크 #1a1a1a). 밤에는 어두운 바탕 */
+/* TrueVolumes 홍보 띠(2026-12-06 사장님): 지도 · 로땅 띠와 같은 높이. 바탕은 TrueVolumes 구글 광고 그림(민스키 거품 곡선, 흰 바탕)이라 밤에도 흰 띠 */
 .hex-band.has-next { margin-bottom: 16px; }
-.tv-band { display: flex; align-items: center; gap: 16px; box-sizing: border-box; width: calc(min(1440px, 100%) - 40px); margin: 0 auto 112px; padding: 16px 24px;
-    border: 1px solid #e8e8e8; border-radius: 12px; background: #fff; color: #1a1a1a; text-decoration: none; box-shadow: 0 2px 8px rgba(0, 0, 0, .06); }
+.tv-band { display: flex; align-items: center; gap: 24px; box-sizing: border-box; width: calc(min(1440px, 100%) - 40px); min-height: 148px; margin: 0 auto 112px; padding: 24px 28px;
+    border: 1px solid #e8e8e8; border-radius: 12px; color: #1a1a1a; text-decoration: none; box-shadow: 0 2px 8px rgba(0, 0, 0, .06);
+    background: linear-gradient(90deg, #fff 0%, #fff 42%, rgba(255, 255, 255, 0) 62%), url(../img/tv-banner.jpg) right 96px center / auto 100% no-repeat, #fff; }
 .tv-band:hover { border-color: #024ad8; box-shadow: 0 4px 16px rgba(2, 74, 216, .16); }
-.tv-band-logo { flex: none; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 10px; background: #024ad8; }
-.tv-band-txt { flex: 0 1 800px; min-width: 0; }
-.tv-band-legend { display: block; margin-bottom: 4px; color: var(--faint); font-size: var(--fs-5); font-weight: bold; }
-.tv-band-txt b { display: block; font-size: var(--fs-2); line-height: var(--lh-tight); letter-spacing: -.01em; }
+.tv-band-txt { flex: 0 1 560px; min-width: 0; }
+.tv-band-legend { display: block; margin-bottom: 8px; color: #636363; font-size: var(--fs-5); font-weight: bold; }
+.tv-band-txt b { display: flex; align-items: center; gap: 8px; font-size: var(--fs-1); letter-spacing: -.01em; }   /* 행간은 지도 · 로땅 띠 제목과 같게(body) — 세 띠 높이를 맞춘다 */
+.tv-band-logo { flex: none; display: grid; place-items: center; width: 24px; height: 24px; border-radius: 6px; background: #024ad8; }
 .tv-band-txt .t2 { color: #024ad8; }
 .tv-band-txt .t3 { color: #8a8a8a; font-weight: normal; }
-.tv-band-txt small { display: block; margin-top: 4px; color: #3d3d3d; font-size: var(--fs-4); line-height: var(--lh-body); }
-.tv-band-go { flex: none; margin-left: auto; padding: 8px 16px; border-radius: 9px; background: #024ad8; color: #fff; font-size: var(--fs-4); font-weight: bold; }
+.tv-band-txt small { display: block; margin-top: 8px; color: #3d3d3d; font-size: var(--fs-4); line-height: var(--lh-body); }
+.tv-band-go { flex: none; margin-left: auto; padding: 8px 16px; border-radius: 9px; background: #024ad8; color: #fff; font-size: var(--fs-4); font-weight: bold; box-shadow: 0 2px 8px rgba(0, 0, 0, .12); }
 .tv-band:hover .tv-band-go { background: #0e3191; }
-:root[data-theme="dark"] .tv-band { border-color: #2b3442; background: #141a23; color: #dfe5ee; }
-:root[data-theme="dark"] .tv-band:hover { border-color: #6f9bff; box-shadow: 0 4px 16px rgba(111, 155, 255, .18); }
-:root[data-theme="dark"] .tv-band-txt .t2 { color: #8fb2ff; }
-:root[data-theme="dark"] .tv-band-txt .t3 { color: #8d96a3; }
-:root[data-theme="dark"] .tv-band-txt small { color: #b9c2cf; }
+:root[data-theme="dark"] .tv-band { border-color: #2b3442; }
 @media (max-width: 599px) {
     .hex-band.has-next { margin-bottom: 12px; }
-    .tv-band { flex-wrap: wrap; align-items: flex-start; gap: 12px; width: calc(100% - 24px); margin: 0 12px 112px; padding: 16px; }
-    .tv-band-txt { flex: 1 1 calc(100% - 56px); }
-    .tv-band-go { margin-left: 56px; }
+    .tv-band { flex-direction: column; align-items: flex-start; gap: 12px; width: calc(100% - 24px); min-height: 0; margin: 0 12px 112px; padding: 20px 20px 16px;
+        background: linear-gradient(180deg, #fff 0%, rgba(255, 255, 255, .92) 52%, rgba(255, 255, 255, .25) 100%), url(../img/tv-banner.jpg) center bottom / 100% auto no-repeat, #fff; }
+    .tv-band-txt { flex: none; }
+    .tv-band-txt b { font-size: var(--fs-2); }
+    .tv-band-go { margin-left: 0; }
 }
 @media print { .map-fab, .map-band, .hex-band, .tv-band { display: none !important; } }
-.map-band.is-far, .hex-band.is-far { background-image: none !important; }   /* 화면 가까이 오기 전엔 그림을 받지 않는다(js/theme.js) */
+.map-band.is-far, .hex-band.is-far, .tv-band.is-far { background-image: none !important; }   /* 화면 가까이 오기 전엔 그림을 받지 않는다(js/theme.js) */
 
 /* ───── 실시간 채팅 (js/chat.js) ───── */
 .chat-fab {
