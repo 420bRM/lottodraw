@@ -2055,7 +2055,7 @@ details.pchart[open] > .pchart-fold { margin-bottom: 8px; }
 .hex-band.has-next { margin-bottom: 16px; }
 .tv-band { display: flex; align-items: center; gap: 24px; box-sizing: border-box; width: calc(min(1440px, 100%) - 40px); min-height: 164px; margin: 0 auto 112px; padding: 24px 28px;
     border: 1px solid #e8e8e8; border-radius: 12px; color: #1a1a1a; text-decoration: none; box-shadow: 0 2px 8px rgba(0, 0, 0, .06);
-    background: linear-gradient(90deg, #fff 0%, #fff 42%, rgba(255, 255, 255, 0) 62%), url(../img/tv-banner.jpg) right 96px center / auto 100% no-repeat, #fff; }
+    background: linear-gradient(90deg, #fff 0, #fff 600px, rgba(255, 255, 255, 0) 664px), url(../img/tv-banner.jpg) right 152px center / auto 100% no-repeat, #fff; }   /* 그림은 보러 가기 단추 왼쪽에, 글(560px) 자리는 흰 바탕으로 가린다 */
 .tv-band:hover { border-color: #024ad8; box-shadow: 0 4px 16px rgba(2, 74, 216, .16); }
 .tv-band-txt { flex: 0 1 560px; min-width: 0; }
 .tv-band-txt b { display: flex; align-items: center; gap: 8px; font-size: var(--fs-1); letter-spacing: -.01em; }   /* 행간은 지도 · 로땅 띠 제목과 같게(body) — 세 띠 높이를 맞춘다 */
