@@ -2051,7 +2051,7 @@ details.pchart[open] > .pchart-fold { margin-bottom: 8px; }
     .hex-band-txt small { font-size: var(--fs-4); }
     .hex-band-go { margin-left: 0; }
 }
-/* TrueVolumes 홍보 띠(2026-12-06 사장님): 지도 · 로땅 띠와 같은 높이. 바탕은 TrueVolumes 구글 광고 그림(민스키 거품 곡선, 흰 바탕)이라 밤에도 흰 띠 */
+/* TrueVolumes 홍보 띠(2026-12-06 사장님): 지도 · 로땅 띠와 같은 높이. 바탕은 TrueVolumes 구글 광고 그림 — PC 민스키 거품 곡선(tv-banner.jpg), 휴대폰 와이코프 도식(tv-banner-m.jpg). 흰 바탕 그림이라 밤에도 흰 띠 */
 .hex-band.has-next { margin-bottom: 16px; }
 .tv-band { display: flex; align-items: center; gap: 24px; box-sizing: border-box; width: calc(min(1440px, 100%) - 40px); min-height: 164px; margin: 0 auto 112px; padding: 24px 28px;
     border: 1px solid #e8e8e8; border-radius: 12px; color: #1a1a1a; text-decoration: none; box-shadow: 0 2px 8px rgba(0, 0, 0, .06);
@@ -2069,7 +2069,7 @@ details.pchart[open] > .pchart-fold { margin-bottom: 8px; }
 @media (max-width: 599px) {
     .hex-band.has-next { margin-bottom: 12px; }
     .tv-band { flex-direction: column; align-items: flex-start; gap: 12px; width: calc(100% - 24px); min-height: 0; margin: 0 12px 112px; padding: 20px 20px 16px;
-        background: linear-gradient(180deg, #fff 0%, rgba(255, 255, 255, .92) 52%, rgba(255, 255, 255, .25) 100%), url(../img/tv-banner.jpg) center bottom / 100% auto no-repeat, #fff; }
+        background: url(../img/tv-banner-m.jpg) right 12px bottom 12px / 52% auto no-repeat, #fff; }   /* 휴대폰은 와이코프 도식을 작게, 보러 가기 단추 오른쪽에 */
     .tv-band-txt { flex: none; }
     .tv-band-txt b { font-size: var(--fs-2); }
     .tv-band-go { margin-left: 0; }
