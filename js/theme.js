@@ -108,6 +108,20 @@
                 hex.querySelector('.hex-band-go').textContent = tr('hexLink.go', '로땅 열기 →');
                 band.classList.add('has-next');
                 band.insertAdjacentElement('afterend', hex);
+                // TrueVolumes 홍보 띠(2026-12-06 사장님 — "사이트 하단에 truevolumes.com 홍보 배너"): 함께 운영하는 코인 거래량 분석 사이트.
+                // 맨 아래 작은 띠, 그림 파일 없이 글자 로고(TrueVolumes 색 #024ad8) — css/site.css .tv-band
+                const tv = document.createElement('a');
+                tv.className = 'tv-band';
+                tv.href = 'https://truevolumes.com/?utm_source=lottodraw&utm_medium=banner&utm_campaign=footer';
+                tv.target = '_blank';
+                tv.rel = 'noopener';
+                tv.innerHTML = '<span class="tv-band-logo" aria-hidden="true"><svg viewBox="0 0 24 24" width="24" height="24"><path d="M5 16l5-5 3 3 6-6" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span>'
+                    + '<span class="tv-band-txt"><span class="tv-band-legend"></span><b><span class="t1">true</span><span class="t2">volumes</span><span class="t3">.com</span></b><small></small></span><span class="tv-band-go"></span>';
+                tv.querySelector('.tv-band-legend').textContent = tr('tvLink.legend', '함께 운영하는 사이트');
+                tv.querySelector('small').textContent = tr('tvLink.sub', '코인 거래량 분석 보고서 — 원화 마켓 전 코인을 매일 아침 · 자정에 분석하고, 지난 결과를 모두 공개 채점합니다.');
+                tv.querySelector('.tv-band-go').textContent = tr('tvLink.go', '보러 가기 ↗');
+                hex.classList.add('has-next');
+                hex.insertAdjacentElement('afterend', tv);
                 // 띠 바탕 그림(지도 75KB · LottoHex 98KB)은 화면 가까이 올 때 받는다(2026-12-02 UX 점검 — 쪽을 열자마자 받던 것). css .is-far
                 if ('IntersectionObserver' in window) {
                     band.classList.add('is-far'); hex.classList.add('is-far');

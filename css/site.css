@@ -2051,7 +2051,32 @@ details.pchart[open] > .pchart-fold { margin-bottom: 8px; }
     .hex-band-txt small { font-size: var(--fs-4); }
     .hex-band-go { margin-left: 0; }
 }
-@media print { .map-fab, .map-band, .hex-band { display: none !important; } }
+/* TrueVolumes 홍보 띠(2026-12-06 사장님): 지도 · 로땅 띠 아래 작은 흰 띠, TrueVolumes 로고 색(#024ad8 · 잉크 #1a1a1a). 밤에는 어두운 바탕 */
+.hex-band.has-next { margin-bottom: 16px; }
+.tv-band { display: flex; align-items: center; gap: 16px; box-sizing: border-box; width: calc(min(1440px, 100%) - 40px); margin: 0 auto 112px; padding: 16px 24px;
+    border: 1px solid #e8e8e8; border-radius: 12px; background: #fff; color: #1a1a1a; text-decoration: none; box-shadow: 0 2px 8px rgba(0, 0, 0, .06); }
+.tv-band:hover { border-color: #024ad8; box-shadow: 0 4px 16px rgba(2, 74, 216, .16); }
+.tv-band-logo { flex: none; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 10px; background: #024ad8; }
+.tv-band-txt { flex: 0 1 800px; min-width: 0; }
+.tv-band-legend { display: block; margin-bottom: 4px; color: var(--faint); font-size: var(--fs-5); font-weight: bold; }
+.tv-band-txt b { display: block; font-size: var(--fs-2); line-height: var(--lh-tight); letter-spacing: -.01em; }
+.tv-band-txt .t2 { color: #024ad8; }
+.tv-band-txt .t3 { color: #8a8a8a; font-weight: normal; }
+.tv-band-txt small { display: block; margin-top: 4px; color: #3d3d3d; font-size: var(--fs-4); line-height: var(--lh-body); }
+.tv-band-go { flex: none; margin-left: auto; padding: 8px 16px; border-radius: 9px; background: #024ad8; color: #fff; font-size: var(--fs-4); font-weight: bold; }
+.tv-band:hover .tv-band-go { background: #0e3191; }
+:root[data-theme="dark"] .tv-band { border-color: #2b3442; background: #141a23; color: #dfe5ee; }
+:root[data-theme="dark"] .tv-band:hover { border-color: #6f9bff; box-shadow: 0 4px 16px rgba(111, 155, 255, .18); }
+:root[data-theme="dark"] .tv-band-txt .t2 { color: #8fb2ff; }
+:root[data-theme="dark"] .tv-band-txt .t3 { color: #8d96a3; }
+:root[data-theme="dark"] .tv-band-txt small { color: #b9c2cf; }
+@media (max-width: 599px) {
+    .hex-band.has-next { margin-bottom: 12px; }
+    .tv-band { flex-wrap: wrap; align-items: flex-start; gap: 12px; width: calc(100% - 24px); margin: 0 12px 112px; padding: 16px; }
+    .tv-band-txt { flex: 1 1 calc(100% - 56px); }
+    .tv-band-go { margin-left: 56px; }
+}
+@media print { .map-fab, .map-band, .hex-band, .tv-band { display: none !important; } }
 .map-band.is-far, .hex-band.is-far { background-image: none !important; }   /* 화면 가까이 오기 전엔 그림을 받지 않는다(js/theme.js) */
 
 /* ───── 실시간 채팅 (js/chat.js) ───── */

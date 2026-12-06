@@ -2,6 +2,22 @@
   "note": "공지사항(2026-11-30 사장님). notice.html(tools/build-static-stats.js 가 만든다)과 머리글 종 단추 · 첫 화면 한 줄(js/theme.js)이 읽는다. 맨 위가 가장 최근. id 는 날짜(같은 날 둘이면 뒤에 -1 · -2, 나중 것이 큰 번호), 한 · 영 둘 다 쓴다. 이용자가 읽을 말로만(파일 이름 · 절차 없이)",
   "items": [
     {
+      "id": "2026-12-06",
+      "date": "2026-12-06",
+      "ko": {
+        "title": "함께 운영하는 사이트 TrueVolumes",
+        "body": [
+          "쪽 맨 아래에 함께 운영하는 코인 거래량 분석 사이트 TrueVolumes 로 가는 띠를 더했습니다."
+        ]
+      },
+      "en": {
+        "title": "Our sister site TrueVolumes",
+        "body": [
+          "A link to our sister site TrueVolumes, a crypto volume report, now sits at the bottom of each page."
+        ]
+      }
+    },
+    {
       "id": "2026-12-05-2",
       "date": "2026-12-05",
       "ko": {
