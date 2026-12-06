@@ -115,8 +115,7 @@
                 tv.href = 'https://truevolumes.com/?utm_source=lottodraw&utm_medium=banner&utm_campaign=footer';
                 tv.target = '_blank';
                 tv.rel = 'noopener';
-                tv.innerHTML = '<span class="tv-band-txt"><span class="tv-band-legend"></span><b><span class="tv-band-logo" aria-hidden="true"><svg viewBox="0 0 24 24" width="16" height="16"><path d="M5 16l5-5 3 3 6-6" fill="none" stroke="#fff" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span><span class="t1">true</span><span class="t2">volumes</span><span class="t3">.com</span></span></b><small></small></span><span class="tv-band-go"></span>';
-                tv.querySelector('.tv-band-legend').textContent = tr('tvLink.legend', '함께 운영하는 사이트');
+                tv.innerHTML = '<span class="tv-band-txt"><b><span class="tv-band-logo" aria-hidden="true"><svg viewBox="0 0 24 24" width="16" height="16"><path d="M5 16l5-5 3 3 6-6" fill="none" stroke="#fff" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span><span class="t1">true</span><span class="t2">volumes</span><span class="t3">.com</span></span></b><small></small></span><span class="tv-band-go"></span>';
                 tv.querySelector('small').textContent = tr('tvLink.sub', '코인 거래량 분석 보고서 — 원화 마켓 전 코인을 매일 아침 · 자정에 분석하고, 지난 결과를 모두 공개 채점합니다.');
                 tv.querySelector('.tv-band-go').textContent = tr('tvLink.go', '보러 가기 ↗');
                 hex.classList.add('has-next');

@@ -1987,7 +1987,7 @@ details.pchart[open] > .pchart-fold { margin-bottom: 8px; }
     box-sizing: border-box; border: 1px solid var(--line); border-radius: 50%; background: var(--surface, #fff); color: var(--brand); box-shadow: 0 4px 12px rgba(0, 0, 0, 0.18);
     font: bold var(--fs-5)/1 var(--font); letter-spacing: .02em; text-decoration: none; }   /* 낮/밤 단추와 같은 색(2026-12-01 사장님 — "MAP 버튼 색상도 밤낮 버튼이랑 맞추자") */
 .map-fab:hover { border-color: var(--brand); }
-.map-band { display: flex; align-items: center; gap: 24px; box-sizing: border-box; width: calc(min(1440px, 100%) - 40px); min-height: 148px; margin: 0 auto 112px; padding: 24px 28px;   /* 아래 여백: 맨 아래까지 내려도 오른쪽 아래 떠 있는 단추(MAP · 낮/밤 · 채팅)에 가리지 않게 */
+.map-band { display: flex; align-items: center; gap: 24px; box-sizing: border-box; width: calc(min(1440px, 100%) - 40px); min-height: 164px; margin: 0 auto 112px; padding: 24px 28px;   /* 아래 여백: 맨 아래까지 내려도 오른쪽 아래 떠 있는 단추(MAP · 낮/밤 · 채팅)에 가리지 않게 */
     border: 1px solid #dde2ea; border-radius: 12px; color: #333; text-decoration: none; box-shadow: 0 2px 10px rgba(0, 0, 0, .08);
     background: linear-gradient(90deg, #fff 0%, rgba(255, 255, 255, .96) 30%, rgba(255, 255, 255, .55) 52%, rgba(246, 246, 243, 0) 78%),
         url(../img/map-banner.jpg) right center / cover no-repeat, #f6f6f3; }
@@ -2029,7 +2029,7 @@ details.pchart[open] > .pchart-fold { margin-bottom: 8px; }
 }
 /* LottoHex 가는 띠(js/theme.js, 2026-11-09): 지도 띠 바로 아래. 낮 · 밤 모두 LottoHex 화면처럼 어두운 남보라, 배경은 실제 밤 지도 위 육각 칸(img/hex-banner*.jpg) */
 .map-band.has-next { margin-bottom: 16px; }
-.hex-band { display: flex; align-items: center; gap: 24px; box-sizing: border-box; width: calc(min(1440px, 100%) - 40px); min-height: 148px; margin: 0 auto 112px; padding: 24px 28px;
+.hex-band { display: flex; align-items: center; gap: 24px; box-sizing: border-box; width: calc(min(1440px, 100%) - 40px); min-height: 164px; margin: 0 auto 112px; padding: 24px 28px;
     border: 1px solid #2f2b5c; border-radius: 12px; color: #dfe5ee; text-decoration: none; box-shadow: 0 2px 10px rgba(0, 0, 0, .18);
     background: linear-gradient(90deg, #12152a 0%, rgba(18, 21, 42, .96) 30%, rgba(18, 21, 42, .55) 52%, rgba(18, 21, 42, 0) 78%),
         url(../img/hex-banner.jpg) right center / cover no-repeat, #12152a; }
@@ -2053,12 +2053,11 @@ details.pchart[open] > .pchart-fold { margin-bottom: 8px; }
 }
 /* TrueVolumes 홍보 띠(2026-12-06 사장님): 지도 · 로땅 띠와 같은 높이. 바탕은 TrueVolumes 구글 광고 그림(민스키 거품 곡선, 흰 바탕)이라 밤에도 흰 띠 */
 .hex-band.has-next { margin-bottom: 16px; }
-.tv-band { display: flex; align-items: center; gap: 24px; box-sizing: border-box; width: calc(min(1440px, 100%) - 40px); min-height: 148px; margin: 0 auto 112px; padding: 24px 28px;
+.tv-band { display: flex; align-items: center; gap: 24px; box-sizing: border-box; width: calc(min(1440px, 100%) - 40px); min-height: 164px; margin: 0 auto 112px; padding: 24px 28px;
     border: 1px solid #e8e8e8; border-radius: 12px; color: #1a1a1a; text-decoration: none; box-shadow: 0 2px 8px rgba(0, 0, 0, .06);
     background: linear-gradient(90deg, #fff 0%, #fff 42%, rgba(255, 255, 255, 0) 62%), url(../img/tv-banner.jpg) right 96px center / auto 100% no-repeat, #fff; }
 .tv-band:hover { border-color: #024ad8; box-shadow: 0 4px 16px rgba(2, 74, 216, .16); }
 .tv-band-txt { flex: 0 1 560px; min-width: 0; }
-.tv-band-legend { display: block; margin-bottom: 8px; color: #636363; font-size: var(--fs-5); font-weight: bold; }
 .tv-band-txt b { display: flex; align-items: center; gap: 8px; font-size: var(--fs-1); letter-spacing: -.01em; }   /* 행간은 지도 · 로땅 띠 제목과 같게(body) — 세 띠 높이를 맞춘다 */
 .tv-band-logo { flex: none; display: grid; place-items: center; width: 24px; height: 24px; border-radius: 6px; background: #024ad8; }
 .tv-band-txt .t2 { color: #024ad8; }
