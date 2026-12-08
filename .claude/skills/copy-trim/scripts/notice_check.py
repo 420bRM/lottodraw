@@ -42,7 +42,8 @@ def sentences(body):
 
 def keys(title):
     """같은 기능을 가리키는 표지: 그림 문자와 따옴표 속 이름."""
-    emo = set(ch for ch in title if ord(ch) > 0x2600 and not ('가' <= ch <= '힣'))
+    emo = set(ch for ch in title if ord(ch) > 0x2600 and not ('가' <= ch <= '힣')
+              and ch not in '️︎‍' and not ('㄰' <= ch <= '㆏'))
     quoted = set(re.findall(r"['‘“\"]([^'’”\"]{2,20})['’”\"]", title))
     return emo | quoted
 
