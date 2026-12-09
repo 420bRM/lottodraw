@@ -2,54 +2,18 @@
   "note": "공지사항(2026-11-30 사장님). notice.html(tools/build-static-stats.js 가 만든다)과 머리글 종 단추 · 첫 화면 한 줄(js/theme.js)이 읽는다. 맨 위가 가장 최근. id 는 날짜(같은 날 둘이면 뒤에 -1 · -2, 나중 것이 큰 번호), 한 · 영 둘 다 쓴다. 이용자가 읽을 말로만(파일 이름 · 절차 없이)",
   "items": [
     {
-      "id": "2026-12-06",
-      "date": "2026-12-06",
-      "ko": {
-        "title": "함께 운영하는 사이트 TrueVolumes",
-        "body": [
-          "쪽 맨 아래에 함께 운영하는 코인 거래량 분석 사이트 TrueVolumes 로 가는 띠를 더했습니다."
-        ]
-      },
-      "en": {
-        "title": "Our sister site TrueVolumes",
-        "body": [
-          "A link to our sister site TrueVolumes, a crypto volume report, now sits at the bottom of each page."
-        ]
-      }
-    },
-    {
-      "id": "2026-12-05-2",
-      "date": "2026-12-05",
-      "ko": {
-        "title": "로땅으로 바뀔 때 영문 로고 LOTTANG",
-        "body": [
-          "판매점 지도에서 로땅으로 바뀔 때 잠깐 뜨는 큰 글자를 영문 로고 LOTTANG 으로 바꿨습니다."
-        ]
-      },
-      "en": {
-        "title": "LOTTANG logo when switching",
-        "body": [
-          "The big title shown while switching from the retailer map to the turf game now reads LOTTANG."
-        ]
-      }
-    },
-    {
       "id": "2026-12-05-1",
       "date": "2026-12-05",
       "ko": {
-        "title": "로땅: 지켜낸 블록에 🛡️ · 가까이 볼 때 지도가 더 잘 보이게",
+        "title": "지켜낸 블록 표시 🛡️",
         "body": [
-          "최근 7일 동안 다른 사람이 도전했지만 주인이 지켜낸 블록에는 3D 지도에서 🛡️ 가 섭니다. 누르면 몇 명이 도전했는지 보입니다.",
-          "⚔️ · 🛡️ 는 블록 안에 선 것처럼 뒤쪽 빛 벽보다 앞, 앞쪽 빛 벽보다 뒤에 보입니다.",
-          "지도를 가까이 볼수록 블록 색과 빛 벽이 옅어져 길과 건물 이름이 잘 보입니다."
+          "최근 7일 안에 도전을 막아 낸 블록에 🛡️ 가 뜹니다. 누르면 몇 명이 도전했는지 보입니다."
         ]
       },
       "en": {
-        "title": "로땅: 🛡️ on defended blocks · clearer map up close",
+        "title": "Defended blocks 🛡️",
         "body": [
-          "Blocks whose holder fought off a challenge in the last 7 days show 🛡️ on the 3D map. Tap it to see how many challenged.",
-          "⚔️ and 🛡️ now stand inside the block: in front of the back light wall and behind the front one.",
-          "The closer you zoom in, the lighter block colours and light walls become, so streets and building names stay readable."
+          "Blocks whose holder fought off a challenge in the last 7 days show 🛡️. Tap it to see how many challenged."
         ]
       }
     },
@@ -57,33 +21,15 @@
       "id": "2026-12-05",
       "date": "2026-12-05",
       "ko": {
-        "title": "LottoHex 가 '로땅'이 되었습니다",
+        "title": "LottoHex 의 새 이름 '로땅'",
         "body": [
-          "판매점 땅따먹기 게임 LottoHex 의 한국어 이름을 '로땅'(로또 땅따먹기)으로 바꿨습니다. 블록 · 점수 · 칭호 · 랭킹은 모두 그대로입니다.",
-          "주소(lottohex.html)도 그대로라 즐겨찾기를 바꾸지 않아도 됩니다. 이용약관 · 개인정보 처리방침의 이름도 함께 바꿨습니다(내용은 같습니다)."
+          "판매점 땅따먹기 게임 LottoHex 의 한국어 이름이 '로땅'이 되었습니다. 블록 · 점수 · 칭호 · 랭킹은 그대로입니다."
         ]
       },
       "en": {
-        "title": "LottoHex has a Korean name: 로땅",
+        "title": "LottoHex is 로땅 in Korean",
         "body": [
-          "The retailer turf game is now called 로땅 (lotto turf) on the Korean screen. It stays LottoHex in English, and your blocks, points, titles and ranking are unchanged.",
-          "The address (lottohex.html) is the same. The Terms of Service and Privacy Policy now mention the new name too; nothing else in them changed."
-        ]
-      }
-    },
-    {
-      "id": "2026-12-03-2",
-      "date": "2026-12-03",
-      "ko": {
-        "title": "⚔️ 를 누르면 누가 누구의 블록을 빼앗았는지",
-        "body": [
-          "3D 지도에서 빼앗긴 블록의 ⚔️ 를 누르면 '○○님이 ○○님의 블록을 빼앗았습니다'가 뜹니다. 다시 누르거나 2D 로 바꾸면 사라집니다."
-        ]
-      },
-      "en": {
-        "title": "Tap ⚔️ to see who took the block",
-        "body": [
-          "On the 3D map, tap ⚔️ over a taken block to see who took it from whom. Tap it again, or switch to 2D, to hide it."
+          "The retailer turf game is called 로땅 on the Korean screen. Your blocks, points, titles and ranking are unchanged."
         ]
       }
     },
@@ -91,15 +37,15 @@
       "id": "2026-12-03-1",
       "date": "2026-12-03",
       "ko": {
-        "title": "LottoHex 빼앗긴 블록에 ⚔️",
+        "title": "빼앗긴 블록 표시 ⚔️",
         "body": [
-          "다른 사람의 블록을 빼앗으면 7일 동안 그 블록 위에 ⚔️ 가 섭니다. 3D 지도에서만 보이고, 지난 7일 동안 빼앗긴 블록에도 바로 보입니다."
+          "최근 7일 안에 빼앗긴 블록에 3D 지도에서 ⚔️ 가 뜹니다. 누르면 누가 빼앗았는지 보입니다."
         ]
       },
       "en": {
-        "title": "⚔️ over captured LottoHex blocks",
+        "title": "Taken blocks ⚔️",
         "body": [
-          "When a block is taken from another player, ⚔️ stands over it for 7 days. It shows on the 3D map only, including blocks taken in the past 7 days."
+          "Blocks taken in the last 7 days show ⚔️ on the 3D map. Tap it to see who took it."
         ]
       }
     },
@@ -107,55 +53,15 @@
       "id": "2026-12-03",
       "date": "2026-12-03",
       "ko": {
-        "title": "LottoHex '점령하기' · 추가 보상 · 내 점수",
+        "title": "1 · 2등 판매점 추가 보상",
         "body": [
-          "LottoHex 판매점 카드의 단추 이름이 '점령하기!'로 바뀌었고, 당첨 수는 '1등 N번 · 2등 N번' 차례로 보입니다.",
-          "추가 보상이 생겼습니다. 이번 주 1등 판매점을 위치로 인증하면 +30P, 2등 판매점은 +10P, 내가 점령 중인 블록의 판매점은 +0.5P 를 더 받습니다. 이 판매점들에서만 얻는 숨은 칭호도 도감에 생겼습니다.",
-          "LottoHex 화면에 내 점수가 보이고(휴대폰은 '내 블록' 줄 오른쪽, PC 는 LottoHex 카드 안. 판매점 지도에서 LottoHex 로 바꿔도 보던 자리 그대로), 점수가 오르면 '+30P : 1등 판매점 방문' 같은 글과 함께 숫자가 올라갑니다."
+          "이번 주 1등 판매점을 위치로 인증하면 +30P, 2등 판매점은 +10P, 내가 점령 중인 블록의 판매점은 +0.5P 를 더 받습니다. 이 판매점들에서만 얻는 숨은 칭호도 도감에 생겼습니다."
         ]
       },
       "en": {
-        "title": "LottoHex 'Capture', bonus points and your score",
+        "title": "Bonus points at 1st- and 2nd-prize retailers",
         "body": [
-          "The button on LottoHex retailer cards is now 'Capture!', and prize counts read '1st × N · 2nd × N'.",
-          "New bonus points: a location-verified visit to this week's 1st-prize retailer earns +30 pts more, a 2nd-prize retailer +10 pts, and a retailer in a block you hold +0.5 pts. New hidden titles in the collection can only be earned at these retailers.",
-          "Your score now shows on the LottoHex screen (on phones at the right of the 'My blocks' bar, on PC inside the LottoHex card; switching from the retailer map keeps your current view) and counts up with a message such as '+30 pts: 1st-prize retailer visit' when it rises."
-        ]
-      }
-    },
-    {
-      "id": "2026-12-02-1",
-      "date": "2026-12-02",
-      "ko": {
-        "title": "옅은 회색 글자를 조금 더 또렷하게",
-        "body": [
-          "낮 화면에서 날짜 · 주소 · 안내처럼 옅은 회색으로 쓰던 작은 글자를 한 가지 색으로 맞추고 조금 더 진하게 했습니다. 판매점 지도와 채팅에서 읽기 쉬워졌습니다."
-        ]
-      },
-      "en": {
-        "title": "Light grey text is a little clearer",
-        "body": [
-          "In day mode, small light-grey text such as dates, addresses and hints now uses one shade, slightly darker than before. It is easier to read on the store map and in chat."
-        ]
-      }
-    },
-    {
-      "id": "2026-12-02",
-      "date": "2026-12-02",
-      "ko": {
-        "title": "휴대폰 화면 다듬기 — 생성 단추 · 떠 있는 단추",
-        "body": [
-          "번호 생성 단추를 빈 공 바로 아래로 올렸습니다. 작은 휴대폰에서도 첫 화면에서 바로 누를 수 있습니다.",
-          "휴대폰에서 아래로 내려 읽는 동안에는 MAP · 낮/밤 · 채팅 단추가 옆으로 비켜 섭니다. 조금 올리면 다시 나옵니다.",
-          "작은 링크와 끌기 막대를 손가락으로 누르기 쉽게 넓혔고, 키보드로 쓸 때 '본문으로 건너뛰기'가 생겼습니다."
-        ]
-      },
-      "en": {
-        "title": "Phone layout touch-ups — Generate button and floating buttons",
-        "body": [
-          "The Generate button now sits right under the empty balls, so you can tap it on the first screen even on small phones.",
-          "On phones, the MAP, day/night and chat buttons step aside while you scroll down to read. Scroll up a little and they come back.",
-          "Small links and sliders are easier to tap, and keyboard users now get a 'Skip to main content' link."
+          "A location-verified visit to this week's 1st-prize retailer earns +30 pts more, a 2nd-prize retailer +10 pts, and a retailer in a block you hold +0.5 pts. New hidden titles in the collection can only be earned at these retailers."
         ]
       }
     },
@@ -163,15 +69,15 @@
       "id": "2026-12-01",
       "date": "2026-12-01",
       "ko": {
-        "title": "앱 안에서 열면 '브라우저로 열기' 안내",
+        "title": "앱 안에서 '브라우저로 열기'",
         "body": [
-          "인스타그램 · 카카오톡 같은 앱 안 화면에서는 구글 로그인이 막혀 가입할 수 없습니다. 이제 앱 안에서 열면 맨 위에 안내 띠가 바로 뜨고, 단추 하나로 브라우저에서 다시 열거나 주소를 복사할 수 있습니다."
+          "인스타그램 · 카카오톡 같은 앱 안에서는 구글 로그인이 막혀 가입할 수 없습니다. 이제 맨 위 안내 띠의 단추로 브라우저에서 바로 다시 열 수 있습니다."
         ]
       },
       "en": {
-        "title": "'Open in browser' notice inside apps",
+        "title": "'Open in browser' inside apps",
         "body": [
-          "Google sign-in is blocked inside apps such as Instagram and KakaoTalk, so you can't sign up there. When you open the site inside an app, a notice now appears at the top right away, with one button to reopen it in your browser or copy the address."
+          "Google sign-in is blocked inside apps such as Instagram and KakaoTalk, so you can't sign up there. A bar at the top now reopens the site in your browser with one tap."
         ]
       }
     },
@@ -179,25 +85,15 @@
       "id": "2026-11-30-2",
       "date": "2026-11-30",
       "ko": {
-        "title": "휴대폰 아래 메뉴 · 공지사항 · 생성기 '직전 회차 번호'",
+        "title": "생성기 '직전 회차 번호'",
         "body": [
-          "휴대폰에서 메뉴가 화면 아래로 내려왔습니다. 어느 쪽에서든 엄지로 바로 옮겨 다닐 수 있습니다.",
-          "공지사항을 만들었습니다. 새 공지가 있으면 머리글의 종 단추에 빨간 점이 뜹니다.",
-          "번호 생성기에 '직전 회차 번호' 막대를 더했습니다(로그인 회원). 직전 회차 당첨번호가 딱 1개 · 2개 · 3개 든 조합만 만듭니다.",
-          "로그인 창에서 LottoHex 땅따먹기 게임을 소개합니다.",
-          "휴대폰 머리글의 로그인 · 랭킹 · 5개월 통계 · KO/EN 단추가 좁은 화면이나 로그인한 상태에서도 한 줄에 들어갑니다.",
-          "화면 오른쪽 아래 MAP · 낮/밤 단추가 반투명으로 바뀌어 뒤 내용이 비쳐 보입니다."
+          "로그인 회원은 번호 생성기에서 직전 회차 당첨번호가 딱 1 · 2 · 3개 든 조합만 만들 수 있습니다."
         ]
       },
       "en": {
-        "title": "A bottom menu on phones, notices, and 'From last draw' in the generator",
+        "title": "'From last draw' in the generator",
         "body": [
-          "On phones the menu now sits at the bottom of the screen, within reach of your thumb on every page.",
-          "We added this notices page. A red dot on the bell button in the header means there is something new.",
-          "The number generator has a new 'From last draw' slider (members). It makes only sets with exactly 1, 2 or 3 of the last draw's winning numbers.",
-          "The sign-in window now introduces LottoHex, the territory game.",
-          "On phones, the sign-in, ranking, five-month stats and KO/EN buttons in the header now stay on one line, even on narrow screens or when signed in.",
-          "The MAP and day/night buttons at the bottom right are now see-through, so you can see the page behind them."
+          "Members can make sets with exactly 1, 2 or 3 of the last draw's winning numbers in the number generator."
         ]
       }
     },
@@ -205,21 +101,15 @@
       "id": "2026-11-30-1",
       "date": "2026-11-30",
       "ko": {
-        "title": "LottoHex 바로 시작 · 휴대폰 화면 고침 · 랭킹 순위",
+        "title": "LottoHex 바로 시작",
         "body": [
-          "LottoHex는 로그인 창에서 '전체 동의' 한 번이면 바로 시작합니다. 별명은 나중에 한 번 무료로 바꿀 수 있습니다.",
-          "어느 쪽에 있든 머리글에 '판매점 지도 · LottoHex' 단추가 늘 보입니다.",
-          "휴대폰에서 채팅을 쓰면 창이 키보드 바로 위로 올라오고, 지도 정보(ⓘ)를 펼치면 채팅창이 그 위로 비켜납니다.",
-          "랭킹에서 같은 포인트면 먼저 가입한 회원이 앞 순위입니다."
+          "로그인 창에서 '전체 동의' 한 번이면 LottoHex 를 바로 시작합니다. 별명은 나중에 한 번 무료로 바꿀 수 있습니다."
         ]
       },
       "en": {
-        "title": "Start LottoHex at once, phone fixes, ranking order",
+        "title": "Start LottoHex at once",
         "body": [
-          "You can start LottoHex with a single 'Agree to all' in the sign-in window. You can change your nickname once for free later.",
-          "The 'Retailer map · LottoHex' buttons now stay in the header on every page.",
-          "On phones the chat window moves up above the keyboard, and slides out of the way when you open the map info (ⓘ).",
-          "In the ranking, members with the same points are ordered by who signed up first."
+          "A single 'Agree to all' in the sign-in window starts LottoHex. You can change your nickname once for free later."
         ]
       }
     },
@@ -229,17 +119,13 @@
       "ko": {
         "title": "5개월 통계 이용권은 포인트로 · 가입 축하 50P",
         "body": [
-          "최근 5개월 통계 이용권을 포인트로 엽니다: 1일 30P · 이번 회차 70P · 30일 300P.",
-          "처음 가입하면 50P를 드립니다. 가입하자마자 1일 이용권을 열어 볼 수 있습니다.",
-          "포인트는 출석 · 반응 · LottoHex 활동으로 쌓이고, 현금으로 바꿀 수 없습니다."
+          "최근 5개월 통계 이용권을 포인트로 엽니다(1일 30P · 이번 회차 70P · 30일 300P). 처음 가입하면 50P 를 드리며, 포인트는 현금으로 바꿀 수 없습니다."
         ]
       },
       "en": {
-        "title": "Open the five-month statistics with points, 50 points for signing up",
+        "title": "Five-month statistics with points, 50 points for signing up",
         "body": [
-          "The pass for the last five months of statistics now opens with points: 1 day 30 pts, this draw 70 pts, 30 days 300 pts.",
-          "New members get 50 points, enough to open a one-day pass right away.",
-          "Points come from check-ins, reactions and LottoHex, and cannot be exchanged for cash."
+          "The pass for the last five months of statistics opens with points (1 day 30 pts, this draw 70 pts, 30 days 300 pts). New members get 50 points; points cannot be exchanged for cash."
         ]
       }
     },
@@ -249,15 +135,13 @@
       "ko": {
         "title": "LottoHex 블록 번호",
         "body": [
-          "판매점이 있는 LottoHex 블록마다 '경기-0421'처럼 시·도와 번호가 붙었습니다. 한 번 붙은 번호는 바뀌지 않습니다.",
-          "블록 창의 링크 단추로 그 블록 주소를 복사해 보낼 수 있고, 검색창에 블록 번호를 넣으면 그 블록으로 갑니다."
+          "판매점이 있는 블록마다 '경기-0421'처럼 시 · 도와 번호가 붙었습니다. 블록 창에서 주소를 복사해 보내거나, 검색창에 번호를 넣어 그 블록으로 갈 수 있습니다."
         ]
       },
       "en": {
         "title": "LottoHex block numbers",
         "body": [
-          "Every LottoHex block with a retailer now has a number with its province, like '경기-0421'. A number never changes once given.",
-          "Copy a block's link from its panel to share it, or type a block number into the search box to go there."
+          "Every block with a retailer has a number with its province, like '경기-0421'. Copy a block's link from its panel to share it, or type the number into search to go there."
         ]
       }
     }
