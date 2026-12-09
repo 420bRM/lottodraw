@@ -66,7 +66,8 @@ Sheetdock 규칙은 TrueVolumes 기준보다 먼저다.
   - 파일: `project/Main.dc.html`(PC), `Phone.dc.html`(Main 을 390 으로 품음), `Pricing.dc.html`, `Type.dc.html`(글꼴 견본)
   - 원본 글꼴: SUIT Variable(캔버스 `/_blob/` 주소) · IBM Plex Mono. 밖에서 풀면 대체 글꼴로 그려진다.
 - **글**:
-  - 합니다체.
+  - 합니다체. 권유 자리(맺음 제목 · 버튼 · 링크)는 '~하세요'(12/09 사용자). 제품 이름은 Plotkit(옛 이름 Sheetdock).
+  - 한 · 영 짝은 `docs/ui-review.md` L 절과 `node tools/i18n_pairs.js`(12/09).
   - 꾸밈 · 번역투 · 광고형 제목 · 느낌표 · 대시를 쓰지 않는다(G1–G5).
   - 용어집 말은 하나로 부른다: 시트별 PDF, 묶음 PDF, 도곽, 바인딩, 결과 폴더(G6 · G8).
   - 한국어 쪽에 영어 낱말을 두지 않는다(G11).
