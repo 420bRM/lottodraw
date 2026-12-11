@@ -4031,7 +4031,7 @@ if (STORE_MAP_READY()) {
     if (write(STORE_MAP_BLOCKS, JSON.stringify(storeMapBlocks(STORE_MAP, cellsJson)) + '\n')) changed++;
     if (write(STORE_MAP_GEO, JSON.stringify(storeMapGeo(STORE_MAP)) + '\n')) changed++;
     { const wk = STORES.d.rounds[STORES.last]; const d = draws.find(x => x.round === STORES.last);
-      if (wk && write(STORE_MAP_WEEK, JSON.stringify({ round: STORES.last, date: d ? d.date : null, w1: [...new Set(wk.w1.map(([id]) => id))], n1: STORES.with1.filter(x => x.r1.size === 1 && x.r1.has(STORES.last)).map(x => x.id), w2: [...new Set(wk.w2)] }) + '\n')) changed++; }
+      if (wk && write(STORE_MAP_WEEK, JSON.stringify({ round: STORES.last, date: d ? d.date : null, w1: [...new Set(wk.w1.map(([id]) => id))], w2: [...new Set(wk.w2)] }) + '\n')) changed++; }
     if (write(STORE_MAP_FILE, storeMapPage(STORE_MAP))) changed++;
     if (write(STORE_MAP_TOP_FILE, storeMapPage(STORE_MAP, true))) changed++;
     if (write(LOTTOHEX_FILE, storeMapPage(STORE_MAP, 'hex'))) changed++;

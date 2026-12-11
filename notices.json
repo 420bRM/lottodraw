@@ -5,15 +5,15 @@
       "id": "2026-12-11",
       "date": "2026-12-11",
       "ko": {
-        "title": "이번 주 1등 판매점 표시 W! · N!",
+        "title": "이번 주 1등 판매점 표시 W!",
         "body": [
-          "판매점 지도에서 이번 주 1등이 나온 판매점 위에 W! 말풍선이 뜹니다. 처음으로 1등이 나온 판매점에는 N! 이 뜹니다."
+          "판매점 지도에서 이번 주 1등이 나온 판매점 위에 W! 말풍선이 뜹니다. 누르면 그 판매점 카드가 열립니다."
         ]
       },
       "en": {
-        "title": "This week's 1st-prize markers W! · N!",
+        "title": "This week's 1st-prize marker W!",
         "body": [
-          "On the retailer map, retailers that sold this week's 1st prize show a W! bubble. Retailers with their first-ever 1st prize show N! instead."
+          "On the retailer map, retailers that sold this week's 1st prize show a W! bubble. Tap it to open the retailer card."
         ]
       }
     },
@@ -21,15 +21,15 @@
       "id": "2026-12-10",
       "date": "2026-12-10",
       "ko": {
-        "title": "새 댓글이 달린 판매점 표시 C!",
+        "title": "새 댓글이 달린 판매점 표시 N!",
         "body": [
-          "판매점 지도에서 최근 7일 안에 댓글이 달린 판매점 위에 C! 말풍선이 뜹니다. 누르면 그 판매점 댓글을 볼 수 있습니다."
+          "판매점 지도에서 최근 7일 안에 댓글이 달린 판매점 위에 N! 말풍선이 뜹니다. 누르면 그 판매점 댓글을 볼 수 있습니다."
         ]
       },
       "en": {
-        "title": "New-comment marker C!",
+        "title": "New-comment marker N!",
         "body": [
-          "On the retailer map, retailers with a comment in the last 7 days show a C! bubble. Tap it to read the comments."
+          "On the retailer map, retailers with a comment in the last 7 days show an N! bubble. Tap it to read the comments."
         ]
       }
     },
