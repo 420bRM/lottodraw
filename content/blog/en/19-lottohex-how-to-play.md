@@ -18,9 +18,9 @@ Whoever has visited the most retailers in a block holds it. On a tie, whoever vi
 ## Getting started
 
 1. Sign in with Google and choose a nickname. You appear in LottoHex by nickname.
-2. Open [LottoHex](/lottohex.html), tap "Join" and agree to the notice.
-3. Agree separately to location use (14 or older). Once you agree, the map opens with your location on.
-4. Go to a retailer and, within 50 m, tap "I've been here" on its card. Once your location is verified, the visit is recorded and counts towards that block.
+2. Open [LottoHex](/lottohex.html), tap "Join" and agree to the notice (19 or older).
+3. Agree separately to location use. Once you agree, the map opens with your location on.
+4. Go to a retailer and, within 50 m, tap "Capture!" on its card. Once your location is verified, the visit is recorded and counts towards that block.
 
 {{figure lottohex-card}}
 
@@ -28,12 +28,14 @@ Whoever has visited the most retailers in a block holds it. On a tie, whoever vi
 
 - If someone visits more retailers in a block, the block is theirs. On a tie, the most recent visitor wins.
 - Win a lost block back with "Visited again today" on the card of a retailer in that block. Once a day per retailer.
+- On the 3D map, ⚔️ marks blocks that changed hands in the last 7 days and 🛡️ marks blocks whose holder fought off a challenge. Tap ⚔️ to see who took the block from whom, or 🛡️ to see how many players tried.
 - On a phone, the "To do" tab in the bottom sheet lists blocks to defend and blocks one visit away. The "Collection" tab gathers the blocks you have visited.
 - Each player gets a random block skin (two colours and a pattern), which you can change for 30 pts.
 
 ## Points and the quarterly ranking
 
 - Visits verified by location: 10 pts each. Once a day per retailer, up to 50 pts a day.
+- Bonuses: verify at this draw's 1st-prize retailer for 30 extra pts, or a 2nd-prize retailer for 10 (once per retailer per draw). Verify at a retailer inside a block you hold for 0.5 extra pts. Bonuses only come with a visit that earned visit points.
 - Block points: 0.1 pts a day for each block you hold, counted just after midnight each day from the blocks held then (operators excluded).
 - Blocks are never cleared. At the start of each quarter (1 January, April, July and October) the Map ranking at that moment is finalised and kept.
 - Quarterly rewards: 1st 1,000 · 2nd 500 · 3rd 300 · 4th–10th 100 pts (operators excluded).
@@ -43,7 +45,7 @@ Whoever has visited the most retailers in a block holds it. On a tie, whoever vi
 
 ## How your location is handled
 
-Your location (latitude, longitude and accuracy) is taken once, at the moment you tap "I've been here"; the server checks that you are within 50 m of that retailer and discards the coordinates straight away. Only the verified retailer and the time are kept. The dot showing you on the map stays on your phone and is never sent to us.
+Your location (latitude, longitude and accuracy) is taken once, at the moment you tap "Capture!" or "Visited again today"; the server checks that you are within 50 m of that retailer and discards the coordinates straight away. Only the verified retailer and the time are kept. The dot showing you on the map stays on your phone and is never sent to us.
 
 Others see only block holders' nicknames, block skins, visit counts per block and the Map ranking. Which retailers you visited, and when, is never shown. You can withdraw location consent at any time in My page, and the visits verified by location are then deleted. Details are in [section 8 of the terms](/terms.html#location) and [section 5 of the privacy policy](/privacy.html#location).
 

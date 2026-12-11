@@ -70,7 +70,7 @@
 //
 // 이름·사진은 받지 않는다. 이메일은 "로그인한 계정" 표시, 문의 응대, 회원이 켠 "추첨 결과 메일"에만 쓴다.
 
-import { seasonOf, prevSeason, computeTerritory, publicTerritory, seasonRecord, cellMap, storeGeoFull, FIRST_SEASON, VISIT_DAILY, kstDay as kstDate, GEO_TRIES, GEO_LOG_DAYS } from './territory.js';
+import { seasonOf, prevSeason, computeTerritory, publicTerritory, seasonRecord, cellMap, storeGeoFull, blockSido, FIRST_SEASON, VISIT_DAILY, kstDay as kstDate, GEO_TRIES, GEO_LOG_DAYS } from './territory.js';
 import { milestonePoints, evaluate, myTitles, selTitle, titleName, feedTitles } from './titles.js';
 
 export const SESSION_DAYS = 30;
@@ -334,7 +334,8 @@ export class Community {
             const t = await this.terrNow(site);
             held = Object.keys(t.cells).filter(c => t.cells[c].sub === user.sub);
         }
-        const r = evaluate(user, { cellOf: cm, geo: g.map, regions: g.regions, held, pioneer: !!pioneer, now });
+        const blocks = held && held.length ? await blockSido(site).catch(() => null) : null;   // 지주 — 못 받으면 이번엔 건너뛴다
+        const r = evaluate(user, { cellOf: cm, geo: g.map, regions: g.regions, held, blocks, pioneer: !!pioneer, now });
         // 칭호 소식(2026-11-14 사장님 — "칭호 얻었을 때도 이벤트 띠에"): LottoHex 참여자만, 점령 소식과 같은 hxf 에 { tt: 1, tn, th, ta }.
         // 지역 · 숨은 칭호는 이름 없이 개수만(feedTitles). 방금 같은 인증으로 점령 소식이 들어갔으면 그 뒤(띠에서 점령 → 칭호 차례로 읽히게)
         const ft = held && r.titles.length ? feedTitles(r.titles) : null;
