@@ -2052,13 +2052,13 @@ function blogFigures() {
     try { E = JSON.parse(read('content/blog/data/store-sales.json')); } catch (e) { return out; }
     return Object.assign(out, { 'store-sales-flow': salesFlow(E), 'store-sales-range': salesRangeChart(E), 'store-sales-bell': salesBellChart(E), 'store-sales-check': salesCheckChart(E) });
 }
-// 블로그 화면 사진(img/blog/*.jpg, 2026-11-09 — 글 19 "로땅 하는 법"). 사진은 tools/oneoff/shot-lottohex.mjs 로 찍었다(지도는 실제, 별명 · 칸은 예시).
+// 블로그 화면 사진(img/blog/*.jpg, 2026-11-09 — 글 19 "로땅 하는 법"). 사진은 tools/oneoff/shot-lottohex.mjs 로 찍었다(별명 · 칸은 예시). 2026-12-11 로땅 화면으로 다시 — 이 환경은 지도 타일이 막혀 일회용 Actions 워크플로(shot-lottohex.yml, 찍고 지움)로 찍었다.
 // 파일이 없으면 그 그림은 빠진다(빌드가 경고하고 자리를 비운다)
 const BLOG_SHOTS = {
     'lottohex-map': ['lottohex-map.jpg', '로땅 밤 지도 — 서울 종로 둘레 육각 블록을 참여자들이 나눠 가진 모습', 'LottoHex night map — hexagon blocks around Jongno, Seoul held by players',
         '로땅 화면(휴대폰). 블록마다 주인의 별명과 다녀온 판매점 수, 색 없는 블록은 회색지대입니다. 별명과 블록은 설명을 위한 예시입니다.', 'LottoHex on a phone. Each block shows its holder and the number of retailers visited; uncoloured blocks are the grey zone. Nicknames and blocks are examples.', 'is-phone'],
-    'lottohex-card': ['lottohex-card.jpg', '판매점 카드 — 다녀왔어요를 누르고 위치로 확인된 모습(+10P)', 'Retailer card — a visit verified by location (+10 pts)',
-        '판매점 50m 안에서 "다녀왔어요"를 누르면 위치로 확인하고 10P를 드립니다(화면 예시).', 'Tap "I\'ve been here" within 50 m of the retailer: your location is checked and you earn 10 pts (example screen).', 'is-crop'],
+    'lottohex-card': ['lottohex-card.jpg', '판매점 카드 — 점령하기!를 누르고 위치로 확인된 모습(+10P)', 'Retailer card — a visit verified by location (+10 pts)',
+        '판매점 50m 안에서 "점령하기!"를 누르면 위치로 확인하고 10P를 드립니다(화면 예시).', 'Tap "Capture!" within 50 m of the retailer: your location is checked and you earn 10 pts (example screen).', 'is-crop'],
     'lottohex-rank': ['lottohex-rank.jpg', 'Map 랭킹 — 차지한 블록 수와 다녀온 판매점 수', 'Map ranking — blocks held and retailers visited',
         'Map 랭킹은 차지한 블록 수 순서입니다. 분기가 끝나면 확정해 1~10위에 포인트를 드립니다(별명은 예시).', 'The Map ranking is ordered by blocks held. At the end of each quarter it is finalised and the top 10 earn points (nicknames are examples).', 'is-crop'],
 };
@@ -3036,7 +3036,7 @@ function storeMapBlocks(md, cellsJson) {
 // { 판매점 번호: [위도, 경도, 지역 번호, 표시?] } 소수 다섯째 자리(약 1m).
 // 칭호(2026-11-09, worker/src/titles.js)도 이 파일로 센다: regions[지역 번호] = [시·도, 시·군·구, 칭호에 쓰는 이름]. 시·군·구는 주소의 첫 낱말
 // ("수원시 장안구" → "수원시"), 세종은 시·도 이름. 여러 시·도에 같은 이름이 있으면(중구 · 동구 …) 이름에 시·도를 붙인다("대구 중구").
-// 표시: 1 섬(울릉 · 옹진 · 신안 · 완도군), 2 고속도로 휴게소(상호에 "휴게소") — 숨은 칭호
+// 표시(비트 — 둘 이상이면 더한 값): 1 섬(울릉 · 옹진 · 신안 · 완도군), 2 고속도로 휴게소(상호에 "휴게소"), 4 이색 판매점(지도 🏆 목록 md.fun — 2026-12-11 인디아나존스) — 숨은 칭호
 const STORE_MAP_GEO = 'store-map-geo.json';
 // 이번 회차(가장 최근 추첨) 1등 · 2등 판매점 번호 — Worker 가 LottoHex 추가 보상(POINTS.weekWin1 · weekWin2)에 쓴다(2026-12-03 사장님). 다음 추첨 뒤 정기 갱신이 바꾼다
 const STORE_MAP_WEEK = 'store-map-week.json';
@@ -3045,6 +3045,8 @@ const STORE_MAP_PLACES = 'store-map-places.json';
 // 역(2026-11-10): tools/make-stations.mjs 가 OpenStreetMap(ODbL)에서 뽑아 한 번 만든 파일 — 검색창 역 찾기 · 지도 역 표시
 const STORE_MAP_STATIONS = 'store-map-stations.json';
 const STORE_MAP_LINES = 'store-map-lines.json';   // 전철 노선 선(같은 스크립트, 실제 선로 모양 · 노선 색)
+// 학교(2026-12-11): tools/make-schools.mjs 가 OpenStreetMap(ODbL)에서 뽑아 한 번 만든 파일 — 검색창 학교 찾기
+const STORE_MAP_SCHOOLS = 'store-map-schools.json';
 const ISLAND_GU = /^(울릉군|옹진군|신안군|완도군)$/;
 function storeMapGeo(md) {
     const out = {}, r5 = v => Math.round(v * 1e5) / 1e5;
@@ -3061,12 +3063,14 @@ function storeMapGeo(md) {
         rIdx.set(k, regions.length);
         regions.push([si, g, sidoOfGu.get(g).size > 1 || g === si ? (g === si ? si : si + ' ' + g) : g]);
     });
+    const funIds = new Set();   // 이색 판매점(두 곳 짝은 둘 다)
+    for (const f of md.fun || []) for (const ref of [f.ref, f.ref2]) if (ref) { const id = ref[0] === 'w' ? md.ids[ref[1]] : md.all && md.all.ids[ref[1]]; if (id) funIds.add(id); }
     for (const [id, lat, lng, si, gu, name] of pts) {
-        const g = guOf(si, gu), flag = ISLAND_GU.test(g) ? 1 : /휴게소/.test(name || '') ? 2 : 0;
+        const g = guOf(si, gu), flag = (ISLAND_GU.test(g) ? 1 : 0) | (/휴게소/.test(name || '') ? 2 : 0) | (funIds.has(id) ? 4 : 0);
         out[id] = [r5(lat), r5(lng), rIdx.get(si + ' ' + g)].concat(flag ? [flag] : []);
     }
     const keys = Object.keys(out).sort();
-    return { note: '판매점 번호 → [위도, 경도, 지역 번호, 표시(1 섬 · 2 휴게소)] (공개된 사업장 위치, 폐점 제외). 위치 인증 50m 판정 · 칭호용', regions, stores: Object.fromEntries(keys.map(k => [k, out[k]])) };
+    return { note: '판매점 번호 → [위도, 경도, 지역 번호, 표시(비트: 1 섬 · 2 휴게소 · 4 이색 판매점)] (공개된 사업장 위치, 폐점 제외). 위치 인증 50m 판정 · 칭호용', regions, stores: Object.fromEntries(keys.map(k => [k, out[k]])) };
 }
 const ALL_SHOPS = (() => { try { return JSON.parse(fs.readFileSync(path.join(ROOT, 'shops-all.json'), 'utf8')); } catch (e) { return null; } })();
 // 좌표가 있는 판매점이 1,000곳을 넘을 때만 지도 페이지 · 링크를 만든다(좌표를 받기 전 자료에서는 만들지 않는다)
@@ -3141,7 +3145,7 @@ function storeMapFun(md) {
     w1.forEach((a, i) => { for (let j = i + 1; j < w1.length && (w1[j].lat - a.lat) * 111320 < 300; j++) { const d = dist(a, w1[j]); if (d > 1 && (!pair || d < pair.d)) pair = { a, b: w1[j], d }; } });
     if (pair) out.push(Object.assign(item('pair', '👯', '1등 판매점끼리 가장 가까운 곳', 'Closest 1st-prize pair', pair.a,
         `${pair.a.name} ↔ ${pair.b.name}, ${Math.round(pair.d)}m 거리 · 두 곳 다 1등이 나왔습니다`, `${pair.a.name} ↔ ${pair.b.name}, ${Math.round(pair.d)} m apart · both sold a 1st prize`, 17),
-        { name: `${pair.a.name} · ${pair.b.name}` }));
+        { name: `${pair.a.name} · ${pair.b.name}`, ref2: pair.b.ref }));   // ref2: 짝의 다른 한 곳(칭호 표시 — storeMapGeo)
     // 판매점이 가장 몰린 곳(1등이 나온 곳 둘레 500m)
     let dense = null;
     w1.forEach(a => { let c = 0; for (const b of byLat) if (Math.abs(b.lat - a.lat) < 0.005 && dist(a, b) < 500) c++; if (!dense || c > dense.c) dense = { a, c }; });
@@ -3253,7 +3257,7 @@ function lottohexAboutHtml(md, snap) {
             <summary data-i18n-en="About LottoHex · this week">로땅 안내 · 이번 주</summary>
             <div class="sm-hexabout-body">
             <h2 data-i18n-en="What is LottoHex?">로땅이란?</h2>
-            ${pEn('로땅(로또 땅따먹기)는 로또 판매점 지도 위 육각형 블록(가운데서 꼭짓점까지 0.6km, 끝에서 끝까지 걸어서 15분쯤)을 차지하는 무료 땅따먹기 게임입니다. 판매점 50m 안에서 판매점 카드의 "점령하기!"를 누르면 위치로 인증됩니다. 블록 안에서 다녀온 판매점이 가장 많은 사람이 그 블록의 주인이 됩니다. 복권을 살 필요는 없습니다.',
+            ${pEn('로땅(로또 땅따먹기, 옛 이름 로또헥스)은 로또 판매점 지도 위 육각형 블록(가운데서 꼭짓점까지 0.6km, 끝에서 끝까지 걸어서 15분쯤)을 차지하는 무료 땅따먹기 게임입니다. 판매점 50m 안에서 판매점 카드의 "점령하기!"를 누르면 위치로 인증됩니다. 블록 안에서 다녀온 판매점이 가장 많은 사람이 그 블록의 주인이 됩니다. 복권을 살 필요는 없습니다.',
                 'LottoHex is a free turf game on the lotto retailer map: the map is split into hexagon blocks (0.6 km centre to corner, about a 15-minute walk across). Tap "Capture!" on a retailer\'s card within 50 m of it and your visit is verified by location; whoever has visited the most retailers in a block holds it. No purchase needed.')}
             <h2 data-i18n-en="How to play">하는 법</h2>
             <ol>
@@ -3281,7 +3285,7 @@ function lottohexAboutHtml(md, snap) {
             </ul>
             <h2 data-i18n-en="Titles">칭호</h2>
             <ul>
-                ${li('인증한 방문으로 칭호를 얻어 칭호 도감에 모읍니다: 방문(초보탐험가 · 동네 탐험가 …), 영역(첫 깃발 · 세력확장자 · 영주 …), 블록 모양(삼각지 · 일자 진격 · 왕지렁이 · 벌집 · 도넛 …), 지역(마포구 단골 · 전문가 · 터줏대감, 시·도 완주, 팔도유람), 숨은 칭호', 'Verified visits earn titles for your collection: visits (Rookie Explorer …), territory (First Flag, Expansionist, Lord …), block shapes (Triangle, Straight Ahead, Giant Worm, Honeycomb, Donut …), regions (district Regular · Expert · Local Legend, province Complete, Grand Tour) and hidden titles')}
+                ${li('인증한 방문으로 칭호를 얻어 칭호 도감에 모읍니다: 방문(초보탐험가 · 동네 탐험가 …), 영역(첫 깃발 · 세력확장자 · 영주 …), 블록 모양(삼각지 · 일자 진격 · 왕지렁이 · 벌집 · 도넛 …), 지역(마포구 단골 · 전문가 · 터줏대감, 시·도 완주, 팔도유람), 지주(한 시·도 블록의 3 · 10 · 25 · 50%를 동시에 차지 — 지주_대전시 · 대지주 · 맹주 · 지배자), 숨은 칭호', 'Verified visits earn titles for your collection: visits (Rookie Explorer …), territory (First Flag, Expansionist, Lord …), block shapes (Triangle, Straight Ahead, Giant Worm, Honeycomb, Donut …), regions (district Regular · Expert · Local Legend, province Complete, Grand Tour), landowner (hold 3 · 10 · 25 · 50% of a province\'s blocks at once — Daejeon Landowner, Great Landowner, Overlord, Ruler) and hidden titles')}
                 ${li('얻은 칭호 하나를 골라 별명 앞에 달면 Map 랭킹 · 블록 · 회원 랭킹 페이지에 보입니다.', 'Pick one of your titles to show before your nickname on the Map ranking, blocks and the member ranking page.')}
             </ul>
             ${week}
@@ -3301,7 +3305,7 @@ function storeMapPage(md, variant) {
     const title = hex ? '로땅(로또 땅따먹기) · 로또 판매점 땅따먹기 — 육각 블록 차지 · Map 랭킹 | lottodraw.kr'
         : top ? `로또 판매점 TOP 50 지도 · 1등이 가장 많이 나온 50곳 (${first}~${last}회) | lottodraw.kr`
         : `로또 판매점 지도 · 1등 · 2등 나온 곳 전국 지도 (${first}~${last}회) | lottodraw.kr`;
-    const desc = hex ? '로땅(로또 땅따먹기)는 로또 판매점에 직접 다녀와 위치로 인증하고, 지도 위 육각형 블록을 차지하는 무료 땅따먹기 게임입니다. 블록 안에서 다녀온 판매점이 가장 많은 사람이 주인이 되고, 분기마다 Map 랭킹을 확정해 1~10위에 포인트를 드립니다. 복권을 살 필요는 없습니다.'
+    const desc = hex ? '로땅(로또 땅따먹기, 옛 이름 로또헥스)은 로또 판매점에 직접 다녀와 위치로 인증하고, 지도 위 육각형 블록을 차지하는 무료 땅따먹기 게임입니다. 블록 안에서 다녀온 판매점이 가장 많은 사람이 주인이 되고, 분기마다 Map 랭킹을 확정해 1~10위에 포인트를 드립니다. 복권을 살 필요는 없습니다.'
         : top ? `로또 1등이 가장 많이 나온 판매점 50곳을 지도 위 별로 봅니다(${first}~${last}회, 매주 갱신). 많이 팔린 곳일 가능성이 클 뿐, 어디서 사든 당첨 확률은 같습니다.`
         : `로또 1등 · 2등이 나온 판매점 ${fmt(md.rows.length)}곳을 전국 지도(3D · 2D)에서 봅니다(${first}~${last}회, 매주 갱신). 점이 클수록 1등 · 2등이 많이 나온 곳 — 많이 팔린 곳일 가능성이 큽니다. 어디서 사든 당첨 확률은 같습니다.`;
     const v = f => `${f}?v=${fingerprint(f)}`;
@@ -3313,7 +3317,7 @@ function storeMapPage(md, variant) {
     const pageFile = hex ? LOTTOHEX_FILE : STORE_MAP_FILE;   // canonical: 로땅 는 자기 자신, TOP 50 공유 주소는 판매점 지도
     const ld = hex ? { '@context': 'https://schema.org', '@graph': [
         // 게임 성격을 알리는 용도(2026-11-09). 평점 · 리뷰는 실제 자료가 없어 넣지 않는다
-        { '@type': 'WebApplication', name: '로땅', alternateName: ['LottoHex', '로또 땅따먹기', '로또 판매점 땅따먹기'], url: `${SITE}/${LOTTOHEX_FILE}`, description: desc,
+        { '@type': 'WebApplication', name: '로땅', alternateName: ['LottoHex', '로또헥스', '로또 땅따먹기', '로또 판매점 땅따먹기']   /* 로또헥스: 옛 한글 이름(2026-12-05 까지) — 그 이름으로 찾는 사람 */, url: `${SITE}/${LOTTOHEX_FILE}`, description: desc,
             applicationCategory: 'GameApplication', operatingSystem: 'Web', inLanguage: ['ko', 'en'], isAccessibleForFree: true,
             offers: { '@type': 'Offer', price: 0, priceCurrency: 'KRW' }, dateModified: (snap && snap.at) || UPDATED,
             publisher: { '@type': 'Organization', name: 'lottodraw.kr', url: SITE + '/' } },
@@ -3363,7 +3367,7 @@ function storeMapPage(md, variant) {
     ${CF_BEACON_MAP}
 </head>
 <body class="sm-full">
-<main class="sm-wrap${hex ? ' is-hex' : ''}" id="sm"${top ? ' data-top="1"' : ''}${hex ? ' data-hex="1"' : ''} data-src="${STORE_MAP_DATA}?v=${fingerprint(STORE_MAP_DATA)}"${md.all ? ` data-all="${STORE_MAP_ALL}?v=${fingerprint(STORE_MAP_ALL)}"` : ''} data-rounds="${STORE_MAP_ROUNDS}?v=${fingerprint(STORE_MAP_ROUNDS)}" data-ids="${STORE_MAP_IDS}?v=${fingerprint(STORE_MAP_IDS)}"${fs.existsSync(path.join(ROOT, STORE_MAP_WEEK)) ? ` data-week="${STORE_MAP_WEEK}?v=${fingerprint(STORE_MAP_WEEK)}"` : ''}${fs.existsSync(path.join(ROOT, STORE_MAP_BLOCKS)) ? ` data-blocks="${STORE_MAP_BLOCKS}?v=${fingerprint(STORE_MAP_BLOCKS)}"` : ''}${fs.existsSync(path.join(ROOT, STORE_MAP_PLACES)) ? ` data-places="${STORE_MAP_PLACES}?v=${fingerprint(STORE_MAP_PLACES)}"` : ''}${fs.existsSync(path.join(ROOT, STORE_MAP_STATIONS)) ? ` data-stations="${STORE_MAP_STATIONS}?v=${fingerprint(STORE_MAP_STATIONS)}"` : ''}${fs.existsSync(path.join(ROOT, STORE_MAP_LINES)) ? ` data-lines="${STORE_MAP_LINES}?v=${fingerprint(STORE_MAP_LINES)}"` : ''}>
+<main class="sm-wrap${hex ? ' is-hex' : ''}" id="sm"${top ? ' data-top="1"' : ''}${hex ? ' data-hex="1"' : ''} data-src="${STORE_MAP_DATA}?v=${fingerprint(STORE_MAP_DATA)}"${md.all ? ` data-all="${STORE_MAP_ALL}?v=${fingerprint(STORE_MAP_ALL)}"` : ''} data-rounds="${STORE_MAP_ROUNDS}?v=${fingerprint(STORE_MAP_ROUNDS)}" data-ids="${STORE_MAP_IDS}?v=${fingerprint(STORE_MAP_IDS)}"${fs.existsSync(path.join(ROOT, STORE_MAP_WEEK)) ? ` data-week="${STORE_MAP_WEEK}?v=${fingerprint(STORE_MAP_WEEK)}"` : ''}${fs.existsSync(path.join(ROOT, STORE_MAP_BLOCKS)) ? ` data-blocks="${STORE_MAP_BLOCKS}?v=${fingerprint(STORE_MAP_BLOCKS)}"` : ''}${fs.existsSync(path.join(ROOT, STORE_MAP_PLACES)) ? ` data-places="${STORE_MAP_PLACES}?v=${fingerprint(STORE_MAP_PLACES)}"` : ''}${fs.existsSync(path.join(ROOT, STORE_MAP_STATIONS)) ? ` data-stations="${STORE_MAP_STATIONS}?v=${fingerprint(STORE_MAP_STATIONS)}"` : ''}${fs.existsSync(path.join(ROOT, STORE_MAP_LINES)) ? ` data-lines="${STORE_MAP_LINES}?v=${fingerprint(STORE_MAP_LINES)}"` : ''}${fs.existsSync(path.join(ROOT, STORE_MAP_SCHOOLS)) ? ` data-schools="${STORE_MAP_SCHOOLS}?v=${fingerprint(STORE_MAP_SCHOOLS)}"` : ''}>
     <div class="sm-map" id="sm-map" role="region" aria-label="판매점 지도" data-i18n-attr="aria-label:sm.mapAria"><p class="sm-loading" data-i18n-en="Loading the map…">지도를 불러오는 중…</p></div>
     <!-- 지도 위 가운데: 지금 화면(○○구) 근처 판매점 목록 열기 -->
     <button type="button" class="sm-near-btn" id="sm-near-btn">⟳ <span data-i18n-en="Retailers around here">이 근처 판매점</span></button>
@@ -3476,6 +3480,8 @@ function storeMapPage(md, variant) {
                 `"All others" shows the ${fmt(md.all.rows.length)} of ${fmt(md.all.total)} current lotto retailers with no 1st or 2nd prize on record, as grey dots (source: Donghaeng Lottery retailer search, as of ${md.all.updated}, updated weekly).`, 'sm-small') : ''}
             ${fs.existsSync(path.join(ROOT, STORE_MAP_STATIONS)) ? pEn(`역 이름 · 위치 · 전철 노선과 선로(검색창 역 찾기 · 지도의 역 표시 · 노선 선): © <a href="https://www.openstreetmap.org/copyright" rel="noopener">OpenStreetMap</a> 기여자, ODbL. 노선 색은 각 운영사 노선도의 색입니다.`,
                 `Station names and positions, metro lines and tracks (station search, station markers and line overlay): © <a href="https://www.openstreetmap.org/copyright" rel="noopener">OpenStreetMap</a> contributors, ODbL. Line colours follow each operator's route map.`, 'sm-small') : ''}
+            ${fs.existsSync(path.join(ROOT, STORE_MAP_SCHOOLS)) ? pEn(`학교 이름 · 위치(검색창 학교 찾기): © <a href="https://www.openstreetmap.org/copyright" rel="noopener">OpenStreetMap</a> 기여자, ODbL.`,
+                `School names and positions (school search): © <a href="https://www.openstreetmap.org/copyright" rel="noopener">OpenStreetMap</a> contributors, ODbL.`, 'sm-small') : ''}
             ${pEn(`검색창의 지역 찾기(시·도 · 시·군·구 · 읍·면·동)와 지도에 보이는 시·도 · 시·군·구 · 읍·면·동 이름은 통계청 통계지리정보서비스(SGIS)가 공공누리 제1유형으로 개방한 행정동 경계를 가공한 자료(<a href="https://github.com/vuski/admdongkor" rel="noopener">vuski/admdongkor</a>, CC BY 4.0)에서 이름과 위치만 뽑아 씁니다.`,
                 `Area search (province, city/district, neighbourhood) and the area names shown on the map use names and positions taken from administrative-dong boundaries released by Statistics Korea SGIS under KOGL Type 1, as modified by <a href="https://github.com/vuski/admdongkor" rel="noopener">vuski/admdongkor</a> (CC BY 4.0).`, 'sm-small')}
             ${pEn(`<a href="${LOTTOHEX_FILE}"><b>로땅</b></a> — 판매점에 다녀와 위치로 인증하고 육각 블록을 차지하는 땅따먹기 게임(Map 랭킹 · 분기 보상).`,

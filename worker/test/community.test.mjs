@@ -839,7 +839,9 @@ test('포인트로 이용권(2026-11-24): 1일 30P · 이번 회차 70P · 30일
     assert.equal(new Date((p.expiresAt + 9 * 3600) * 1000).getUTCDay(), 0, '일요일 0시(토요일 밤 12시)에 끝난다');
     assert.equal((await me()).user.score.spent, 400);
     assert.equal(env.COMMUNITY._m.get('u:A').ppassN, 3);
-    assert.equal((await pass('lifetime')).status, 409, '모르는 종류는 1일로 본다 — 이번 회차가 남아 있어 안 연다');
+    // 모르는 종류는 1일로 본다 — 이번 회차가 하루보다 많이 남았으면 안 연다. 한국 토요일에는 이번 회차가 하루도 안 남아 1일이 더 길어 연다(더 길게만 다시 연다)
+    const roundLeft = p.expiresAt - Math.floor(Date.now() / 1000);
+    assert.equal((await pass('lifetime')).status, roundLeft > 86400 ? 409 : 200, '모르는 종류는 1일로 본다 — 남은 이번 회차보다 길 때만 연다');
 
     // 서명 키가 없어 발급하지 못하면 쓴 포인트를 돌려준다
     const env2 = makeEnv({ SIGNUP_TRIAL_DAYS: '' });   // 서명 키를 만들지 않은 서버
