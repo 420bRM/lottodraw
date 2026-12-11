@@ -1256,7 +1256,8 @@
     }
     async function loadTerr() {
         const A = account();
-        const p = (A && A.session() ? A.call('/api/territory') : fetch(apiBase() + '/api/territory').then(r => (r.ok ? r.json() : Promise.reject(new Error('territory')))));
+        // 로그인했으면 늘 서버에 묻는다(no-store): 로그인 전 공개 응답(1분 캐시)이 브라우저에 남아 있으면 그게 와서 참여했는데도 참여 창이 떴다(2026-12-11 아이폰)
+        const p = (A && A.session() ? A.call('/api/territory', { cache: 'no-store' }) : fetch(apiBase() + '/api/territory').then(r => (r.ok ? r.json() : Promise.reject(new Error('territory')))));
         terrLoading = p;
         try { const r = await p; if (terrLoading === p) terr = r; } catch (e) { if (terrLoading === p) terr = terr || null; }
         if (terrLoading === p) terrLoading = null;
@@ -1628,7 +1629,7 @@
     function askJoin() {
         if (joinAsked || !hexMode || !terr || (terr.me && terr.me.joined)) return;
         const A = account(), u = A && A.session() && A.me() && A.me().user;
-        if (!u) return;
+        if (!u || u.terr || !terr.me) return;   // 계정에 참여 기록이 있거나, 로그인한 답(me)이 아니면 묻지 않는다(2026-12-11 — 로그인 전 응답이 와서 참여자에게 또 떴다)
         let later = 0;
         try { later = Number(localStorage.getItem(HEX_LATER)) || 0; } catch (e) { /* 이 기기에서만 */ }
         if (Date.now() - later < 86400000) return;
