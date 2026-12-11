@@ -2,38 +2,6 @@
   "note": "공지사항(2026-11-30 사장님). notice.html(tools/build-static-stats.js 가 만든다)과 머리글 종 단추 · 첫 화면 한 줄(js/theme.js)이 읽는다. 맨 위가 가장 최근. id 는 날짜(같은 날 둘이면 뒤에 -1 · -2, 나중 것이 큰 번호), 한 · 영 둘 다 쓴다. 이용자가 읽을 말로만(파일 이름 · 절차 없이)",
   "items": [
     {
-      "id": "2026-12-11",
-      "date": "2026-12-11",
-      "ko": {
-        "title": "블로그 \"로땅 하는 법\" 새로 고침",
-        "body": [
-          "블로그의 로땅 하는 법 글을 지금 화면에 맞게 고쳤습니다. 점령하기! 단추, ⚔️ 빼앗긴 블록 · 🛡️ 지켜 낸 블록, 1 · 2등 판매점 추가 보상을 더하고 화면 사진도 새로 찍었습니다."
-        ]
-      },
-      "en": {
-        "title": "\"How to play LottoHex\" refreshed",
-        "body": [
-          "The blog guide now matches the current screens: the Capture! button, ⚔️ taken and 🛡️ defended blocks, bonuses for 1st and 2nd-prize retailers, and new screenshots."
-        ]
-      }
-    },
-    {
-      "id": "2026-12-11",
-      "date": "2026-12-11",
-      "ko": {
-        "title": "이번 주 1등 판매점 표시 W!",
-        "body": [
-          "판매점 지도에서 이번 주 1등이 나온 판매점 위에 W! 말풍선이 뜹니다. 처음으로 1등이 나온 곳은 '첫 1등 당첨'도 함께 뜹니다."
-        ]
-      },
-      "en": {
-        "title": "This week's 1st-prize marker W!",
-        "body": [
-          "On the retailer map, retailers that sold this week's 1st prize show a W! bubble. Retailers with their first-ever 1st prize also show 'First 1st prize'."
-        ]
-      }
-    },
-    {
       "id": "2026-12-10",
       "date": "2026-12-10",
       "ko": {
