@@ -7,13 +7,13 @@
       "ko": {
         "title": "이번 주 1등 판매점 표시 W!",
         "body": [
-          "판매점 지도에서 이번 주 1등이 나온 판매점 위에 W! 말풍선이 뜹니다. 누르면 그 판매점 카드가 열립니다."
+          "판매점 지도에서 이번 주 1등이 나온 판매점 위에 W! 말풍선이 뜹니다. 처음으로 1등이 나온 곳은 '첫 1등 당첨'도 함께 뜹니다."
         ]
       },
       "en": {
         "title": "This week's 1st-prize marker W!",
         "body": [
-          "On the retailer map, retailers that sold this week's 1st prize show a W! bubble. Tap it to open the retailer card."
+          "On the retailer map, retailers that sold this week's 1st prize show a W! bubble. Retailers with their first-ever 1st prize also show 'First 1st prize'."
         ]
       }
     },

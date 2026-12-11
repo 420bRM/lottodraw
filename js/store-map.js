@@ -365,6 +365,7 @@
         map.setPaintProperty('st-w2', 'circle-stroke-color', rim('#3b6fd8'));
         if (map.getLayer('st-all')) map.setPaintProperty('st-all', 'circle-stroke-color', rim('#7d8799'));
         if (map.getLayer('st-fresh-dot')) map.setPaintProperty('st-fresh-dot', 'circle-stroke-color', rim('#7d8799'));
+        if (map.getLayer('st-win')) map.setLayoutProperty('st-win', 'icon-image', winIcon());
         if (map.getLayer('terr-name')) map.setPaintProperty('terr-name', 'text-halo-color', on ? 'rgba(10, 14, 22, .9)' : 'rgba(255, 255, 255, .95)');
         if (map.getLayer('terr-sel')) map.setPaintProperty('terr-sel', 'line-color', on ? '#f3f4f6' : '#111827');
         hxColors();
@@ -2675,24 +2676,43 @@
     // ───── 판매점 위 말풍선(사장님): 새 댓글 'N!'(2026-12-10) · 이번 주 1등 'W!'(2026-12-11) ─────
     // N!: 7일 안에 댓글(답글 포함)이 달린 판매점 — 하얀 말풍선 + 노란 N!. 목록은 서버 /api/comments/fresh { 판매점 번호: 마지막 댓글 시각 }(누구나, 1분 캐시).
     //     카드에서 댓글을 읽거나 쓰고 지우면 그 판매점은 바로 고친다(freshFrom).
-    // W!: 이번 회차 1등 판매점(store-map-week.json w1 — 다음 추첨 뒤 빌드가 바꾼다) — 하얀 말풍선 + 빨간 W!(처음 1등도 구분 없이 W!).
+    // W!: 이번 회차 1등 판매점(store-map-week.json w1 — 다음 추첨 뒤 빌드가 바꾼다) — 하얀 말풍선 + 빨간 W!.
+    //     그중 처음 1등(week n1 — 자료 첫 회차 262회부터)은 W! 바로 위에 빨간 글자 '첫 1등 당첨'(바탕 · 말풍선 없이).
     // 둘 다 점 오른쪽 위. 한 판매점에 둘 다면 W! 가 그 자리, N! 은 위아래를 뒤집어 오른쪽 아래(sm-fresh-dn).
     // 판매점 점이 보이는 화면이면 판매점 · LottoHex 모두 보이고, 내 기록 · 로땅만 보기 · TOP 50 에서는 감춘다. 말풍선을 누르면 그 판매점 카드
     const FRESH_DAYS = 7;
     const NET_ID = '51100000';                     // 0등(동행복권 인터넷)
     let freshShops = {};                           // { 판매점 번호: 마지막 댓글 시각 }
     let weekWin = new Set();                       // 이번 회차 1등 판매점 번호
+    let weekFirst = new Set();                     // 그중 처음 1등(위에 '첫 1등 당첨')
     let idAt = null;                               // 번호 → { t, i }
     const BUB_W = 72, BUB_H = 60;                  // 그림 크기(기기 픽셀, pixelRatio 2 → 36 × 30)
     const INK = '#1b2230';
     // 하얀 말풍선: 몸통(둥근 네모) + 왼쪽 아래 꼬리 — 꼬리 끝이 판매점 점을 가리킨다(그림의 왼쪽 아래 = 점 자리).
     // down: 위아래를 뒤집어 꼬리가 왼쪽 위(점 오른쪽 아래에 붙는다). 글자는 뒤집지 않는다.
     // parts: [[글자, 채움 색, 진한 테두리]] — 노랑은 흰 바탕에서 보이게 진한 테두리
-    function bubbleImage(parts, down) {
+    // label: { text, color, halo } — 말풍선 바로 위 한 줄 글자('첫 1등 당첨'). 바탕 · 말풍선 없이 지도 이름표처럼 바탕색 테두리(halo)만.
+    //        그림이 위로 LAB_H 만큼 커질 뿐 왼쪽 아래(꼬리 끝)는 그대로라 점 자리는 같다
+    const LAB_H = 30, LAB_FONT = '800 24px system-ui, -apple-system, "Segoe UI", "Noto Sans KR", sans-serif';
+    function bubbleImage(parts, down, label) {
         const c = document.createElement('canvas');
-        c.width = BUB_W; c.height = BUB_H;
+        const oy = label ? LAB_H : 0;
+        let w = BUB_W;
+        if (label) { const m = c.getContext('2d'); m.font = LAB_FONT; w = Math.max(BUB_W, Math.ceil(12 + m.measureText(label.text).width + 6)); }
+        c.width = w; c.height = BUB_H + oy;
         const g = c.getContext('2d');
+        if (label) {
+            g.font = LAB_FONT;
+            g.textBaseline = 'middle';
+            g.lineJoin = 'round';
+            g.lineWidth = 5;
+            g.strokeStyle = label.halo;
+            g.strokeText(label.text, 12, LAB_H / 2 + 2);
+            g.fillStyle = label.color;
+            g.fillText(label.text, 12, LAB_H / 2 + 2);
+        }
         const x0 = 14, y0 = 4, x1 = BUB_W - 4, y1 = 42, r = 11;
+        g.translate(0, oy);
         if (down) { g.translate(0, BUB_H); g.scale(1, -1); }
         g.beginPath();
         g.moveTo(x0 + r, y0); g.lineTo(x1 - r, y0); g.arcTo(x1, y0, x1, y0 + r, r); g.lineTo(x1, y1 - r); g.arcTo(x1, y1, x1 - r, y1, r);
@@ -2705,7 +2725,7 @@
         g.lineWidth = 3;
         g.strokeStyle = INK;   // 낮 지도(밝은 바탕)에서도 말풍선 테두리가 보이게
         g.stroke();
-        g.setTransform(1, 0, 0, 1, 0, 0);
+        g.setTransform(1, 0, 0, 1, 0, oy);
         g.font = '900 28px system-ui, -apple-system, "Segoe UI", "Noto Sans KR", sans-serif';
         g.textBaseline = 'middle';
         const ws = parts.map(([t]) => g.measureText(t).width);
@@ -2717,8 +2737,11 @@
             g.fillText(t, tx, ty);
             tx += ws[k] + 2;
         });
-        return g.getImageData(0, 0, BUB_W, BUB_H);
+        g.setTransform(1, 0, 0, 1, 0, 0);
+        return g.getImageData(0, 0, w, BUB_H + oy);
     }
+    // 처음 1등 W!: 위 글자 색 · 테두리를 낮 · 밤 바탕에 맞춘 두 장(nightModel 이 고른다)
+    const winIcon = () => ['case', ['==', ['get', 'n'], 1], isNight() ? 'sm-win-first-n' : 'sm-win-first', 'sm-win'];
     function addBubbles() {
         if (map.getLayer('st-fresh')) return;
         const RED = '#d62828', YELLOW = '#ffd400';   // 빨강은 흰 바탕 대비 5:1 — 테두리 없이
@@ -2726,6 +2749,9 @@
         if (!map.hasImage('sm-fresh')) map.addImage('sm-fresh', bubbleImage(N), { pixelRatio: 2 });
         if (!map.hasImage('sm-fresh-dn')) map.addImage('sm-fresh-dn', bubbleImage(N, true), { pixelRatio: 2 });
         if (!map.hasImage('sm-win')) map.addImage('sm-win', bubbleImage(W), { pixelRatio: 2 });
+        const first = T('첫 1등 당첨', 'First 1st prize');   // 판매점 이름표(st-name)와 같은 바탕색 테두리
+        if (!map.hasImage('sm-win-first')) map.addImage('sm-win-first', bubbleImage(W, false, { text: first, color: RED, halo: 'rgba(255, 255, 255, .95)' }), { pixelRatio: 2 });
+        if (!map.hasImage('sm-win-first-n')) map.addImage('sm-win-first-n', bubbleImage(W, false, { text: first, color: '#ff6b6b', halo: 'rgba(10, 14, 22, .9)' }), { pixelRatio: 2 });
         const empty = { type: 'FeatureCollection', features: [] };
         map.addSource('fresh', { type: 'geojson', data: empty });
         map.addSource('win', { type: 'geojson', data: empty });
@@ -2745,7 +2771,7 @@
         });
         map.addLayer({
             id: 'st-win', type: 'symbol', source: 'win',
-            layout: { 'icon-image': 'sm-win', 'icon-anchor': 'bottom-left', 'icon-offset': [1, -1], 'icon-size': size,
+            layout: { 'icon-image': winIcon(), 'icon-anchor': 'bottom-left', 'icon-offset': [1, -1], 'icon-size': size,
                 'icon-allow-overlap': true, 'icon-ignore-placement': true },
         });
         loadFresh();
@@ -2784,6 +2810,7 @@
             if (!r.ok) return;
             const j = await r.json();
             weekWin = new Set(j.w1 || []);
+            weekFirst = new Set(j.n1 || []);
         } catch (e) { return; }
         paintWin();
         paintFresh();
@@ -2803,16 +2830,24 @@
         }
         return features;
     }
+    // 댓글 목록 · 이번 주 1등이 거의 함께 오면 두 번 그린다 — 일반 판매점 자리(needAll)를 기다리다 먼저 시작한 쪽이 늦게 끝날 수 있어
+    // 마지막으로 시작한 것만 올린다(아니면 W! 를 모르는 옛 N! 이 뒤집히지 않고 W! 밑에 깔렸다)
+    const paintSeq = { fresh: 0, win: 0 };
     async function paintFresh() {
         const src = map && map.getSource('fresh');
         if (!src) return;
+        const seq = ++paintSeq.fresh;
         const from = Date.now() - FRESH_DAYS * 86400000;
         const list = Object.keys(freshShops).filter(id => freshShops[id] >= from).map(id => ({ id, props: { at: freshShops[id], w: weekWin.has(id) ? 1 : 0 } }));
-        src.setData({ type: 'FeatureCollection', features: await storePoints(list) });
+        const features = await storePoints(list);
+        if (seq === paintSeq.fresh) src.setData({ type: 'FeatureCollection', features });
     }
     async function paintWin() {
         const src = map && map.getSource('win');
-        if (src) src.setData({ type: 'FeatureCollection', features: await storePoints([...weekWin].map(id => ({ id }))) });
+        if (!src) return;
+        const seq = ++paintSeq.win;
+        const features = await storePoints([...weekWin].map(id => ({ id, props: { n: weekFirst.has(id) ? 1 : 0 } })));
+        if (seq === paintSeq.win) src.setData({ type: 'FeatureCollection', features });
     }
     // 카드에서 댓글 목록을 받을 때마다(쓰고 지운 뒤 포함) 그 판매점을 고친다
     function freshFrom(id, rows) {
