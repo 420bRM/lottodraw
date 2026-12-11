@@ -2052,7 +2052,7 @@ function blogFigures() {
     try { E = JSON.parse(read('content/blog/data/store-sales.json')); } catch (e) { return out; }
     return Object.assign(out, { 'store-sales-flow': salesFlow(E), 'store-sales-range': salesRangeChart(E), 'store-sales-bell': salesBellChart(E), 'store-sales-check': salesCheckChart(E) });
 }
-// 블로그 화면 사진(img/blog/*.jpg, 2026-11-09 — 글 19 "로땅 하는 법"). 사진은 tools/oneoff/shot-lottohex.mjs 로 찍었다(별명 · 칸은 예시). 2026-12-11 로땅 화면으로 다시 — 이 환경은 지도 타일이 막혀 MOCK_TILES=1(길 그림 없는 바탕).
+// 블로그 화면 사진(img/blog/*.jpg, 2026-11-09 — 글 19 "로땅 하는 법"). 사진은 tools/oneoff/shot-lottohex.mjs 로 찍었다(별명 · 칸은 예시). 2026-12-11 로땅 화면으로 다시 — 이 환경은 지도 타일이 막혀 일회용 Actions 워크플로(shot-lottohex.yml, 찍고 지움)로 찍었다.
 // 파일이 없으면 그 그림은 빠진다(빌드가 경고하고 자리를 비운다)
 const BLOG_SHOTS = {
     'lottohex-map': ['lottohex-map.jpg', '로땅 밤 지도 — 서울 종로 둘레 육각 블록을 참여자들이 나눠 가진 모습', 'LottoHex night map — hexagon blocks around Jongno, Seoul held by players',
