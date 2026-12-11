@@ -116,7 +116,7 @@
         ['st-mine', 'st-mine-name'].forEach(id => { if (map.getLayer(id)) map.setLayoutProperty(id, 'visibility', shown.mine && !only && !hx ? 'visible' : 'none'); });
         HX_LAYERS.forEach(id => { if (map.getLayer(id)) map.setLayoutProperty(id, 'visibility', hx && !only ? 'visible' : 'none'); });
         lbOrder();
-        freshVis(only);
+        bubbleVis(only);
         root.classList.toggle('is-terr-only', only);   // 이색 판매점 별(마커)도 감춘다(CSS)
     }
 
@@ -548,7 +548,7 @@
     // 점(LottoHex 는 지름 5~12px)을 정확히 맞혀야만 열리고, 조금 빗나가면 밑의 블록(terr-fill)이 눌렸다.
     // 이제 지도 누르기 하나로: 누른 자리 둘레(손가락 16px · 마우스 4px — 점 자체의 크기는 따로 더해진다)에서 가장 가까운 판매점을 연다. 둘레에 판매점이 없을 때만 블록을 고른다.
     // 판매점 이름표를 눌러도 그 판매점. 거리가 같으면 목록 앞쪽(인터넷 · TOP 50 · 1등 …)이 먼저
-    const TAP_LAYERS = ['st-fresh', 'st-net', 'st-net-top', 'st-top', 'st-w1', 'st-w2', 'st-mine', 'hx-dot', 'st-all',
+    const TAP_LAYERS = ['st-win', 'st-fresh', 'st-net', 'st-net-top', 'st-top', 'st-w1', 'st-w2', 'st-mine', 'hx-dot', 'st-all',
         'st-net-name', 'st-name', 'st-mine-name', 'hx-name', 'st-all-name'];
     let lastPointer = 'mouse';
     function storeAt(pt) {
@@ -559,7 +559,7 @@
         for (const f of map.queryRenderedFeatures([[pt.x - r, pt.y - r], [pt.x + r, pt.y + r]], { layers: ids })) {
             const c = f.geometry && f.geometry.type === 'Point' && f.geometry.coordinates;
             if (!c) continue;
-            const q = map.project(c), d = f.layer.id === 'st-fresh' ? 0 : Math.hypot(q.x - pt.x, q.y - pt.y) + TAP_LAYERS.indexOf(f.layer.id) * 0.01;   // 'N!' 말풍선은 점에서 떨어져 있어 말풍선을 누르면 그 판매점
+            const q = map.project(c), d = /^st-(win|fresh)$/.test(f.layer.id) ? 0 : Math.hypot(q.x - pt.x, q.y - pt.y) + TAP_LAYERS.indexOf(f.layer.id) * 0.01;   // 'N!' · 'W!' 말풍선은 점에서 떨어져 있어 말풍선을 누르면 그 판매점
             if (d < bd) { bd = d; best = f; }
         }
         return best;
@@ -570,9 +570,9 @@
         const f = storeAt(e.point);
         if (!f) return;
         const id = f.layer.id, p = f.properties;
-        if (/^st-net/.test(id)) openNet(false);
+        if (/^st-net/.test(id) || p.t === 'n') openNet(false);
         else if (/^st-all/.test(id)) openAll(Number(p.i), false);
-        else if (/^(st-mine|st-fresh|hx-)/.test(id)) (p.t === 'w' ? open : openAll)(Number(p.i), false);
+        else if (/^(st-mine|st-fresh|st-win|hx-)/.test(id)) (p.t === 'w' ? open : openAll)(Number(p.i), false);
         else open(Number(p.i), false);
     }
     function addStores() {
@@ -627,8 +627,8 @@
             paint: { 'text-color': '#fff', 'text-halo-color': 'rgba(150, 60, 0, .55)', 'text-halo-width': 0.7, 'text-opacity': fadeF() },
         });
         addNet(radius, starSize);
-        addFresh();
-        ['st-w1', 'st-w2', 'st-top', 'st-fresh'].forEach(id => {
+        addBubbles();
+        ['st-w1', 'st-w2', 'st-top', 'st-fresh', 'st-win'].forEach(id => {
             map.on('mouseenter', id, () => { map.getCanvas().style.cursor = 'pointer'; });
             map.on('mouseleave', id, () => { map.getCanvas().style.cursor = ''; });
         });
@@ -2672,73 +2672,97 @@
         window.addEventListener('lottodraw:account', () => { if (shown.terr) refreshTerr(); });
     }
 
-    // ───── 새 댓글 'N!'(2026-12-10 사장님) — 7일 안에 댓글(답글 포함)이 달린 판매점 위에 하얀 말풍선 + 노란 N ─────
-    // 목록은 서버 /api/comments/fresh { 판매점 번호: 마지막 댓글 시각 }(누구나, 1분 캐시). 카드에서 댓글을 읽거나 쓰고 지우면 그 판매점은 바로 고친다(draw).
+    // ───── 판매점 위 말풍선(사장님): 새 댓글 'N!'(2026-12-10) · 이번 주 1등 'W!'(2026-12-11) ─────
+    // N!: 7일 안에 댓글(답글 포함)이 달린 판매점 — 하얀 말풍선 + 노란 N. 목록은 서버 /api/comments/fresh { 판매점 번호: 마지막 댓글 시각 }(누구나, 1분 캐시).
+    //     카드에서 댓글을 읽거나 쓰고 지우면 그 판매점은 바로 고친다(freshFrom).
+    // W!: 이번 회차 1등 판매점(store-map-week.json w1 — 다음 추첨 뒤 빌드가 바꾼다) — 하얀 말풍선 + 주황 W!.
+    // 둘 다 점 오른쪽 위. 한 판매점에 둘 다면 W! 가 그 자리, N! 은 위아래를 뒤집어 오른쪽 아래(sm-fresh-dn).
     // 판매점 점이 보이는 화면이면 판매점 · LottoHex 모두 보이고, 내 기록 · 로땅만 보기 · TOP 50 에서는 감춘다. 말풍선을 누르면 그 판매점 카드
     const FRESH_DAYS = 7;
+    const NET_ID = '51100000';                     // 0등(동행복권 인터넷)
     let freshShops = {};                           // { 판매점 번호: 마지막 댓글 시각 }
-    let freshAt = null;                            // 번호 → { t, i }
-    const FRESH_W = 72, FRESH_H = 60;              // 그림 크기(기기 픽셀, pixelRatio 2 → 36 × 30)
-    function freshImage() {
+    let weekWin = new Set();                       // 이번 회차 1등 판매점 번호
+    let idAt = null;                               // 번호 → { t, i }
+    const BUB_W = 72, BUB_H = 60;                  // 그림 크기(기기 픽셀, pixelRatio 2 → 36 × 30)
+    const INK = '#1b2230';
+    // 하얀 말풍선: 몸통(둥근 네모) + 왼쪽 아래 꼬리 — 꼬리 끝이 판매점 점을 가리킨다(그림의 왼쪽 아래 = 점 자리).
+    // down: 위아래를 뒤집어 꼬리가 왼쪽 위(점 오른쪽 아래에 붙는다). 글자는 뒤집지 않는다.
+    // parts: [[글자, 채움 색, 진한 테두리]] — 노랑 · 주황은 흰 바탕에서 보이게 진한 테두리
+    function bubbleImage(parts, down) {
         const c = document.createElement('canvas');
-        c.width = FRESH_W; c.height = FRESH_H;
+        c.width = BUB_W; c.height = BUB_H;
         const g = c.getContext('2d');
-        // 하얀 말풍선: 몸통(둥근 네모) + 왼쪽 아래 꼬리 — 꼬리 끝이 판매점 점을 가리킨다(그림의 왼쪽 아래 = 점 자리)
-        const x0 = 14, y0 = 4, x1 = FRESH_W - 4, y1 = 42, r = 11;
+        const x0 = 14, y0 = 4, x1 = BUB_W - 4, y1 = 42, r = 11;
+        if (down) { g.translate(0, BUB_H); g.scale(1, -1); }
         g.beginPath();
         g.moveTo(x0 + r, y0); g.lineTo(x1 - r, y0); g.arcTo(x1, y0, x1, y0 + r, r); g.lineTo(x1, y1 - r); g.arcTo(x1, y1, x1 - r, y1, r);
-        g.lineTo(34, y1); g.lineTo(5, FRESH_H - 4); g.lineTo(22, y1);
+        g.lineTo(34, y1); g.lineTo(5, BUB_H - 4); g.lineTo(22, y1);
         g.lineTo(x0 + r, y1); g.arcTo(x0, y1, x0, y1 - r, r); g.lineTo(x0, y0 + r); g.arcTo(x0, y0, x0 + r, y0, r);
         g.closePath();
         g.fillStyle = '#fff';
         g.fill();
         g.lineJoin = 'round';
         g.lineWidth = 3;
-        g.strokeStyle = '#1b2230';   // 낮 지도(밝은 바탕)에서도 말풍선 테두리가 보이게
+        g.strokeStyle = INK;   // 낮 지도(밝은 바탕)에서도 말풍선 테두리가 보이게
         g.stroke();
-        // N! — N 은 노랑(흰 바탕에서 보이게 진한 테두리), ! 는 진한 색
+        g.setTransform(1, 0, 0, 1, 0, 0);
         g.font = '900 28px system-ui, -apple-system, "Segoe UI", "Noto Sans KR", sans-serif';
         g.textBaseline = 'middle';
-        const wN = g.measureText('N').width, wB = g.measureText('!').width, tx = (x0 + x1 - wN - wB - 2) / 2, ty = (y0 + y1) / 2 + 1;
-        g.lineWidth = 5;
-        g.strokeStyle = '#1b2230';
-        g.strokeText('N', tx, ty);
-        g.fillStyle = '#ffd400';
-        g.fillText('N', tx, ty);
-        g.fillStyle = '#1b2230';
-        g.fillText('!', tx + wN + 2, ty);
-        return g.getImageData(0, 0, FRESH_W, FRESH_H);
+        const ws = parts.map(([t]) => g.measureText(t).width);
+        const mid = (y0 + y1) / 2 + 1, ty = down ? BUB_H - mid + 2 : mid;
+        let tx = (x0 + x1 - ws.reduce((m, w) => m + w, 0) - 2 * (parts.length - 1)) / 2;
+        parts.forEach(([t, fill, rim], k) => {
+            if (rim) { g.lineWidth = 5; g.strokeStyle = INK; g.strokeText(t, tx, ty); }
+            g.fillStyle = fill;
+            g.fillText(t, tx, ty);
+            tx += ws[k] + 2;
+        });
+        return g.getImageData(0, 0, BUB_W, BUB_H);
     }
-    function addFresh() {
+    function addBubbles() {
         if (map.getLayer('st-fresh')) return;
-        if (!map.hasImage('sm-fresh')) map.addImage('sm-fresh', freshImage(), { pixelRatio: 2 });
-        map.addSource('fresh', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
+        const N = [['N', '#ffd400', true], ['!', INK, false]], W = [['W', '#f07a1a', true], ['!', '#f07a1a', true]];
+        if (!map.hasImage('sm-fresh')) map.addImage('sm-fresh', bubbleImage(N), { pixelRatio: 2 });
+        if (!map.hasImage('sm-fresh-dn')) map.addImage('sm-fresh-dn', bubbleImage(N, true), { pixelRatio: 2 });
+        if (!map.hasImage('sm-win')) map.addImage('sm-win', bubbleImage(W), { pixelRatio: 2 });
+        const empty = { type: 'FeatureCollection', features: [] };
+        map.addSource('fresh', { type: 'geojson', data: empty });
+        map.addSource('win', { type: 'geojson', data: empty });
         // 일반 판매점 층이 꺼져 있으면 말풍선이 가리킬 점이 없다 — 그 판매점만 일반 판매점과 같은 회색 점으로
         map.addLayer({
             id: 'st-fresh-dot', type: 'circle', source: 'fresh', filter: ['==', ['get', 't'], 'a'],
             paint: { 'circle-radius': ['interpolate', ['linear'], ['zoom'], 5, 1.2, 10, 2.6, 15, 6], 'circle-color': '#7d8799', 'circle-opacity': 0.7,
                 'circle-stroke-color': rim('#7d8799'), 'circle-stroke-width': ['interpolate', ['linear'], ['zoom'], 8, 0, 13, 1] },
         });
+        const size = ['interpolate', ['linear'], ['zoom'], 6, 0.7, 10, 0.85, 13, 1];
+        const dn = ['==', ['get', 'w'], 1];   // 이번 주 1등이기도 하면 뒤집어 오른쪽 아래
         map.addLayer({
             id: 'st-fresh', type: 'symbol', source: 'fresh',
-            layout: { 'icon-image': 'sm-fresh', 'icon-anchor': 'bottom-left', 'icon-offset': [1, -1],
-                'icon-size': ['interpolate', ['linear'], ['zoom'], 6, 0.7, 10, 0.85, 13, 1],
+            layout: { 'icon-image': ['case', dn, 'sm-fresh-dn', 'sm-fresh'], 'icon-anchor': ['case', dn, 'top-left', 'bottom-left'],
+                'icon-offset': ['case', dn, ['literal', [1, 1]], ['literal', [1, -1]]], 'icon-size': size,
                 'icon-allow-overlap': true, 'icon-ignore-placement': true, 'symbol-sort-key': ['get', 'at'] },   // 최근 댓글이 위로
         });
+        map.addLayer({
+            id: 'st-win', type: 'symbol', source: 'win',
+            layout: { 'icon-image': 'sm-win', 'icon-anchor': 'bottom-left', 'icon-offset': [1, -1], 'icon-size': size,
+                'icon-allow-overlap': true, 'icon-ignore-placement': true },
+        });
         loadFresh();
+        loadWeek();
     }
-    // 점 · 별 · 이름표가 나중에 깔려도(일반 판매점 · LottoHex) 말풍선은 맨 위
-    // 점이 보이는 판매점에만: 1등 · 2등 칩, 폐점 칩을 따른다(LottoHex 는 칩과 상관없이 폐점만 뺀다 — hexStoreData). 일반 판매점은 늘(점은 st-fresh-dot)
-    function freshVis(only) {
-        if (!map.getLayer('st-fresh')) return;
+    // 점이 보이는 판매점에만: 1등 · 2등 칩, 폐점 칩을 따른다(LottoHex 는 칩과 상관없이 폐점 · 0등만 뺀다 — hexStoreData). 일반 판매점은 늘(점은 st-fresh-dot)
+    // 점 · 별 · 이름표가 나중에 깔려도(일반 판매점 · LottoHex) 말풍선은 맨 위, W! 가 N! 위
+    const BUB_LAYERS = ['st-fresh-dot', 'st-fresh', 'st-win'];
+    function bubbleVis(only) {
+        if (!map.getLayer('st-win')) return;
         const on = !shown.mine && !only && !shown.top, hx = hexMode && shown.terr;
         const kinds = hx ? [true] : [shown.w1 && ['>', ['get', 'o1'], 0], shown.w2 && ['==', ['get', 'o1'], 0]].filter(Boolean);
-        map.setFilter('st-fresh', ['any', ['==', ['get', 't'], 'a'],
-            ['all', shown.closed && !hx ? true : ['==', ['get', 'closed'], 0], kinds.length ? ['any'].concat(kinds) : false]]);
-        map.setLayoutProperty('st-fresh', 'visibility', on ? 'visible' : 'none');
+        const filter = ['any', ['==', ['get', 't'], 'a'],
+            ['all', shown.closed && !hx ? true : ['==', ['get', 'closed'], 0], kinds.length ? ['any'].concat(kinds) : false, hx ? ['!=', ['get', 't'], 'n'] : true]];
+        ['st-fresh', 'st-win'].forEach(id => { map.setFilter(id, filter); map.setLayoutProperty(id, 'visibility', on ? 'visible' : 'none'); });
         map.setLayoutProperty('st-fresh-dot', 'visibility', on && !shown.all && !hx ? 'visible' : 'none');   // LottoHex 는 hx-dot 이 일반 판매점도 그린다
         const order = map.getLayersOrder();
-        if (order[order.length - 1] !== 'st-fresh') { map.moveLayer('st-fresh-dot'); map.moveLayer('st-fresh'); }
+        if (order.slice(-3).join() !== BUB_LAYERS.join()) BUB_LAYERS.forEach(id => map.moveLayer(id));
     }
     async function loadFresh() {
         const A = account();
@@ -2752,20 +2776,37 @@
         } catch (e) { return; }
         paintFresh();
     }
+    async function loadWeek() {
+        if (!root.dataset.week) return;
+        try { const r = await fetch(root.dataset.week); if (!r.ok) return; weekWin = new Set((await r.json()).w1 || []); } catch (e) { return; }
+        paintWin();
+        paintFresh();
+    }
+    // 판매점 번호 → 지도 점(자리 · 칩 거르기에 쓰는 값)
+    async function storePoints(list) {
+        if (!(await loadIds())) return [];
+        if (!idAt) { idAt = new Map(); ['w', 'a'].forEach(t => (ids[t] || []).forEach((id, i) => idAt.set(id, { t, i }))); }
+        const got = list.map(x => Object.assign({}, x, x.id === NET_ID ? { t: 'n', i: 0 } : idAt.get(x.id))).filter(x => x.t);
+        if (got.some(x => x.t === 'a')) await needAll();   // 일반 판매점 자리(store-map-all.json)
+        const features = [];
+        for (const x of got) {
+            const n = x.t === 'n' && data.net, r = n ? [n.lat, n.lng, n.n1] : x.t === 'w' ? data.rows[x.i] : all && all.rows[x.i];
+            if (!r) continue;
+            const props = Object.assign({ t: x.t, i: x.i, o1: x.t === 'a' ? 0 : r[2], closed: x.t === 'w' && r[7] ? 1 : 0 }, x.props);
+            features.push({ type: 'Feature', geometry: { type: 'Point', coordinates: [r[1], r[0]] }, properties: props });
+        }
+        return features;
+    }
     async function paintFresh() {
         const src = map && map.getSource('fresh');
-        if (!src || !(await loadIds())) return;
-        if (!freshAt) { freshAt = new Map(); ['w', 'a'].forEach(t => (ids[t] || []).forEach((id, i) => freshAt.set(id, { t, i }))); }
+        if (!src) return;
         const from = Date.now() - FRESH_DAYS * 86400000;
-        const list = Object.keys(freshShops).filter(id => freshShops[id] >= from && freshAt.has(id)).map(id => Object.assign({ id, at: freshShops[id] }, freshAt.get(id)));
-        if (list.some(x => x.t === 'a')) await needAll();   // 일반 판매점 자리(store-map-all.json)
-        const features = [];
-        for (const x of list) {
-            const r = x.t === 'w' ? data.rows[x.i] : all && all.rows[x.i];
-            if (r) features.push({ type: 'Feature', geometry: { type: 'Point', coordinates: [r[1], r[0]] },
-                properties: { t: x.t, i: x.i, at: x.at, o1: x.t === 'w' ? r[2] : 0, closed: x.t === 'w' && r[7] ? 1 : 0 } });
-        }
-        src.setData({ type: 'FeatureCollection', features });
+        const list = Object.keys(freshShops).filter(id => freshShops[id] >= from).map(id => ({ id, props: { at: freshShops[id], w: weekWin.has(id) ? 1 : 0 } }));
+        src.setData({ type: 'FeatureCollection', features: await storePoints(list) });
+    }
+    async function paintWin() {
+        const src = map && map.getSource('win');
+        if (src) src.setData({ type: 'FeatureCollection', features: await storePoints([...weekWin].map(id => ({ id }))) });
     }
     // 카드에서 댓글 목록을 받을 때마다(쓰고 지운 뒤 포함) 그 판매점을 고친다
     function freshFrom(id, rows) {
@@ -2792,7 +2833,7 @@
         const id = ids[k] && ids[k][i];
         if (!id) { box.remove(); return; }
         const post = 'shop-' + id;
-        box.innerHTML = '<h4>' + T('댓글', 'Comments') + ' <span class="sm-cmt-n"></span></h4><ol class="sm-cmt-list"></ol><div class="sm-cmt-foot"></div>' +
+        box.innerHTML = '<h4>' + T('댓글', 'Comments') + ' <span class="sm-cmt-n"></span><span class="sm-cmt-new" hidden title="' + T('7일 안에 달린 댓글', 'Comment in the last 7 days') + '"><b>N</b>!</span></h4><ol class="sm-cmt-list"></ol><div class="sm-cmt-foot"></div>' +
             '<p class="sm-cmt-msg" role="status"></p><p class="sm-cmt-rule">' + T('링크 · 연락처 · 홍보 글과 비방은 지웁니다.', 'Links, contacts, ads and abuse are removed.') + '</p>';
         const list = box.querySelector('.sm-cmt-list'), foot = box.querySelector('.sm-cmt-foot'), msg = box.querySelector('.sm-cmt-msg');
         // 답글(2026-10-27 사장님): 한 단계만 — 맨 위 댓글 아래에 모은다. 맨 위 댓글이 지워졌으면 "지운 댓글" 아래에.
@@ -2834,6 +2875,7 @@
         const draw = rows => {
             list.textContent = '';
             box.querySelector('.sm-cmt-n').textContent = rows.length ? String(rows.length) : '';
+            box.querySelector('.sm-cmt-new').hidden = !(rows.reduce((m, c) => Math.max(m, c.at || 0), 0) >= Date.now() - FRESH_DAYS * 86400000);   // 지도 N! 과 같은 기준(2026-12-11 사장님)
             if (!rows.length) { const li = document.createElement('li'); li.className = 'sm-cmt-empty'; li.textContent = T('아직 댓글이 없습니다.', 'No comments yet.'); list.appendChild(li); return; }
             const kids = new Map();
             rows.filter(c => c.to).forEach(c => { if (!kids.has(c.to)) kids.set(c.to, []); kids.get(c.to).push(c); });
