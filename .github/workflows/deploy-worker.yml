@@ -17,6 +17,7 @@ name: deploy-worker
 #         SIGNUP_TRIAL_DAYS (가입 무료 체험 일수, 예: 3. 넣을 때만 처음 가입한 계정에 체험 키를 한 번 준다 — 2026-10-11부터 넣지 않음),
 #         WEEKLY_MAIL_DAILY (추첨 결과 메일을 하루에 몇 통까지. 없으면 80 — Resend 무료 하루 100통 중 20통은 키 메일 몫),
 #         WEEKLY_MAIL_FROM (추첨 결과 메일의 보내는 사람. 없으면 MAIL_FROM)
+#         DROPBOX_APP_KEY, DROPBOX_APP_SECRET, DROPBOX_REFRESH_TOKEN (2026-12-12 — 채팅 보관. Dropbox 앱(앱 폴더 권한)의 키 · 비밀 · 갱신 토큰. 셋 다 있어야 하루 한 번 올린다, worker/src/chatarchive.js)
 # CLOUDFLARE_API_TOKEN 이 없으면 테스트만 하고 배포는 건너뛴다(실패로 표시하지 않는다).
 on:
   push:
@@ -86,10 +87,13 @@ jobs:
           WEEKLY_MAIL_DAILY: ${{ secrets.WEEKLY_MAIL_DAILY }}
           WEEKLY_MAIL_FROM: ${{ secrets.WEEKLY_MAIL_FROM }}
           GH_DISPATCH_TOKEN: ${{ secrets.GH_DISPATCH_TOKEN }}
+          DROPBOX_APP_KEY: ${{ secrets.DROPBOX_APP_KEY }}
+          DROPBOX_APP_SECRET: ${{ secrets.DROPBOX_APP_SECRET }}
+          DROPBOX_REFRESH_TOKEN: ${{ secrets.DROPBOX_REFRESH_TOKEN }}
         run: |
           node -e '
             const names = ["ADMIN_TOKEN","BANK_NAME","BANK_ACCOUNT","BANK_HOLDER","TELEGRAM_BOT_TOKEN","TELEGRAM_CHAT_ID",
-              "NOTIFY_URL","PAYAPP_USERID","PAYAPP_LINKKEY","PAYAPP_LINKVAL","DEPOSIT_HOOK_SECRET","PRICES","LICENSE_PRIVATE_JWK","RESEND_API_KEY","MAIL_FROM","GOOGLE_CLIENT_ID","SIGNUP_TRIAL_DAYS","WEEKLY_MAIL_DAILY","WEEKLY_MAIL_FROM","GH_DISPATCH_TOKEN"];
+              "NOTIFY_URL","PAYAPP_USERID","PAYAPP_LINKKEY","PAYAPP_LINKVAL","DEPOSIT_HOOK_SECRET","PRICES","LICENSE_PRIVATE_JWK","RESEND_API_KEY","MAIL_FROM","GOOGLE_CLIENT_ID","SIGNUP_TRIAL_DAYS","WEEKLY_MAIL_DAILY","WEEKLY_MAIL_FROM","GH_DISPATCH_TOKEN","DROPBOX_APP_KEY","DROPBOX_APP_SECRET","DROPBOX_REFRESH_TOKEN"];
             const out = {};
             names.forEach(n => { if (process.env[n]) out[n] = process.env[n]; });
             require("fs").writeFileSync(process.env.RUNNER_TEMP + "/worker-secrets.json", JSON.stringify(out), { mode: 0o600 });

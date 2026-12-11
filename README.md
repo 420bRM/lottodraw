@@ -342,7 +342,7 @@
      **비회원은 12시간 후 내용 확인**(2026-11-23 사장님 — 로그인 유도): 메시지가 오는 것(별명 · 시각 · 점령 소식 줄)은 비회원에게도 실시간으로 보이지만,
      12시간이 안 된 메시지는 서버가 내용을 빼고 보낸다(`guestPub` → `masked`, `GUEST_DELAY_MS`). 화면은 내용 자리에 "비회원은 12시간 후 확인 가능합니다"(누르면 로그인 창).
      비회원 화면은 5분마다 목록을 다시 받아 12시간이 지난 내용을 채운다(`t: 'hist'`, 서버는 소켓마다 1분에 한 번까지). 로그인하면 바로 내용까지. 오늘이 아닌 메시지는 시각 앞에 날짜.
-     메시지는 **7일 뒤 사라진다**(2026-12-11, 최대 5,000개). 들어오면 최근 50개, 맨 위 "이전 대화 더 보기"로 50개씩(`t: more`). 채팅 원문은 7일이 지나면 지우고 다른 곳(드롭박스 등)에 따로 보관하지 않는다(2026-12-11 사장님). 쓰는 간격 제한 없음(2026-12-11, 그 전 3초 — `GAP_MS`), 200자. 링크·도메인·전화번호·오픈카톡/텔레그램·리딩방/도박 문구는 서버가 막는다.
+     메시지는 **7일 뒤 사라진다**(2026-12-11, 최대 5,000개). 들어오면 최근 50개, 맨 위 "이전 대화 더 보기"로 50개씩(`t: more`). **보관 2년(Dropbox)**(2026-12-12 사장님 — 목적: 이용자 편의 증진): 매시간 예약 실행(`worker/src/chatarchive.js`)이 끝난 한국 날짜를 Dropbox 앱 폴더 `/chat/YYYY/YYYY-MM-DD.json` 에 올리고(시각 · 별명 · 내용 · `u` = 계정 번호 해시 16자, 이메일 · 계정 번호 없음) 730일 지난 날 파일을 지운다. 탈퇴하면 채팅방 메시지를 지우고 보관본에서도 그 회원 것을 걸러 다시 올린다(`arch:erase`, 한 번에 20일치). Dropbox 열쇠 셋(`DROPBOX_APP_KEY` · `DROPBOX_APP_SECRET` · `DROPBOX_REFRESH_TOKEN`)이 없으면 하지 않는다 — 넣는 법은 아래 '할 일'. 처리방침 4번 pv.m10. 쓰는 간격 제한 없음(2026-12-11, 그 전 3초 — `GAP_MS`), 200자. 링크·도메인·전화번호·오픈카톡/텔레그램·리딩방/도박 문구는 서버가 막는다.
      **PC(폭 900px 이상 + 마우스)는 펼친 채로 시작**(2026-10-14 — 그 전에는 빈 방이 망해 보이지 않게 모두 접어 두었다, 검토 문서 「임베드형 휘발성 채팅 위젯」 권고).
      PC 에서 닫으면 그 기기는 다음에도 닫힌 채(`localStorage` 의 `lottodraw.chat.pc` = `0`), 다시 열면 다시 펼침. 저절로 펼칠 때는 입력칸으로 초점을 옮기지 않는다.
      휴대폰 · 태블릿은 접어 둔 채로 시작하고, 이 탭에서 열어 두었으면 다음 페이지에서도 연다(`sessionStorage`). 열려 있을 때만 WebSocket 으로 붙는다(Durable Object 잠들기 API).
@@ -1318,6 +1318,14 @@ Dropbox `260914 클로드` 폴더의 README와 CLAUDE.md는 **실제로 적용�
 - 지도를 열면 최근 7일 안에 댓글이 달린 판매점 점 오른쪽 위에 하얀 말풍선 'N!'(노랑)이 뜨는지(낮 · 밤, 판매점 · 로땅 화면). 말풍선을 누르면 그 판매점 카드가 열리는지
 - 댓글을 새로 달면 그 판매점에 바로 뜨고, 그 댓글을 지워 7일 안 댓글이 없어지면 사라지는지
 - 이번 주 1등 판매점(서울 4곳 등)에 빨간 'W!' 가 뜨고, 처음 1등 5곳(1253회: 성북 일등명당로또방 · 서대문 로또박사 · 부산 광땡복권 · 대전 정부청사복권 · 강릉 유천복권방)은 W! 위에 '첫 1등 당첨'이 뜨고, 댓글도 있는 곳은 N! 이 오른쪽 아래로 뒤집혀 뜨는지. 카드 "댓글 1" 옆 N!
+
+### 🔜 채팅 보관 Dropbox 열쇠 넣기 (2026-12-12 — 넣기 전에는 보관하지 않는다, 채팅방에 남는 7일 안 대화는 넣은 뒤 올라간다)
+1. https://www.dropbox.com/developers/apps → Create app → **Scoped access** → **App folder** → 이름(예: `lottodraw-chat`) → 만들기
+2. Permissions 탭: `files.content.write` · `files.content.read` 켜고 Submit. Settings 탭의 **App key** · **App secret** 적어 두기
+3. 브라우저에서 `https://www.dropbox.com/oauth2/authorize?client_id=<App key>&response_type=code&token_access_type=offline` → 허용 → 나온 코드 복사
+4. 갱신 토큰 받기(터미널): `curl https://api.dropboxapi.com/oauth2/token -d code=<코드> -d grant_type=authorization_code -u <App key>:<App secret>` → 결과의 `refresh_token`
+5. GitHub 저장소 Settings → Secrets → Actions: `DROPBOX_APP_KEY` · `DROPBOX_APP_SECRET` · `DROPBOX_REFRESH_TOKEN` → Actions → `deploy-worker` → Run workflow
+- 파일은 Dropbox `앱/lottodraw-chat/chat/` 아래에 날짜별로 쌓인다. 3 · 4번이 어려우면 Claude 에게 App key 까지만 알려 주고 함께 한다(비밀값은 대화에 붙이지 말고 GitHub 비밀값에만)
 
 ### 🔜 로땅 이름(2026-12-05)
 - 한국어 화면 이름은 **로땅**(영어 · 해외판은 LottoHex, 코드 · 주소 · 문서 안 이름은 LottoHex 그대로). 사전 `brand.hex`

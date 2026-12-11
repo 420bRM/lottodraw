@@ -105,6 +105,45 @@ export class ChatRoom {
             await this.trim();
             return reply({ ok: true, id });
         }
+        // 채팅 보관(chatarchive.js — Worker 예약 실행만 부른다): 올린 마지막 날 · 그날 메시지(시각 · 별명 · 내용 · u)
+        if (url.pathname === '/archive/state') {
+            if (request.method === 'POST') {
+                if (body.last) {
+                    await this.storage.put('arch:last', String(body.last));
+                    if (!(await this.storage.get('arch:first'))) await this.storage.put('arch:first', String(body.last));
+                }
+                if (body.erase !== undefined) await (body.erase ? this.storage.put('arch:erase', body.erase) : this.storage.delete('arch:erase'));
+                return reply({ ok: true });
+            }
+            return reply({ last: (await this.storage.get('arch:last')) || null, first: (await this.storage.get('arch:first')) || null, erase: (await this.storage.get('arch:erase')) || null });
+        }
+        // 탈퇴(Worker deleteMe): 채팅방에 남은 그 회원 메시지를 지우고, 보관본에서도 지우도록 줄을 세운다(chatarchive.js 가 하루치씩 고쳐 올린다)
+        if (url.pathname === '/archive/erase') {
+            const sub = String(body.sub || '');
+            if (!sub) return reply({ error: 'no_sub' }, 400);
+            for (const m of await this.recent(MAX_KEEP)) {
+                if (m.sub === sub) { await this.storage.delete('msg:' + m.id); this.broadcast({ t: 'del', id: m.id }); }
+            }
+            const first = await this.storage.get('arch:first');
+            if (first) {
+                const u = (await sha256('chat:' + sub)).slice(0, 16);
+                const q = (await this.storage.get('arch:erase')) || { us: [] };
+                if (!q.us.includes(u)) q.us.push(u);
+                q.next = first;   // 처음부터 다시 훑는다
+                await this.storage.put('arch:erase', q);
+            }
+            return reply({ ok: true });
+        }
+        if (url.pathname === '/archive/day') {
+            const from = Number(body.from) || 0, to = Number(body.to) || 0;
+            const rows = await this.storage.list({ prefix: 'msg:', start: 'msg:' + String(from).padStart(16, '0'), end: 'msg:' + String(to).padStart(16, '0') });
+            const messages = [];
+            for (const m of rows.values()) {
+                if (m.at < from || m.at >= to) continue;
+                messages.push(Object.assign({ at: m.at, nick: m.nick || null, text: m.text }, m.sub ? { u: (await sha256('chat:' + m.sub)).slice(0, 16) } : {}, m.sys ? { sys: m.sys } : {}, m.staff ? { staff: true } : {}));
+            }
+            return reply({ messages });
+        }
         if (url.pathname === '/banned') return reply({ banned: !!(await this.storage.get('ban:' + body.sub)) });   // 블로그 댓글도 같은 금지를 따른다
         if (url.pathname === '/admin/unban') {
             await this.storage.delete('ban:' + body.sub);
