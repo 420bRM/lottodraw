@@ -697,8 +697,13 @@ test('LottoHex 랭킹(2026-11-16): 블록 0개 참여자도 화면 랭킹 · 내
         const pub = (await call(env, 'GET', '/api/territory')).data;
         assert.equal(pub.players, 3);
         assert.deepEqual(pub.rank.map(r => [r.nick, r.cells, r.stores]), [['블록있음', 1, 2], ['빼앗김', 0, 1], ['아직안함', 0, 0]]);
-        const mine = (await call(env, 'GET', '/api/territory', { headers: auth(b) })).data.me;
+        const mineRes = await call(env, 'GET', '/api/territory', { headers: auth(b) });
+        const mine = mineRes.data.me;
         assert.deepEqual([mine.joined, mine.cells.length, mine.rank], [true, 0, 3], '0블록이어도 순위');
+        // 로그인 전 공개 응답(public 캐시)을 브라우저가 로그인한 요청에 내주지 않게(2026-12-11 아이폰 — 참여했는데 참여 창이 또 떴다)
+        const pubRes = await call(env, 'GET', '/api/territory');
+        assert.match(pubRes.headers.get('Cache-Control'), /public/);
+        for (const h of [pubRes.headers, mineRes.headers]) assert.match(h.get('Vary'), /Authorization/);
         now = kstTime(2027, 1, 1, 0, 17);
         const f = await env.COMMUNITY.get().fetch('https://community/', { method: 'POST', body: JSON.stringify({ op: 'terrFinalize', now }) }).then(r => r.json());
         assert.deepEqual(m.get('ts:2026Q4').rank.map(r => r.nick), ['블록있음'], '확정 순위는 블록이 있는 사람만');

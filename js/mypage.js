@@ -507,7 +507,7 @@
         const wait = row(tr('my.hexBlocks', '내 블록'), tr('my.loading', '불러오는 중…'));
         fill('my-hex', [joinedRow, wait, titles, go(true)]);
         let t = null;
-        try { t = await A.call('/api/territory'); } catch (e) { t = null; }
+        try { t = await A.call('/api/territory', { cache: 'no-store' }); } catch (e) { t = null; }   // 로그인 전 공개 응답(1분 캐시)을 쓰지 않게
         const me = t && t.me;
         if (!me) { wait.querySelector('.my-v').textContent = tr('my.hexLoadFail', '로땅 정보를 불러오지 못했습니다.'); return; }
         const n = me.cells.length, sc = user.score || {};

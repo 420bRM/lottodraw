@@ -2157,7 +2157,9 @@ function allowedOrigin(request, env) {
 }
 
 function corsHeaders(request, env, preflight, open) {
-    const h = { 'Vary': 'Origin' };
+    // Authorization 도: 로그인 전 받은 공개 응답(public, max-age — 랭킹 · 로땅 · 댓글)을 브라우저가 로그인한 요청에 그대로 내주지 않게.
+    // 2026-12-11 아이폰 사파리 — 로그인(참여)하고 1분 안에 다시 열면 /api/territory 가 로그인 전 응답(me 없음)으로 와서 '로땅 시작하기'가 또 떴다
+    const h = { 'Vary': 'Origin, Authorization' };
     const origin = open ? '*' : allowedOrigin(request, env);
     if (origin) {
         h['Access-Control-Allow-Origin'] = origin;
