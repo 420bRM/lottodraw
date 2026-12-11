@@ -780,7 +780,11 @@ test('랭킹 색인: 무작위로 점수 · 별명 · 운영자 · 탈퇴를 바
     assert.ok(did.clearNick >= 3 && did.userDelete >= 3, '별명 지우기 · 탈퇴도 여러 번: ' + JSON.stringify(did));
 });
 
-test('포인트로 이용권(2026-11-24): 1일 30P · 이번 회차 70P · 30일 300P, 랭킹 점수는 그대로, 더 길게만 다시 열고, 발급이 실패하면 포인트를 돌려준다', async () => {
+test('포인트로 이용권(2026-11-24): 1일 30P · 이번 회차 70P · 30일 300P, 랭킹 점수는 그대로, 더 길게만 다시 열고, 발급이 실패하면 포인트를 돌려준다', async t => {
+    // 시각을 수요일 낮(한국)으로 둔다 — 토요일에는 '이번 회차'가 하루보다 짧아 1일 · 회차 비교가 달라진다(2026-12-12 토요일에 실패해 고침)
+    const realNow = Date.now, t0 = realNow(), fixed = Date.UTC(2026, 11, 9, 3, 0, 0);
+    Date.now = () => fixed + (realNow() - t0);
+    t.after(() => { Date.now = realNow; });
     const env = await fresh({ SIGNUP_TRIAL_DAYS: '' });
     const a = (await login(env, { sub: 'A', email: 'a@gmail.com' })).data;
     const pass = plan => call(env, 'POST', '/api/me/point-pass', Object.assign({ headers: auth(a.session) }, plan ? { body: { plan } } : {}));

@@ -2110,6 +2110,9 @@ html.chat-kb .chat-panel { transform: translateY(calc(-1 * var(--chat-kb, 0px)))
 .chat-msg.is-mine .chat-nick { color: var(--pink, #d61f69); }
 .chat-time { margin-left: 8px; color: var(--faint); font-size: var(--fs-5); }
 .chat-empty { padding: 20px 0; color: var(--muted); text-align: center; font-size: var(--fs-4); }
+.chat-more { list-style: none; padding: 4px 0 8px; text-align: center; }   /* 이전 대화 더 보기(2026-12-11) */
+.chat-more button { padding: 4px 12px; border: 1px solid var(--border, #ddd); border-radius: 999px; background: transparent; color: inherit; font: inherit; font-size: var(--fs-5); cursor: pointer; }
+.chat-more button:disabled { opacity: .5; cursor: default; }
 .chat-status { margin: 0; padding: 0 12px; min-height: 0; color: var(--error); font-size: var(--fs-5); }
 .chat-status:empty { display: none; }
 .chat-gate { padding: 8px 12px 12px; text-align: center; }

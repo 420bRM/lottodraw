@@ -3,7 +3,7 @@
  * - PC(넓은 화면 + 마우스)는 펼친 채로 시작한다(2026-10-14). 닫으면 그 기기에서는 다음에도 닫힌 채로(다시 열면 다시 펼침).
  *   휴대폰 · 태블릿은 접어 둔 채로 시작하고(화면을 가리지 않게), 이 탭에서 열어 두었으면 다음 페이지에서도 열어 둔다.
  *   단추에는 지금 들어와 있는 사람 수.
- * - 열면 WebSocket 으로 붙고 최근 메시지(24시간 안)를 받는다. 닫으면 연결도 끊는다.
+ * - 열면 WebSocket 으로 붙고 최근 메시지 50개를 받는다. 메시지는 7일 남고(2026-12-11, 그 전 24시간), 맨 위 '이전 대화 더 보기'로 50개씩 더 받는다. 닫으면 연결도 끊는다.
  * - 읽기는 누구나, 쓰기는 로그인하고 별명을 정한 회원만. 링크·연락처·홍보 문구는 서버가 막는다.
  * - 글은 전부 textContent 로만 그린다(HTML 로 해석하지 않는다).
  */
@@ -58,7 +58,7 @@
         need_login: () => tr('chat.e.login', '로그인하면 쓸 수 있습니다.'),
         need_nick: () => tr('chat.e.nick', '별명을 정하면 쓸 수 있습니다.'),
         banned: () => tr('chat.e.banned', '운영 원칙 위반으로 채팅이 막혀 있습니다.'),
-        slow: () => tr('chat.e.slow', '조금 천천히 써 주세요 (3초에 한 번).'),
+        slow: () => tr('chat.e.slow', '조금 천천히 써 주세요.'),   // 서버 GAP_MS 가 0 이면 오지 않는다(2026-12-11)
         empty: () => tr('chat.e.empty', '내용을 적어 주세요.'),
         too_long: () => tr('chat.e.long', '200자까지 쓸 수 있습니다.'),
         link: () => tr('chat.e.link', '링크·사이트 주소는 올릴 수 없습니다.'),
@@ -94,7 +94,7 @@
             el('div', {}, [el('b', { text: tr('chat.title', '실시간 채팅') }), ' ', online]),
             el('button', { type: 'button', className: 'chat-x', 'aria-label': tr('acct.close', '닫기'), text: '×', on: { click: () => toggle(false) } }),
         ]),
-        el('p', { className: 'chat-rule', text: tr('chat.rule', '메시지는 24시간 뒤 사라집니다 · 링크·연락처·홍보 금지') }),
+        el('p', { className: 'chat-rule', text: tr('chat.rule', '메시지는 7일 뒤 사라집니다 · 링크·연락처·홍보 금지') }),
         list,
         status,
         gate,
@@ -103,7 +103,7 @@
     document.body.appendChild(fab);
     document.body.appendChild(panel);
 
-    // 오늘이 아니면 날짜도(비회원은 12~24시간 전 대화를 본다)
+    // 오늘이 아니면 날짜도(지난 대화 · 비회원은 12시간 지난 대화를 본다)
     const fmt = ms => {
         const d = new Date(ms), hm = String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
         return d.toDateString() === new Date().toDateString() ? hm : (d.getMonth() + 1) + '/' + d.getDate() + ' ' + hm;
@@ -119,26 +119,46 @@
         ? el('button', { type: 'button', className: 'chat-text is-masked', text: tr('chat.masked', '비회원은 12시간 후 확인 가능합니다'),
             title: tr('chat.guestGo', '로그인하고 실시간으로 보기'), on: { click: () => A.openLogin(tr('chat.loginReason', '채팅은 로그인한 회원이 쓸 수 있습니다.')) } })
         : el('span', { className: 'chat-text', text: m.text }));
-    function addMsg(m) {
-        if (list.querySelector('[data-id="' + CSS.escape(m.id) + '"]')) return;
+    function msgEl(m) {
         if (m.sys) {   // 알림(2026-11-10 — LottoHex 점령 소식): 별명 없이 다른 색 한 줄
-            list.appendChild(el('li', { className: 'chat-msg is-sys is-sys-' + m.sys, 'data-id': m.id }, [
+            return el('li', { className: 'chat-msg is-sys is-sys-' + m.sys, 'data-id': m.id }, [
                 textOf(m),
                 el('time', { className: 'chat-time', text: fmt(m.at) }),
-            ]));
-            while (list.children.length > 200) list.removeChild(list.firstChild);
-            list.scrollTop = list.scrollHeight;
-            return;
+            ]);
         }
         const mine = m.nick && m.nick === myNick();
-        list.appendChild(el('li', { className: 'chat-msg' + (mine ? ' is-mine' : ''), 'data-id': m.id }, [
+        return el('li', { className: 'chat-msg' + (mine ? ' is-mine' : ''), 'data-id': m.id }, [
             el('span', { className: 'chat-nick' + (m.staff ? ' is-staff' : ''), text: m.nick }),
             m.staff ? el('span', { className: 'chat-staff', text: tr('chat.staff', '운영자') }) : null,
             textOf(m),
             el('time', { className: 'chat-time', text: fmt(m.at) }),
-        ]));
-        while (list.children.length > 200) list.removeChild(list.firstChild);
+        ]);
+    }
+    const LIST_MAX = 1000;   // 더 보기로 받은 것까지 화면에 두는 수
+    function addMsg(m) {
+        if (list.querySelector('[data-id="' + CSS.escape(m.id) + '"]')) return;
+        list.appendChild(msgEl(m));
+        while (list.children.length > LIST_MAX) list.removeChild(list.firstChild);
         list.scrollTop = list.scrollHeight;
+    }
+    // '이전 대화 더 보기'(2026-12-11): 맨 위 단추 → 서버가 그 앞 50개(7일 안)를 보낸다. 보던 자리는 그대로
+    function moreEl() {
+        return el('li', { className: 'chat-more' }, [el('button', { type: 'button', text: tr('chat.more', '이전 대화 더 보기'), on: { click: e => {
+            const first = list.querySelector('.chat-msg[data-id]');
+            if (!first || !ws || ws.readyState !== 1) return;
+            e.currentTarget.disabled = true;
+            ws.send(JSON.stringify({ t: 'more', before: first.getAttribute('data-id') }));
+        } } })]);
+    }
+    function addOlder(m) {
+        const old = list.querySelector('.chat-more');
+        if (old) old.remove();
+        const h = list.scrollHeight, top = list.scrollTop;
+        const frag = document.createDocumentFragment();
+        (m.history || []).forEach(x => { if (!list.querySelector('[data-id="' + CSS.escape(x.id) + '"]')) frag.appendChild(msgEl(x)); });
+        if (m.more) frag.insertBefore(moreEl(), frag.firstChild);
+        list.insertBefore(frag, list.firstChild);
+        list.scrollTop = list.scrollHeight - h + top;
     }
 
     function setOnline(n) {
@@ -198,6 +218,8 @@
                 const empty = list.querySelector('.chat-empty');
                 if (empty) empty.remove();
                 addMsg(m.m);
+            } else if (m.t === 'more') {
+                addOlder(m);
             } else if (m.t === 'del') {
                 const li = list.querySelector('[data-id="' + CSS.escape(m.id) + '"]');
                 if (li) li.remove();
@@ -229,6 +251,7 @@
     function renderHello(m) {
         list.textContent = '';
         (m.history || []).forEach(addMsg);
+        if (m.more) list.insertBefore(moreEl(), list.firstChild);
         if (!(m.history || []).length) list.appendChild(el('li', { className: 'chat-empty', text: tr('chat.empty', '아직 조용합니다. 첫 마디를 남겨 보세요.') }));
         guestMode(m.delay || 0);
     }
