@@ -2,6 +2,40 @@
   "note": "공지사항(2026-11-30 사장님). notice.html(tools/build-static-stats.js 가 만든다)과 머리글 종 단추 · 첫 화면 한 줄(js/theme.js)이 읽는다. 맨 위가 가장 최근. id 는 날짜(같은 날 둘이면 뒤에 -1 · -2, 나중 것이 큰 번호), 한 · 영 둘 다 쓴다. 이용자가 읽을 말로만(파일 이름 · 절차 없이)",
   "items": [
     {
+      "id": "2026-12-12",
+      "date": "2026-12-12",
+      "ko": {
+        "title": "채팅 대화를 7일 동안 다시 볼 수 있습니다",
+        "body": [
+          "실시간 채팅 메시지가 24시간이 아니라 7일 동안 남고, 지난 대화를 다시 불러올 수 있습니다.",
+          "메시지는 운영자가 2년 동안 보관합니다(개인정보 처리방침 4번)."
+        ]
+      },
+      "en": {
+        "title": "Chat history now stays for 7 days",
+        "body": [
+          "Live chat messages now stay for 7 days instead of 24 hours, and you can load earlier messages.",
+          "The operator keeps messages for 2 years (privacy policy section 4)."
+        ]
+      }
+    },
+    {
+      "id": "2026-12-11",
+      "date": "2026-12-11",
+      "ko": {
+        "title": "이번 주 1등 판매점 표시 W!",
+        "body": [
+          "판매점 지도에서 이번 주 1등이 나온 판매점 위에 W! 말풍선이 뜹니다. 처음으로 1등이 나온 곳은 '첫 1등 당첨'도 함께 뜹니다."
+        ]
+      },
+      "en": {
+        "title": "This week's 1st-prize marker W!",
+        "body": [
+          "On the retailer map, retailers that sold this week's 1st prize show a W! bubble. Retailers with their first-ever 1st prize also show 'First 1st prize'."
+        ]
+      }
+    },
+    {
       "id": "2026-12-10",
       "date": "2026-12-10",
       "ko": {

@@ -1,4 +1,4 @@
-// 실시간 채팅방(과 블로그 댓글): 글자 검사, 로그인·별명·금지·속도 제한, 24시간 휘발, 관리자 지우기·금지.
+// 실시간 채팅방(과 블로그 댓글): 글자 검사, 로그인·별명·금지·속도 제한, 7일 보관 · 이전 대화 더 보기, 관리자 지우기·금지.
 // WebSocket 은 흉내 낸 소켓으로 방의 webSocketMessage 를 바로 부른다.
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -22,8 +22,8 @@ function memoryStorage() {
         },
         async put(k, v) { map.set(k, clone(v)); },
         async delete(k) { if (Array.isArray(k)) { k.forEach(x => map.delete(x)); return k.length; } return map.delete(k); },
-        async list({ prefix, reverse, limit } = {}) {
-            let keys = [...map.keys()].filter(k => k.startsWith(prefix || '')).sort();
+        async list({ prefix, reverse, limit, end } = {}) {
+            let keys = [...map.keys()].filter(k => k.startsWith(prefix || '') && (end === undefined || k < end)).sort();
             if (reverse) keys.reverse();
             if (limit) keys = keys.slice(0, limit);
             return new Map(keys.map(k => [k, clone(map.get(k))]));
@@ -104,7 +104,7 @@ test('글자 검사: 링크·도메인·연락처·메신저·홍보 문구는 �
     assert.equal(checkText('34번 또 나왔네요 ㅋㅋ').error, undefined);
 });
 
-test('채팅: 읽기는 누구나, 쓰기는 로그인+별명, 3초에 한 번, 모두에게 전달', async () => {
+test('채팅: 읽기는 누구나, 쓰기는 로그인+별명, 바로 이어 쓰기, 모두에게 전달', async () => {
     const { env, room, join } = setup();
     const guest = join();
     const a = join();
@@ -133,16 +133,16 @@ test('채팅: 읽기는 누구나, 쓰기는 로그인+별명, 3초에 한 번, 
     assert.deepEqual([guest.last('msg').m.nick, guest.last('msg').m.text, guest.last('msg').m.masked], ['행운의곰', null, true], '비회원에게는 온 것만 — 내용은 12시간 뒤(2026-11-23)');
 
     await send(room, a, { t: 'say', text: '또' });
-    assert.equal(a.last('err').code, 'slow');
+    assert.equal(a.last('msg').m.text, '또', '쓰는 간격 제한 없음(2026-12-11)');
     await send(room, a, { t: 'say', text: 'open.kakao.com/o/x' });
-    assert.equal(a.last('err').code, 'slow', '속도 제한이 먼저');
+    assert.equal(a.last('err').code, 'link', '링크 · 연락처는 여전히 막는다');
 
     // 새로 들어온 사람은 최근 메시지를 받는다 (info 로 접속 수도)
     const info = await call(env, 'GET', '/api/chat/info');
     assert.equal(info.status, 200);
     assert.equal(info.data.online, 3);
     assert.ok(info.data.last);
-    assert.equal((await room.recent()).length, 1);
+    assert.equal((await room.recent()).length, 2, "바로 이어 쓴 '또'까지 두 개");
 });
 
 test('채팅 접속 수는 사람 수: 같은 브라우저의 여러 탭 · 같은 계정은 한 명, 번호 없는 옛 화면은 탭마다 한 명', async () => {
@@ -214,16 +214,49 @@ test('채팅 비회원(2026-11-23): 메시지가 온 것은 다 보이고 12시�
     assert.equal(g.last('msg').m.text, '이제 보입니다');
 });
 
-test('채팅: 24시간 지난 메시지는 보이지 않고 지워진다', async () => {
+test('채팅: 7일 지난 메시지는 보이지 않고 지워진다', async () => {
     const { env, room, join } = setup();
     const a = join();
     await send(room, a, { t: 'auth', session: await member(env, 'A', '첫째') });
     const old = Date.now() - KEEP_MS - 1000;
-    await room.storage.put('msg:' + String(old).padStart(16, '0') + '-old', { id: String(old).padStart(16, '0') + '-old', at: old, nick: '옛날', text: '어제 말', sub: 'Z' });
+    await room.storage.put('msg:' + String(old).padStart(16, '0') + '-old', { id: String(old).padStart(16, '0') + '-old', at: old, nick: '옛날', text: '지난주 말', sub: 'Z' });
+    const day3 = Date.now() - 3 * 86400e3;
+    await room.storage.put('msg:' + String(day3).padStart(16, '0') + '-d3', { id: String(day3).padStart(16, '0') + '-d3', at: day3, nick: '사흘', text: '사흘 전 말', sub: 'Z' });
     await send(room, a, { t: 'say', text: '오늘 말' });
     const left = [...room.storage._m.keys()].filter(k => k.startsWith('msg:'));
-    assert.equal(left.length, 1, '지난 것은 지운다');
-    assert.deepEqual((await room.recent()).map(m => m.text), ['오늘 말']);
+    assert.equal(left.length, 2, '7일 지난 것만 지운다');
+    assert.deepEqual((await room.recent()).map(m => m.text), ['사흘 전 말', '오늘 말'], '사흘 전 대화는 남는다');
+});
+
+test('채팅: 이전 대화 더 보기 — 들어올 때 최근 50개, 그 앞 50개씩(7일 안), 비회원은 12시간 안 된 것 가림', async () => {
+    const { env, room, join } = setup();
+    const base = Date.now() - 2 * 86400e3;
+    for (let i = 0; i < 120; i++) {
+        const at = base + i * 60e3, id = String(at).padStart(16, '0') + '-m' + i;
+        await room.storage.put('msg:' + id, { id, at, nick: 'n', text: '말' + i, sub: 'Z' });
+    }
+    const a = join();
+    await send(room, a, { t: 'auth', session: await member(env, 'A', '첫째') });
+    const h = a.last('hello');
+    assert.equal(h.history.length, 50);
+    assert.equal(h.more, true);
+    assert.equal(h.history[0].text, '말70');
+    await send(room, a, { t: 'more', before: h.history[0].id });
+    let m = a.last('more');
+    assert.deepEqual([m.history[0].text, m.history[49].text, m.more], ['말20', '말69', true]);
+    await new Promise(r => setTimeout(r, 520));
+    await send(room, a, { t: 'more', before: m.history[0].id });
+    m = a.last('more');
+    assert.deepEqual([m.history.length, m.history[0].text, m.more], [20, '말0', false], '맨 앞까지 오면 더 없음');
+    await send(room, a, { t: 'more', before: 'bad' });
+    assert.equal(a.last('more'), m, '이상한 번호는 답하지 않는다');
+    const g = join();
+    const now = Date.now(), id = String(now).padStart(16, '0') + '-new';
+    await room.storage.put('msg:' + id, { id, at: now, nick: 'n', text: '방금', sub: 'Z' });
+    await send(room, g, { t: 'more', before: String(now + 1).padStart(16, '0') + '-zz' });
+    const gm = g.last('more');
+    assert.equal(gm.history.slice(-1)[0].masked, true, '비회원은 12시간 안 된 것 가림');
+    assert.equal(gm.history[0].text, '말71', '이틀 전 것은 보인다');
 });
 
 test('채팅 관리: 관리자가 메시지를 지우고, 회원을 채팅 금지하면 그 사람 글도 걷히며, 해제할 수 있다', async () => {

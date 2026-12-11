@@ -1,15 +1,15 @@
 // 실시간 채팅방 하나(로비). Durable Object + WebSocket(잠들기 API — 말이 없을 때는 비용이 거의 없다).
 //
 // 원칙 (README "실시간 채팅", 예전 검토 문서 「임베드형 휘발성 채팅 위젯」의 권고)
-//   · 휘발성: 메시지는 24시간 뒤 사라진다. 최근 것만 보여 준다.
+//   · 메시지는 7일 뒤 사라진다(2026-12-11 사장님 — 이용자 의견 "채팅 내용이 안 없어지면 좋겠다", 그 전엔 24시간). 들어오면 최근 것만, 위로 올려 '이전 대화 더 보기'로 7일 안을 더 받는다.
 //   · 읽기는 누구나, 쓰기는 로그인하고 별명을 정한 회원만. 비회원(로그인 전 소켓)에게도 메시지가 오는 것(별명 · 시각)은 실시간으로 보이지만,
 //     12시간이 안 된 메시지는 내용을 빼고 보낸다(masked — 화면에 "비회원은 12시간 후 확인 가능합니다"). 2026-11-23 사장님 — 로그인 유도.
 //     화면에서만 가리면 소켓으로 다 보이므로 서버에서 뺀다.
-//   · 리딩방·도박 홍보가 몰리는 분야라 링크·전화번호·메신저 주소는 막는다. 한 사람이 3초에 한 번까지.
+//   · 리딩방·도박 홍보가 몰리는 분야라 링크·전화번호·메신저 주소는 막는다. 쓰는 간격 제한은 없다(2026-12-11 사장님 — 이용자가 적다, 그 전 3초에 한 번. 다시 걸려면 GAP_MS).
 //   · 운영자는 관리자 페이지에서 메시지를 지우고 회원의 채팅을 막는다.
 //
 // 저장 (이 방의 저장소)
-//   msg:<시각 16자리>-<무작위>  { id, at, nick, text, sub, sys? }   — 24시간 뒤 지운다. sub 는 관리자에게만 보인다. sys: 알림(점령 소식 — 별명 · sub 없음)
+//   msg:<시각 16자리>-<무작위>  { id, at, nick, text, sub, sys? }   — 7일 뒤 지운다. sub 는 관리자에게만 보인다. sys: 알림(점령 소식 — 별명 · sub 없음)
 //   ban:<구글 계정 번호>        { at, nick }   — 채팅 금지. 블로그 댓글 쓰기도 함께 막는다
 //
 // 접속 수는 사람 수다(2026-10-14): 같은 계정은 한 명, 로그인 전이면 같은 브라우저를 한 명으로 센다. 브라우저는 화면이
@@ -17,12 +17,14 @@
 
 import { community } from './community.js';
 
-export const KEEP_MS = 24 * 3600 * 1000;
+export const KEEP_MS = 7 * 24 * 3600 * 1000;
 export const GUEST_DELAY_MS = 12 * 3600 * 1000;   // 비회원은 이만큼 지난 메시지의 내용만 본다
 const HIST_GAP_MS = 60 * 1000;   // 비회원 화면이 목록을 다시 받는 간격의 하한(t: 'hist' — 12시간이 지난 내용을 채운다)
 const HISTORY = 50;           // 들어올 때 보여 주는 최근 메시지 수
-const MAX_KEEP = 300;         // 저장해 두는 최대 개수
-const GAP_MS = 3000;          // 한 사람이 다음 메시지를 쓰기까지
+const MAX_KEEP = 5000;        // 저장해 두는 최대 개수(7일이 이보다 많으면 오래된 것부터)
+const ADMIN_LIST = 500;       // 관리자 화면이 받는 최근 개수
+const MORE_GAP_MS = 500;      // '이전 대화 더 보기' 한 소켓에서 이 간격보다 자주는 받지 않는다
+const GAP_MS = 0;             // 한 사람이 다음 메시지를 쓰기까지(0 = 제한 없음, 2026-12-11 — 그 전 3000)
 const MAX_LEN = 200;
 const MIN_POINT_LEN = 2;      // 점수를 받는 최소 글자 수(공백·기호 빼고)
 const BROWSER_ID = /^[A-Za-z0-9_-]{16,40}$/;   // 화면이 보내는 브라우저 번호(js/chat.js)
@@ -77,7 +79,7 @@ export class ChatRoom {
         }
         if (url.pathname === '/info') return reply({ online: this.online(), last: ((await this.recent()).slice(-1)[0] || {}).at || null });
         // 아래는 Worker 의 관리자 길로만 온다
-        if (url.pathname === '/admin/list') return reply({ messages: await this.recent(MAX_KEEP), bans: await this.bans() });
+        if (url.pathname === '/admin/list') return reply({ messages: await this.recent(ADMIN_LIST), bans: await this.bans() });
         const body = request.method === 'POST' ? await request.json().catch(() => ({})) : {};
         if (url.pathname === '/admin/delete') {
             await this.storage.delete('msg:' + body.id);
@@ -103,6 +105,45 @@ export class ChatRoom {
             await this.trim();
             return reply({ ok: true, id });
         }
+        // 채팅 보관(chatarchive.js — Worker 예약 실행만 부른다): 올린 마지막 날 · 그날 메시지(시각 · 별명 · 내용 · u)
+        if (url.pathname === '/archive/state') {
+            if (request.method === 'POST') {
+                if (body.last) {
+                    await this.storage.put('arch:last', String(body.last));
+                    if (!(await this.storage.get('arch:first'))) await this.storage.put('arch:first', String(body.last));
+                }
+                if (body.erase !== undefined) await (body.erase ? this.storage.put('arch:erase', body.erase) : this.storage.delete('arch:erase'));
+                return reply({ ok: true });
+            }
+            return reply({ last: (await this.storage.get('arch:last')) || null, first: (await this.storage.get('arch:first')) || null, erase: (await this.storage.get('arch:erase')) || null });
+        }
+        // 탈퇴(Worker deleteMe): 채팅방에 남은 그 회원 메시지를 지우고, 보관본에서도 지우도록 줄을 세운다(chatarchive.js 가 하루치씩 고쳐 올린다)
+        if (url.pathname === '/archive/erase') {
+            const sub = String(body.sub || '');
+            if (!sub) return reply({ error: 'no_sub' }, 400);
+            for (const m of await this.recent(MAX_KEEP)) {
+                if (m.sub === sub) { await this.storage.delete('msg:' + m.id); this.broadcast({ t: 'del', id: m.id }); }
+            }
+            const first = await this.storage.get('arch:first');
+            if (first) {
+                const u = (await sha256('chat:' + sub)).slice(0, 16);
+                const q = (await this.storage.get('arch:erase')) || { us: [] };
+                if (!q.us.includes(u)) q.us.push(u);
+                q.next = first;   // 처음부터 다시 훑는다
+                await this.storage.put('arch:erase', q);
+            }
+            return reply({ ok: true });
+        }
+        if (url.pathname === '/archive/day') {
+            const from = Number(body.from) || 0, to = Number(body.to) || 0;
+            const rows = await this.storage.list({ prefix: 'msg:', start: 'msg:' + String(from).padStart(16, '0'), end: 'msg:' + String(to).padStart(16, '0') });
+            const messages = [];
+            for (const m of rows.values()) {
+                if (m.at < from || m.at >= to) continue;
+                messages.push(Object.assign({ at: m.at, nick: m.nick || null, text: m.text }, m.sub ? { u: (await sha256('chat:' + m.sub)).slice(0, 16) } : {}, m.sys ? { sys: m.sys } : {}, m.staff ? { staff: true } : {}));
+            }
+            return reply({ messages });
+        }
         if (url.pathname === '/banned') return reply({ banned: !!(await this.storage.get('ban:' + body.sub)) });   // 블로그 댓글도 같은 금지를 따른다
         if (url.pathname === '/admin/unban') {
             await this.storage.delete('ban:' + body.sub);
@@ -121,7 +162,15 @@ export class ChatRoom {
     // 들어올 때 · 로그인했을 때 · 비회원이 다시 받을 때 보내는 목록(최근 HISTORY 개). 비회원은 12시간이 안 된 것의 내용을 뺀다(delay: 시간)
     async hello(member) {
         const list = await this.recent(), now = Date.now();
-        return { t: 'hello', history: list.map(m => (member ? pub(m) : guestPub(m, now))), online: this.online(), delay: member ? 0 : GUEST_DELAY_MS / 3600000 };
+        return { t: 'hello', history: list.map(m => (member ? pub(m) : guestPub(m, now))), more: list.length >= HISTORY, online: this.online(), delay: member ? 0 : GUEST_DELAY_MS / 3600000 };
+    }
+
+    // '이전 대화 더 보기': before(메시지 번호)보다 앞선 HISTORY 개(7일 안). 비회원은 12시간이 안 된 것의 내용을 뺀다
+    async older(before, member) {
+        const rows = await this.storage.list({ prefix: 'msg:', end: 'msg:' + before, reverse: true, limit: HISTORY });
+        const now = Date.now(), cut = now - KEEP_MS;
+        const list = [...rows.values()].filter(m => m.at > cut).reverse();
+        return { t: 'more', history: list.map(m => (member ? pub(m) : guestPub(m, now))), more: list.length >= HISTORY };
     }
 
     // 접속 수 = 사람 수. 로그인한 소켓은 계정, 아니면 브라우저 번호로 묶는다. 로그인 확인 전인 탭도 같은 브라우저의 다른 탭이
@@ -197,6 +246,15 @@ export class ChatRoom {
             return say(await this.hello(!!me.sub));
         }
 
+        if (msg.t === 'more') {
+            const before = String(msg.before || '');
+            if (!/^\d{16}-[a-z0-9]{1,12}$/.test(before)) return;
+            const now = Date.now();
+            if (now - (me.moreAt || 0) < MORE_GAP_MS) return;
+            ws.serializeAttachment(Object.assign(me, { moreAt: now }));
+            return say(await this.older(before, !!me.sub));
+        }
+
         if (msg.t === 'say') {
             if (!me.sub) return say({ t: 'err', code: 'need_login' });
             if (!me.nick) return say({ t: 'err', code: 'need_nick' });
@@ -230,12 +288,14 @@ export class ChatRoom {
 
     async webSocketError(ws) { this.broadcastCount(); }
 
-    // 24시간 지난 것과 너무 많이 쌓인 것을 지운다
+    // 7일 지난 것을 지운다(열쇠가 시각 순이라 그 앞까지만 읽는다). 너무 많이 쌓인 것은 가끔(50번에 한 번) 센다
     async trim() {
-        const rows = await this.storage.list({ prefix: 'msg:' });
-        const keys = [...rows.keys()];
         const cut = Date.now() - KEEP_MS;
-        const old = keys.filter((k, i) => rows.get(k).at <= cut || i < keys.length - MAX_KEEP);
+        const old = [...(await this.storage.list({ prefix: 'msg:', end: 'msg:' + String(cut + 1).padStart(16, '0'), limit: 1000 })).keys()];
+        if (Math.random() < 0.02) {
+            const keys = [...(await this.storage.list({ prefix: 'msg:' })).keys()];
+            if (keys.length > MAX_KEEP) old.push(...keys.slice(0, keys.length - MAX_KEEP).filter(k => !old.includes(k)));
+        }
         for (let i = 0; i < old.length; i += 128) await this.storage.delete(old.slice(i, i + 128));
     }
 }

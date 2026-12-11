@@ -31,6 +31,7 @@ import { verifyGoogleToken } from './google.js';
 import { saleRound, cleanGame, rankOf, kstParts, drawDay } from './lotto.js';
 
 import { chatStub, checkText } from './chat.js';
+import { chatArchive } from './chatarchive.js';
 import { shopInfo, sharePage } from './share.js';
 import { SKIN_RE, cellMap, _resetCellsForTests, gpsOn, terrConsent, GEO_CONSENT, GEO_RADIUS, GEO_ACC_MAX, distM, storeGeo, weekWinners, weekRank } from './territory.js';
 import { catalog as titleCatalog } from './titles.js';
@@ -68,6 +69,7 @@ export default {
         }
         ctx.waitUntil(drawPokeSelfTest(env, { notify: m => notify(env, m) }).catch(err => console.error('draw poke check', err)));   // 깨우기 토큰을 새로 넣었으면 한 번 확인
         ctx.waitUntil(watchdog(env));
+        ctx.waitUntil(chatArchive(env, Date.now()).then(r => { if (r.done && r.done.length) console.log('chat archive', JSON.stringify(r)); }).catch(err => console.error('chat archive', err)));   // 채팅 보관(Dropbox, 2년)
         ctx.waitUntil(resultMail(env, Date.now()).catch(err => console.error('result mail', err)));
         ctx.waitUntil(hexMail(env, Date.now()).catch(err => console.error('hex mail', err)));   // LottoHex 칸 알림 메일(하루 한 번 저녁)
         if (loginReady(env)) ctx.waitUntil(community(env, 'autoNicks', { now: Date.now() }).catch(err => console.error('auto nick', err)));
@@ -896,6 +898,7 @@ async function deleteMe(request, env, ctx) {
     const body = await readJson(request);
     if (body.confirm !== true) throw new HttpError(400, 'need_confirm', '탈퇴를 확인해 주세요.');
     await community(env, 'userDelete', { sub: s.sub });
+    if (env.CHAT) await chatStub(env).fetch('https://chat/archive/erase', { method: 'POST', body: JSON.stringify({ sub: s.sub }) }).catch(() => null);   // 채팅 메시지 · 보관본(2026-12-12)
     ctx.waitUntil(notify(env, '회원 탈퇴 1건'));
     return json(request, env, { ok: true });
 }
