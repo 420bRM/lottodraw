@@ -25,7 +25,7 @@ export function milestonePoints(ach) {
 }
 const reached = (m, x) => m.steps.filter(s => x >= s).length;
 
-// 칭호 목록. g: visit 방문 · terr 영토 · shape 칸 모양 · area 지역 · hidden 숨은 칭호(도감에는 얻기 전까지 ???)
+// 칭호 목록. g: visit 방문 · terr 영토 · shape 칸 모양 · area 지역 · land 지주(시·도 블록 몫 — 아래 LAND_*) · hidden 숨은 칭호(도감에는 얻기 전까지 이름 글자 수만큼 ?)
 // d: 얻는 조건(한 · 영)
 export const TITLES = [
     { id: 'v3', g: 'visit', ko: '초보탐험가', en: 'Rookie Explorer', d: ['판매점 3곳 인증', 'Verify 3 retailers'] },
@@ -58,13 +58,28 @@ export const TITLES = [
     { id: 'luck5', g: 'hidden', ko: '행운 추적자', en: 'Luck Tracker', d: ['그 주 1등 판매점 인증 5번(회차 · 판매점을 달리)', 'Verify that week\'s 1st-prize retailers 5 times'] },
     { id: 'silver5', g: 'hidden', ko: '2등 탐정', en: 'Runner-up Detective', d: ['그 주 2등 판매점 인증 5번', 'Verify that week\'s 2nd-prize retailers 5 times'] },
     { id: 'sweep3', g: 'hidden', ko: '당첨 순례자', en: 'Jackpot Pilgrim', d: ['한 회차의 1등 판매점 3곳을 그 주에 인증', 'Verify three 1st-prize retailers from the same draw that week'] },
+    // 이색 판매점(지도 🏆 목록 — 끝과 끝 · 외딴 곳 · 휴게소 · 섬 …, 2026-12-11 사장님). store-map-geo.json 표시 FUN_FLAG
+    { id: 'indiana', g: 'hidden', ko: '인디아나존스', en: 'Indiana Jones', d: ['이색 판매점 인증', 'Verify a quirky retailer'] },
 ];
 const BY_ID = new Map(TITLES.map(t => [t.id, t]));
 // 지역 칭호: 같은 시·군·구에서 인증한 판매점 수. 번호 'r:<지역 이름>:<단계>'(지역 이름은 store-map-geo.json 의 이름 — 겹치는 구 이름은 "대구 중구"처럼 시·도를 붙였다)
 export const AREA_STEPS = [10, 20, 50];
 export const AREA_NAMES = [['단골', 'Regular'], ['전문가', 'Expert'], ['터줏대감', 'Local Legend']];
 // 시·도 완주: 그 시·도의 모든 시·군·구에서 한 곳 이상(시·군·구가 둘 이상인 시·도만). 번호 's:<시·도>'
-export const ISLAND_FLAG = 1, REST_FLAG = 2;
+// store-map-geo.json 판매점 표시(비트): 1 섬 · 2 휴게소 · 4 이색 판매점
+export const ISLAND_FLAG = 1, REST_FLAG = 2, FUN_FLAG = 4;
+// 지주(2026-12-11 사장님 — "대전시의 블록을 N개 점령하면 '지주_대전시', 더 점령하면 '대지주_대전시'. 시마다 크기가 다르니 비율을 여러 단계로"):
+// 한 시·도에서 동시에 차지한 블록 수가 그 시·도 블록(판매점이 있는 블록 — store-map-blocks.json, 번호 앞 시·도)의 p% 이상이고 min 블록 이상이면.
+// 번호 'l:<시·도>:<단계>'. 칸을 잃어도 칭호는 남는다(영토 칭호와 같게)
+export const LAND_STEPS = [{ p: 3, min: 2 }, { p: 10, min: 4 }, { p: 25, min: 8 }, { p: 50, min: 13 }];
+export const LAND_NAMES = [['지주', 'Landowner'], ['대지주', 'Great Landowner'], ['맹주', 'Overlord'], ['지배자', 'Ruler']];
+export const LAND_SIDO = { 서울: ['서울시', 'Seoul'], 부산: ['부산시', 'Busan'], 대구: ['대구시', 'Daegu'], 인천: ['인천시', 'Incheon'], 광주: ['광주시', 'Gwangju'], 대전: ['대전시', 'Daejeon'],
+    울산: ['울산시', 'Ulsan'], 세종: ['세종시', 'Sejong'], 경기: ['경기도', 'Gyeonggi'], 강원: ['강원도', 'Gangwon'], 충북: ['충북', 'Chungbuk'], 충남: ['충남', 'Chungnam'],
+    전북: ['전북', 'Jeonbuk'], 전남: ['전남', 'Jeonnam'], 경북: ['경북', 'Gyeongbuk'], 경남: ['경남', 'Gyeongnam'], 제주: ['제주도', 'Jeju'] };
+// 단계 k 에 필요한 블록 수(그 시·도 블록 total 개 중)
+export const landNeed = (total, k) => Math.max(LAND_STEPS[k].min, Math.ceil(LAND_STEPS[k].p * total / 100));
+// 숨은 칭호의 가림: 이름 글자 수만큼 ?(띄어쓰기는 그대로) — 도감이 얻기 전에 보인다(2026-12-11 사장님 — "'??????' 로 글자수에 맞게")
+export const hiddenMask = s => String(s).replace(/\S/g, '?');
 
 // 칭호 이름 [한, 영] — 없는 번호면 null
 export function titleName(id) {
@@ -75,31 +90,36 @@ export function titleName(id) {
     if (m) return [m[1] + ' ' + AREA_NAMES[m[2]][0], m[1] + ' ' + AREA_NAMES[m[2]][1]];
     m = /^s:(.+)$/.exec(id);
     if (m) return [m[1] + ' 완주', m[1] + ' Complete'];
+    m = /^l:(.+):([0-3])$/.exec(id);
+    if (m && LAND_SIDO[m[1]]) return [LAND_NAMES[m[2]][0] + '_' + LAND_SIDO[m[1]][0], LAND_SIDO[m[1]][1] + ' ' + LAND_NAMES[m[2]][1]];
     return null;
 }
 export function titleGroup(id) {
     const t = BY_ID.get(id);
-    return t ? t.g : /^r:/.test(id) ? 'area' : /^s:/.test(id) ? 'area' : null;
+    return t ? t.g : /^r:/.test(id) ? 'area' : /^s:/.test(id) ? 'area' : /^l:/.test(id) ? 'land' : null;
 }
 // LottoHex 소식 띠에 올리는 칭호(2026-11-14 사장님 — "칭호 얻었을 때도 이벤트 띠에"). 이름을 그대로 올려도 되는 칭호만 이름을 준다.
 // 지역 칭호(r: · s: — 시·군·구 · 시·도 이름이 든다)는 ta(개수)로, 숨은 칭호(섬 · 휴게소 · 개척자 — 어디 있었는지가 드러나거나 비밀)는 th(개수)로 이름 없이.
+// 지주(l: — 시·도 이름이 든다)도 지역 칭호로 ta 에 센다(개인정보 처리방침 5번 — "지역 칭호와 숨은 칭호는 이름 없이").
 // 올릴 것이 없으면 null
 export function feedTitles(ids) {
     const tn = [];
     let th = 0, ta = 0;
     for (const id of ids || []) {
         if (titleGroup(id) === 'hidden') th++;
-        else if (/^[rs]:/.test(id)) ta++;
+        else if (/^[rsl]:/.test(id)) ta++;
         else { const n = titleName(id); if (n) tn.push(n); }
     }
     return tn.length || th || ta ? { tn, th, ta } : null;
 }
-// 화면에 내려 보내는 목록(누구나): 숨은 칭호는 번호와 무리만(이름 · 조건은 얻은 사람에게만)
+// 화면에 내려 보내는 목록(누구나): 숨은 칭호는 번호 · 무리 · 가림(m: 이름 글자 수만큼 ?)만(이름 · 조건은 얻은 사람에게만)
+// land: 지주 단계(블록 수는 화면이 store-map-blocks.json 으로 같은 규칙 landNeed 로 센다)
 export function catalog() {
     return {
         milestones: MILESTONES,
-        titles: TITLES.map(t => (t.g === 'hidden' ? { id: t.id, g: t.g } : t)),
+        titles: TITLES.map(t => (t.g === 'hidden' ? { id: t.id, g: t.g, m: [hiddenMask(t.ko), hiddenMask(t.en)] } : t)),
         area: { steps: AREA_STEPS, names: AREA_NAMES },
+        land: { steps: LAND_STEPS, names: LAND_NAMES, sido: LAND_SIDO },
     };
 }
 // 회원에게 보이는 내 칭호: 얻은 것(이름 포함) · 단 것
@@ -196,13 +216,14 @@ export function inducedPath(set, L, budget = 60000) {
 // ───── 셈 ─────
 // user 의 다녀온 곳 · 차지한 칸으로 새로 이른 마일스톤과 새로 얻은 칭호를 셈해 user 에 적는다(저장은 부른 쪽).
 // ctx: { cellOf: 판매점 번호 → 칸(Map), geo: 판매점 번호 → [위도, 경도, 지역 번호, 표시](Map), regions: [[시·도, 시·군·구, 이름]],
-//        held: 지금 차지한 칸 목록(LottoHex 참여자, 아니면 null), pioneer: 이번 인증이 그 칸의 첫 방문인가, now }
+//        held: 지금 차지한 칸 목록(LottoHex 참여자, 아니면 null), pioneer: 이번 인증이 그 칸의 첫 방문인가,
+//        blocks: { of: 칸 → 시·도(Map), total: 시·도 → 판매점이 있는 블록 수(Map) }(지주 — 없으면 건너뛴다), now }
 // 돌려주는 것: { titles: [새 칭호 번호], pts: 새로 받은 마일스톤 포인트, steps: [{ k, n }] 새로 이른 단계 }
 export function evaluate(user, ctx) {
     const now = ctx.now || Date.now();
     const ids = Object.keys(user.visits || {});
     const cellN = new Map(), regionN = new Map(), sido = new Set();
-    let island = false, rest = false;
+    let island = false, rest = false, fun = false;
     for (const id of ids) {
         const c = ctx.cellOf && ctx.cellOf.get(id);
         if (c) cellN.set(c, (cellN.get(c) || 0) + 1);
@@ -210,8 +231,10 @@ export function evaluate(user, ctx) {
         if (!g) continue;
         const ri = g[2];
         if (ri != null && ctx.regions && ctx.regions[ri]) { regionN.set(ri, (regionN.get(ri) || 0) + 1); sido.add(ctx.regions[ri][0]); }
-        if (g[3] === ISLAND_FLAG) island = true;
-        if (g[3] === REST_FLAG) rest = true;
+        const f = Number(g[3]) || 0;
+        if (f & ISLAND_FLAG) island = true;
+        if (f & REST_FLAG) rest = true;
+        if (f & FUN_FLAG) fun = true;
     }
     const held = Array.isArray(ctx.held) ? ctx.held : null;
     const val = { v: ids.length, c: cellN.size, s: sido.size, t: held ? held.length : 0 };
@@ -232,12 +255,22 @@ export function evaluate(user, ctx) {
     if (held) {
         for (const [id, n] of [['t1', 1], ['t5', 5], ['t10', 10], ['t30', 30], ['t100', 100]]) if (val.t >= n) give(id);
         shapeTitles(held, got).forEach(give);
+        if (ctx.blocks && ctx.blocks.of) {
+            const per = new Map();   // 시·도 → 지금 차지한 블록 수
+            for (const c of held) { const si = ctx.blocks.of.get(c); if (si) per.set(si, (per.get(si) || 0) + 1); }
+            for (const [si, n] of per) {
+                const total = ctx.blocks.total.get(si) || 0;
+                if (!total || !LAND_SIDO[si]) continue;
+                LAND_STEPS.forEach((_, k) => { if (n >= landNeed(total, k)) give('l:' + si + ':' + k); });
+            }
+        }
     }
     if ([...cellN.values()].some(n => n >= 10)) give('dense');
     if (sido.size >= 17) give('all17');
     if (ctx.pioneer) give('pioneer');
     if (island) give('island');
     if (rest) give('rest');
+    if (fun) give('indiana');
     const vb = user.vbp || {};   // 이번 주 당첨 판매점 몫(community.js visitBonus)
     if ((vb.c1 || 0) >= 1) give('luck1');
     if ((vb.c1 || 0) >= 5) give('luck5');
