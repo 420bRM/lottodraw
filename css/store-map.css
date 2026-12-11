@@ -152,9 +152,8 @@ body.sm-full #theme-btn { display: none !important; }
 .sm-cmt { margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--line, #e3e3e3); }
 .sm-cmt h4 { margin: 0 0 4px; color: var(--muted, #555); font-size: var(--fs-5); }
 .sm-cmt-n { color: var(--brand, #003087); }
-/* 7일 안 댓글 C!(지도 말풍선과 같은 모양 — 흰 바탕 · 진한 테두리 · 초록 C!, 밤에도 흰 바탕) */
-.sm-cmt-new { display: inline-block; margin-left: 4px; padding: 0 4px; border: 1.5px solid #1b2230; border-radius: 4px; background: #fff; color: #15803d; font: 900 var(--fs-5)/var(--lh-tight) var(--font); vertical-align: 1px; }
-.sm-cmt-new[hidden] { display: none; }
+/* 7일 안 댓글 C!(초록 글자만 — 테두리 · 바탕 없이 "댓글 1"과 같은 크기 · 같은 줄, 2026-12-11 사장님) */
+.sm-cmt-new { margin-left: 4px; color: #15803d; font-weight: 900; }
 .sm-cmt-list { margin: 0; padding: 0; list-style: none; }
 .sm-cmt-list li { padding: 4px 0; border-bottom: 1px dashed var(--line, #e3e3e3); }
 .sm-cmt-list b { font-size: var(--fs-5); }
@@ -162,6 +161,7 @@ body.sm-full #theme-btn { display: none !important; }
 .sm-cmt-list p { margin: 4px 0 0; font-size: var(--fs-4); line-height: var(--lh-body); white-space: pre-wrap; word-break: break-word; }
 .sm-cmt-been { display: inline-block; padding: 0 8px; border-radius: 999px; background: #e3f4ea; color: #1b7a43; font-size: var(--fs-5); font-weight: bold; vertical-align: 1px; }
 :root[data-theme="dark"] .sm-cmt-been { background: #183a27; color: #7fe0a6; }
+:root[data-theme="dark"] .sm-cmt-new { color: #7fe0a6; }
 .sm-cmt-empty { color: var(--faint); font-size: var(--fs-5); }
 .sm-cmt-del { padding: 0; border: 0; background: none; color: var(--faint); font: inherit; font-size: var(--fs-5); text-decoration: underline; cursor: pointer; }
 .sm-cmt-foot { margin-top: 8px; }
