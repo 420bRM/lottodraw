@@ -2,6 +2,22 @@
   "note": "공지사항(2026-11-30 사장님). notice.html(tools/build-static-stats.js 가 만든다)과 머리글 종 단추 · 첫 화면 한 줄(js/theme.js)이 읽는다. 맨 위가 가장 최근. id 는 날짜(같은 날 둘이면 뒤에 -1 · -2, 나중 것이 큰 번호), 한 · 영 둘 다 쓴다. 이용자가 읽을 말로만(파일 이름 · 절차 없이)",
   "items": [
     {
+      "id": "2026-12-11-2",
+      "date": "2026-12-11",
+      "ko": {
+        "title": "로땅 시·도 지주 칭호",
+        "body": [
+          "한 시·도의 블록을 일정 비율 넘게 동시에 차지하면 '지주_대전시'처럼 그 시·도의 칭호를 받습니다(지주 · 대지주 · 맹주 · 지배자 4단계). 숨은 칭호도 하나 늘었고, 얻기 전에는 이름 글자 수만큼 ?로 보입니다."
+        ]
+      },
+      "en": {
+        "title": "LottoHex province landowner titles",
+        "body": [
+          "Hold a set share of a province's blocks at once to earn its title, such as 'Daejeon Landowner' (four tiers: Landowner, Great Landowner, Overlord, Ruler). There is also a new hidden title, and hidden titles show one ? per letter until you earn them."
+        ]
+      }
+    },
+    {
       "id": "2026-12-11",
       "date": "2026-12-11",
       "ko": {

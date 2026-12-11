@@ -2121,7 +2121,17 @@
     }
     const ttName = tt => (tt ? T(tt[0], tt[1]) : '');
     const ttBadge = tt => (tt ? '<span class="sm-ttl">' + esc(ttName(tt)) + '</span>' : '');
-    const TTL_GROUPS = () => [['visit', '🧭 ' + T('방문', 'Visits')], ['terr', '🚩 ' + T('영역', 'Territory')], ['shape', '⬡ ' + T('블록 모양', 'Shapes')], ['area', '📍 ' + T('지역', 'Regions')], ['hidden', '❔ ' + T('숨은 칭호', 'Hidden')]];
+    const TTL_GROUPS = () => [['visit', '🧭 ' + T('방문', 'Visits')], ['terr', '🚩 ' + T('영역', 'Territory')], ['shape', '⬡ ' + T('블록 모양', 'Shapes')], ['area', '📍 ' + T('지역', 'Regions')], ['land', '🏰 ' + T('지주', 'Landowner')], ['hidden', '❔ ' + T('숨은 칭호', 'Hidden')]];
+    // 지주(2026-12-11 사장님 — worker/src/titles.js LAND_*): 한 시·도 블록(판매점 있는 블록 — store-map-blocks.json 번호 앞 시·도) 중 동시에 차지한 수가 p% 이상 · min 블록 이상
+    let landTotals = null;   // 시·도 → 판매점 있는 블록 수
+    function landInfo() {
+        if (!landTotals && blocks && blocks.b) {
+            landTotals = new Map();
+            for (const b of Object.values(blocks.b)) if (!b[3]) { const sd = b[0].split('-')[0]; landTotals.set(sd, (landTotals.get(sd) || 0) + 1); }
+        }
+        return landTotals;
+    }
+    const landNeed = (st, total, k) => Math.max(st[k].min, Math.ceil(st[k].p * total / 100));
     // 내 다녀온 곳의 셈(진행률용): 판매점 수 · 칸 · 시·도 · 지역(시·군·구 — 서버의 store-map-geo.json 과 같은 규칙: 주소 첫 낱말, 여러 시·도에 있는 이름은 시·도를 붙임)
     let regionOf = null;
     function myCounts() {
@@ -2172,15 +2182,15 @@
         if (!titleCat || !u || !gpsCfg()) return '';
         const my = u.titles || { e: [], sel: null }, got = new Map(my.e.map(t => [t.id, t]));
         const fixed = titleCat.titles, nGot = fixed.filter(t => got.has(t.id)).length;
-        const areaGot = my.e.filter(t => /^[rs]:/.test(t.id));
+        const areaGot = my.e.filter(t => /^[rs]:/.test(t.id)), landGot = my.e.filter(t => /^l:/.test(t.id)), regionN = areaGot.length + landGot.length;
         const item = (id, name, cond, cls) => (got.has(id)
             ? '<button type="button" class="sm-ttl-item is-on' + (my.sel === id ? ' is-sel' : '') + '" data-ttl="' + esc(id) + '" aria-pressed="' + (my.sel === id) + '"><b>' + esc(name) + '</b><small>' + esc(cond) + '</small></button>'
             : '<div class="sm-ttl-item' + (cls ? ' ' + cls : '') + '"><b>' + esc(name) + '</b><small>' + esc(cond) + '</small></div>');
         const cond = d => (d ? T(d[0], d[1]) : '');
-        const groups = TTL_GROUPS().map(([g, label]) => {
+        const groups = TTL_GROUPS().filter(([g]) => g !== 'land' || titleCat.land).map(([g, label]) => {   // 지주: 서버 목록에 land 가 있을 때만
             let items = fixed.filter(t => t.g === g).map(t => {
                 const mine = got.get(t.id);
-                if (t.g === 'hidden') return mine ? item(t.id, T(mine.ko, mine.en), cond(mine.d)) : item(t.id, '???', T('조건을 찾아보세요', 'Find the condition'), 'is-hidden');
+                if (t.g === 'hidden') return mine ? item(t.id, T(mine.ko, mine.en), cond(mine.d)) : item(t.id, t.m ? T(t.m[0], t.m[1]) : '???', T('조건을 찾아보세요', 'Find the condition'), 'is-hidden');   // 얻기 전에는 이름 글자 수만큼 ?(2026-12-11 사장님)
                 return item(t.id, T(t.ko, t.en), cond(t.d));
             }).join('');
             if (g === 'area') {
@@ -2191,13 +2201,37 @@
                     .sort((a, b) => (a.need - a.n) - (b.need - b.n)).slice(0, 3);
                 if (near.length) items += '<p class="sm-small sm-ttl-next">' + near.map(x => T(esc(x.r) + ' ' + x.n + '/' + x.need + '곳 → ' + esc(x.r) + ' ' + nm[x.k][0], esc(x.r) + ' ' + x.n + '/' + x.need + ' → ' + nm[x.k][1])).join('<br>') + '</p>';
             }
+            if (g === 'land' && titleCat.land) items += landItems(my, got, item);
             return '<h5 class="sm-ttl-g">' + label + '</h5><div class="sm-ttl-grid">' + items + '</div>';
         }).join('');
         const sel = my.sel && got.get(my.sel);
-        return '<div class="sm-ttldex"><h4 class="sm-terr-h">🏅 ' + T('칭호 도감', 'Titles') + ' <small>' + T(nGot + ' / ' + fixed.length + (areaGot.length ? ' · 지역 칭호 ' + areaGot.length : ''), nGot + ' / ' + fixed.length + (areaGot.length ? ' · regional ' + areaGot.length : '')) + '</small></h4>' +
+        return '<div class="sm-ttldex"><h4 class="sm-terr-h">🏅 ' + T('칭호 도감', 'Titles') + ' <small>' + T(nGot + ' / ' + fixed.length + (regionN ? ' · 지역 칭호 ' + regionN : ''), nGot + ' / ' + fixed.length + (regionN ? ' · regional ' + regionN : '')) + '</small></h4>' +
             '<p class="sm-ttl-cur">' + (sel ? T('지금 단 칭호 ', 'Showing: ') + '<span class="sm-ttl">' + esc(T(sel.ko, sel.en)) + '</span> <button type="button" class="sm-ttl-off">' + T('떼기', 'Remove') + '</button>'
                 : T('얻은 칭호를 누르면 별명 앞에 칭호가 붙습니다(Map 랭킹 · 블록 · 회원 랭킹 페이지).', 'Tap a title you have earned to show it before your nickname.')) + '</p>' +
             groups + '<p class="sm-terr-msg sm-ttl-msg" role="status"></p></div>';
+    }
+    // 지주 칸: 얻은 지주 칭호(달 수 있다) + 아직 아무 시·도에서도 못 얻은 단계(조건) + 다음 단계까지(지금 블록을 가진 시·도 중 가까운 셋)
+    function landItems(my, got, item) {
+        const L = titleCat.land, st = L.steps, nm = L.names, sdName = sd => (L.sido[sd] ? T(L.sido[sd][0], L.sido[sd][1]) : sd);
+        const tot = landInfo();
+        const mine = my.e.filter(t => /^l:/.test(t.id)).sort((a, b) => (b.id.slice(-1) - a.id.slice(-1)) || a.id.localeCompare(b.id, 'ko'));
+        const condOf = (sd, k) => { const n = tot && tot.get(sd); return n ? T(sdName(sd) + ' 블록 ' + landNeed(st, n, k) + '개를 동시에 차지', 'Hold ' + landNeed(st, n, k) + ' blocks in ' + sdName(sd) + ' at once') : ''; };
+        let html = mine.map(t => { const m = /^l:(.+):(\d)$/.exec(t.id); return item(t.id, T(t.ko, t.en), m ? condOf(m[1], +m[2]) : ''); }).join('');
+        const have = new Set(mine.map(t => +t.id.slice(-1)));
+        html += st.map((x, k) => (have.has(k) ? '' : item('l:?:' + k, T(nm[k][0] + '_시·도', 'Province ' + nm[k][1]), T('한 시·도 블록의 ' + x.p + '%(' + x.min + '블록 이상)를 동시에 차지', 'Hold ' + x.p + '% of a province\'s blocks (' + x.min + '+) at once')))).join('');
+        // 다음 단계까지: 지금 차지한 블록을 시·도마다 센다
+        const held = (terr && terr.me && terr.me.cells) || [];
+        if (tot && held.length) {
+            const per = new Map();
+            held.forEach(k => { const b = blockOf(k); if (b) { const sd = b[0].split('-')[0]; per.set(sd, (per.get(sd) || 0) + 1); } });
+            const near = [...per.entries()].map(([sd, n]) => {
+                const total = tot.get(sd) || 0, k = st.findIndex((_, i) => !got.has('l:' + sd + ':' + i) && n < landNeed(st, total, i));
+                return total && k >= 0 && L.sido[sd] ? { sd, n, k, need: landNeed(st, total, k) } : null;
+            }).filter(Boolean).sort((a, b) => (a.need - a.n) - (b.need - b.n)).slice(0, 3);
+            if (near.length) html += '<p class="sm-small sm-ttl-next">' + near.map(x => T(esc(sdName(x.sd)) + ' ' + x.n + '/' + x.need + '블록 → ' + esc(nm[x.k][0] + '_' + L.sido[x.sd][0]),
+                esc(sdName(x.sd)) + ' ' + x.n + '/' + x.need + ' → ' + esc(L.sido[x.sd][1] + ' ' + nm[x.k][1]))).join('<br>') + '</p>';
+        }
+        return html;
     }
     async function pickTitle(id) {
         const A = account();
@@ -3343,7 +3377,7 @@
     // 끝말을 뗀 이름이 같아도, 찾는 말에 끝말이 있으면 같은 종류끼리만("중구"는 중구, "중1동"은 아니다 · "역삼동"은 역삼1동)
     const SUFFIX = /(동|읍|면|가|리|시|군|구|도)$/;
     const sameKind = (t, x) => { const a = t.match(SUFFIX); if (!a) return true; const b = x.replace(/\d+(?=동$)/, '').match(SUFFIX); return !!b && b[1] === a[1]; };
-    function placeTok(t, c, sido) {
+    function placeTok(t, c, sido, loose) {
         if (!c) return 0;
         let best = 0;
         for (const x of sido ? [c].concat(SIDO_ALIAS[c] || []) : [c]) {
@@ -3351,22 +3385,23 @@
             else if (/역$/.test(x) && x.slice(0, -1) === t) best = Math.max(best, 2.5);   // 역: "강남"도 강남역(지역 이름이 같으면 지역이 먼저)
             else if (stripPlace(x) && stripPlace(x) === stripPlace(t) && sameKind(t, x)) best = Math.max(best, 2.5);
             else if (t.length >= 2 && x.startsWith(t)) best = Math.max(best, 1);
+            else if (loose && t.length >= 2 && x.includes(t)) best = Math.max(best, 0.8);   // 학교: 이름 가운데 말("대도초" → 서울대도초)
         }
         return best;
     }
     // 낱말마다 다른 자리에 맞아야 한다. 가장 작은 단위까지 맞으면 더 위로(“청주” → 청주시, “사창동” → 사창동)
     function placeScore(p, toks) {
         if (!p.syn) return placeScoreC(p.c, p.leaf, toks);
-        let best = 0;   // 역 이름이 여럿(괄호 속 이름)이면 가장 잘 맞는 것으로
-        for (const n of p.syn) best = Math.max(best, placeScoreC([p.c[0], p.c[1], p.c[2], n], p.leaf, toks));
+        let best = 0;   // 역 이름이 여럿(괄호 속 이름) · 학교 줄인 이름이면 가장 잘 맞는 것으로
+        for (const n of p.syn) best = Math.max(best, placeScoreC([p.c[0], p.c[1], p.c[2], n], p.leaf, toks, p.school));
         return best;
     }
-    function placeScoreC(c, leafAt, toks) {
+    function placeScoreC(c, leafAt, toks, loose) {
         const used = [false, false, false, false];
         let sc = 0, leaf = false;
         for (const t of toks) {
             let bi = -1, bs = 0;
-            for (let k = 0; k < 4; k++) { if (used[k]) continue; const v = placeTok(t, c[k], k === 0); if (v > bs) { bs = v; bi = k; } }
+            for (let k = 0; k < 4; k++) { if (used[k]) continue; const v = placeTok(t, c[k], k === 0, loose && k === 3); if (v > bs) { bs = v; bi = k; } }
             if (bi < 0) return 0;
             used[bi] = true; sc += bs; if (bi === leafAt) leaf = true;
         }
@@ -3374,8 +3409,9 @@
     }
     function findPlaces(q, max) {
         if (!places || !places.length) return [];
-        const pool = stationRecs ? places.concat(stationRecs) : places;
-        const run = toks => pool.map(p => ({ p, s: placeScore(p, toks) })).filter(x => x.s > 0).sort((a, b) => (b.s - a.s) || (a.p.leaf - b.p.leaf) || ((a.p.rail ? 1 : 0) - (b.p.rail ? 1 : 0)));
+        const pool = places.concat(stationRecs || [], schoolRecs || []);
+        const kindRank = p => (p.school ? 2 : p.rail ? 1 : 0);   // 점수가 같으면 지역 → 역 → 학교
+        const run = toks => pool.map(p => ({ p, s: placeScore(p, toks) })).filter(x => x.s > 0).sort((a, b) => (b.s - a.s) || (a.p.leaf - b.p.leaf) || (kindRank(a.p) - kindRank(b.p)));
         const toks = q.split(/\s+/).filter(Boolean);
         let hits = run(toks);
         // 띄어 쓰지 않았으면("청주사창동") 두 낱말로 나눠 본다
@@ -3385,6 +3421,23 @@
         }
         const seen = new Set();
         return hits.filter(x => { const k = x.p.sub + ' ' + x.p.name; if (seen.has(k)) return false; seen.add(k); return true; }).slice(0, max).map(x => x.p);
+    }
+    // ───── 학교(2026-12-11 사장님 — "지도에서 학교가 검색이 안돼. 학교 검색을 하게 하면 좋겠고") ─────
+    // store-map-schools.json(tools/make-schools.mjs — OpenStreetMap, ODbL): s: [이름, 경도, 위도, 종류(1 초 · 2 중 · 3 고 · 4 대학 · 0 그 밖), 지역(store-map-places.json 의 g 번호), 영어 이름?].
+    // 검색창을 처음 쓸 때 받는다. 줄인 이름("대치초" · "휘문고" · "서울대" · "OO여고")으로도, 이름 가운데 말("대도초" → 서울대도초등학교)로도 찾는다. 지도에 표시는 하지 않는다
+    let schoolRecs = null, schoolsP = null;
+    const SCHOOL_SHORT = [[/여자중학교$/, '여중'], [/여자고등학교$/, '여고'], [/초등학교$/, '초'], [/중학교$/, '중'], [/고등학교$/, '고'], [/대학교$/, '대']];
+    function loadSchools() {
+        if (!schoolsP) schoolsP = !root.dataset.schools ? Promise.resolve(schoolRecs = []) : Promise.all([loadPlaces(), fetch(root.dataset.schools).then(r => (r.ok ? r.json() : null)).catch(() => null)]).then(([, j]) => {
+            const rows = j && Array.isArray(j.s) ? j.s : [], P = placesRaw, S = P ? P.s.map(x => x[0]) : [];
+            schoolRecs = rows.map(([n, lng, lat, kind, gi, en]) => {
+                const g = (P && P.g[gi]) || null, c = g ? [S[g[0]] || '', g[1] || '', g[2] || ''] : ['', '', ''];
+                const short = SCHOOL_SHORT.find(([re]) => re.test(n));
+                return { c: c.concat(n), leaf: 3, school: true, kind, name: n, en: en || '', syn: short ? [n, n.replace(short[0], short[1])] : [n], sub: c.filter(Boolean).join(' '), lng, lat, z: 15 };
+            });
+            return schoolRecs;
+        });
+        return schoolsP;
     }
     // ───── 역(2026-11-10 사장님 — "역 이름 검색도, 역은 지도에 표시돼도 괜찮을 듯" · "지하철은 노선마다 고유 색" · "노선마다 역끼리 선으로") ─────
     // store-map-stations.json(tools/make-stations.mjs — OpenStreetMap, ODbL): l: 전철 노선 [이름, 영어, 색], s: [이름("역" 뗌), 경도, 위도, 0 도시철도 · 1 철도 · 2 둘 다, 시·도, 시, 구, 영어 이름, 괄호 속 이름?, 노선 번호들?].
@@ -3569,7 +3622,7 @@
             const raw = box.value.trim(), q = raw.toLowerCase();
             list.textContent = '';
             if (q.length < 2) { showList(false); return; }
-            if (!places || !stationRecs) Promise.all([loadPlaces(), loadStations()]).then(() => { if (box.value.trim() === raw) render(); });
+            if (!places || !stationRecs || !schoolRecs) Promise.all([loadPlaces(), loadStations(), loadSchools()]).then(() => { if (box.value.trim() === raw) render(); });
             if (!all && root.dataset.all) needAll().then(() => { if (all && box.value.trim() === raw) render(); });   // 일반 판매점도 찾는다(층을 꺼 두었어도 — 2026-11-10 사장님 "박희도 로또LAB 이 안 나온다")
             const areas = findPlaces(raw, 5);
             // 블록 번호(경기-0421 · 경기0421 · Gyeonggi-421): 맨 위에
@@ -3585,8 +3638,8 @@
                 list.innerHTML = '<li class="sm-none">' + (places && (all || !root.dataset.all) ? T('찾는 판매점 · 지역이 없습니다.', 'No retailer or area found.') : T('찾는 중…', 'Searching…')) + '</li>';
                 return;
             }
-            areas.forEach(p => item('<b>' + (p.rail ? '🚉 ' : '📍 ') + esc(p.rail && en() && p.en ? p.en : p.name) + '</b> <span>' + esc(p.sub ? p.sub + ' · ' : '') +
-                (p.rail ? (p.lines && p.lines.length ? lineChips(p.lines) : p.kind === 0 ? T('지하철역', 'metro') : p.kind === 2 ? T('기차 · 지하철역', 'rail · metro') : T('기차역', 'rail')) : T('지역', 'area')) + '</span>', () => goPlace(p)).classList.add('sm-found-area'));
+            areas.forEach(p => item('<b>' + (p.rail ? '🚉 ' : p.school ? '🏫 ' : '📍 ') + esc((p.rail || p.school) && en() && p.en ? p.en : p.name) + '</b> <span>' + esc(p.sub ? p.sub + ' · ' : '') +
+                (p.rail ? (p.lines && p.lines.length ? lineChips(p.lines) : p.kind === 0 ? T('지하철역', 'metro') : p.kind === 2 ? T('기차 · 지하철역', 'rail · metro') : T('기차역', 'rail')) : p.school ? T('학교', 'school') : T('지역', 'area')) + '</span>', () => goPlace(p)).classList.add('sm-found-area'));
             hits.forEach(i => {
                 const r = data.rows[i];
                 item('<b>' + esc(r[4]) + '</b> <span>' + esc([data.sido[r[5]], r[6]].filter(Boolean).join(' ')) + ' · ' + T('1등 ', '1st ') + r[2] + ' · ' + T('2등 ', '2nd ') + r[3] + '</span>', () => open(i, true));
@@ -3599,7 +3652,7 @@
                 });
             });
         };
-        box.addEventListener('focus', () => { loadPlaces(); loadStations(); }, { once: true });
+        box.addEventListener('focus', () => { loadPlaces(); loadStations(); loadSchools(); }, { once: true });
         box.addEventListener('input', render);
         // Enter: 맨 위 결과로(지역이 먼저)
         box.addEventListener('keydown', e => {

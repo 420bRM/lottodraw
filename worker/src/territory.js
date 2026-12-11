@@ -166,7 +166,7 @@ export async function storeGeoFull(site) { const g = await loadGeo(site); return
 // 사이트의 칸 목록(store-map-cells.json) → 판매점 번호 → 칸. 한 시간 들고 있는다
 const TTL = 3600 * 1000;
 let cellCache = null;   // { at, map }
-export function _resetCellsForTests() { cellCache = null; geoCache = null; weekCache = null; }
+export function _resetCellsForTests() { cellCache = null; geoCache = null; weekCache = null; blockCache = null; }
 export async function cellMap(site) {
     if (cellCache && Date.now() - cellCache.at < TTL) return cellCache.map;
     const r = await fetch(site + '/store-map-cells.json', { cf: { cacheTtl: 3600 } });
@@ -176,4 +176,22 @@ export async function cellMap(site) {
     for (const [cell, ids] of Object.entries(j.cells || {})) for (const id of ids) map.set(id, cell);
     cellCache = { at: Date.now(), map };
     return map;
+}
+
+// 블록 번호(store-map-blocks.json — 번호 "대전-0012" 앞이 시·도) → 칸 → 시·도, 시·도 → 판매점이 있는 블록 수. 지주 칭호(titles.js LAND_*)가 쓴다. 한 시간 들고 있는다
+let blockCache = null;   // { at, of: Map, total: Map }
+export async function blockSido(site) {
+    if (blockCache && Date.now() - blockCache.at < TTL) return blockCache;
+    const r = await fetch(site + '/store-map-blocks.json', { cf: { cacheTtl: 3600 } });
+    if (!r.ok) throw new Error('store-map-blocks.json ' + r.status);
+    const j = await r.json();
+    const of = new Map(), total = new Map();
+    for (const [cell, v] of Object.entries(j.b || {})) {
+        const si = Array.isArray(v) && String(v[0] || '').split('-')[0];
+        if (!si) continue;
+        of.set(cell, si);
+        if (!v[3]) total.set(si, (total.get(si) || 0) + 1);   // 4번째 값 1 = 지금 판매점 없음(차지할 수 없다)
+    }
+    blockCache = { at: Date.now(), of, total };
+    return blockCache;
 }
