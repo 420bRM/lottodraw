@@ -9,7 +9,7 @@ POINTS.join = 0;   // 가입 축하 포인트(2026-11-24)는 community.test.mjs 
 import { _resetGoogleForTests } from '../src/google.js';
 import { b64urlEncode } from '../src/keys.js';
 import { seasonOf, prevSeason, computeTerritory, defaultSkin, LEGACY_T, TERR_CONSENT, VISIT_DAILY, _resetCellsForTests } from '../src/territory.js';
-import { shapeTitles, inducedPath, evaluate, milestonePoints, titleName, catalog, MILESTONES, feedTitles } from '../src/titles.js';
+import { shapeTitles, inducedPath, evaluate, milestonePoints, titleName, titleGroup, catalog, MILESTONES, feedTitles, landNeed } from '../src/titles.js';
 
 const ADMIN = 'admin-token-0123456789abcdef';
 const ORIGIN = 'https://www.lottodraw.kr';
@@ -121,6 +121,7 @@ function fakeInternet() {
         if (u === 'https://www.lottodraw.kr/store-map-cells.json') return cellsUp ? new Response(JSON.stringify(site.cells)) : new Response('', { status: 500 });
         if (u === 'https://www.lottodraw.kr/store-map-geo.json') return new Response(JSON.stringify(site.geo));
         if (u === 'https://www.lottodraw.kr/store-map-week.json') return new Response(JSON.stringify(site.week));
+        if (u === 'https://www.lottodraw.kr/store-map-blocks.json') return site.blocks ? new Response(JSON.stringify(site.blocks)) : new Response('', { status: 404 });
         if (u.startsWith('https://api.telegram.org/')) return new Response('{}');
         throw new Error('바깥 요청: ' + u);
     };
@@ -697,8 +698,13 @@ test('LottoHex 랭킹(2026-11-16): 블록 0개 참여자도 화면 랭킹 · 내
         const pub = (await call(env, 'GET', '/api/territory')).data;
         assert.equal(pub.players, 3);
         assert.deepEqual(pub.rank.map(r => [r.nick, r.cells, r.stores]), [['블록있음', 1, 2], ['빼앗김', 0, 1], ['아직안함', 0, 0]]);
-        const mine = (await call(env, 'GET', '/api/territory', { headers: auth(b) })).data.me;
+        const mineRes = await call(env, 'GET', '/api/territory', { headers: auth(b) });
+        const mine = mineRes.data.me;
         assert.deepEqual([mine.joined, mine.cells.length, mine.rank], [true, 0, 3], '0블록이어도 순위');
+        // 로그인 전 공개 응답(public 캐시)을 브라우저가 로그인한 요청에 내주지 않게(2026-12-11 아이폰 — 참여했는데 참여 창이 또 떴다)
+        const pubRes = await call(env, 'GET', '/api/territory');
+        assert.match(pubRes.headers.get('Cache-Control'), /public/);
+        for (const h of [pubRes.headers, mineRes.headers]) assert.match(h.get('Vary'), /Authorization/);
         now = kstTime(2027, 1, 1, 0, 17);
         const f = await env.COMMUNITY.get().fetch('https://community/', { method: 'POST', body: JSON.stringify({ op: 'terrFinalize', now }) }).then(r => r.json());
         assert.deepEqual(m.get('ts:2026Q4').rank.map(r => r.nick), ['블록있음'], '확정 순위는 블록이 있는 사람만');
@@ -824,11 +830,53 @@ test('마일스톤 · 칭호 셈: 단계 포인트는 한 번 · 지역(시·군
         { tn: [['첫 깃발', 'First Flag'], ['왕지렁이', 'Giant Worm'], ['팔도유람', 'Grand Tour']], th: 3, ta: 2 });
     assert.equal(feedTitles([]), null);
     assert.equal(feedTitles(['nope']), null);
-    // 화면 목록: 숨은 칭호는 이름 · 조건을 내보내지 않는다
+    // 화면 목록: 숨은 칭호는 이름 · 조건을 내보내지 않는다 — 이름 글자 수만큼 ?(띄어쓰기는 그대로, 2026-12-11)
     const cat = catalog();
     const hidden = cat.titles.filter(t => t.g === 'hidden');
     assert.ok(hidden.length >= 3 && hidden.every(t => !t.ko && !t.d));
+    assert.deepEqual(hidden.find(t => t.id === 'indiana').m, ['??????', '??????? ?????']);
+    assert.deepEqual(hidden.find(t => t.id === 'island').m, ['??? ??', '?????? ???????']);
+    assert.ok(hidden.every(t => Array.isArray(t.m) && t.m.every(x => /^[? ]+$/.test(x))));
     assert.equal(cat.milestones, MILESTONES);
+    assert.equal(cat.land.steps.length, 4);
+});
+
+test('이색 판매점 → 인디아나존스(숨은 칭호) · 표시는 비트(1 섬 · 2 휴게소 · 4 이색)', () => {
+    const regions = [['경북', '울릉군', '울릉군']];
+    const geo = new Map([['f1', [37, 130, 0, 4]], ['f2', [37, 130, 0, 5]], ['f3', [37, 130, 0, 6]]]);
+    const one = id => evaluate({ visits: { [id]: '#e63946' } }, { cellOf: new Map(), geo, regions, held: null, now: 1 }).titles;
+    assert.ok(one('f1').includes('indiana') && !one('f1').includes('island') && !one('f1').includes('rest'));
+    assert.ok(['indiana', 'island'].every(id => one('f2').includes(id)) && !one('f2').includes('rest'), '섬이면서 이색');
+    assert.ok(['indiana', 'rest'].every(id => one('f3').includes(id)) && !one('f3').includes('island'), '휴게소면서 이색');
+    assert.deepEqual(titleName('indiana'), ['인디아나존스', 'Indiana Jones']);
+    assert.equal(titleGroup('indiana'), 'hidden');
+});
+
+test('지주: 한 시·도에서 동시에 차지한 블록이 그 시·도 블록의 3 · 10 · 25 · 50%(최소 2 · 4 · 8 · 13블록) 이상', () => {
+    assert.deepEqual([0, 1, 2, 3].map(k => landNeed(103, k)), [4, 11, 26, 52], '대전 103블록');
+    assert.deepEqual([0, 1, 2, 3].map(k => landNeed(26, k)), [2, 4, 8, 13], '세종 26블록 — 최소 블록 수');
+    assert.deepEqual([0, 1, 2, 3].map(k => landNeed(100, k)), [3, 10, 25, 50], '나눠떨어지면 그 수 그대로(소수 오차 없이)');
+    // 대전 103블록 중 11블록 + 세종 1블록
+    const of = new Map(), total = new Map([['대전', 103], ['세종', 26]]);
+    const held = Array.from({ length: 11 }, (_, i) => i + ',0');
+    held.forEach(c => of.set(c, '대전'));
+    of.set('0,5', '세종'); held.push('0,5');
+    const user = { visits: {} };
+    let r = evaluate(user, { cellOf: new Map(), geo: new Map(), regions: [], held, blocks: { of, total }, now: 1 });
+    assert.ok(r.titles.includes('l:대전:0') && r.titles.includes('l:대전:1') && !r.titles.includes('l:대전:2'), JSON.stringify(r.titles));
+    assert.ok(!r.titles.some(id => /^l:세종/.test(id)), '세종 1블록은 지주 전');
+    // 블록을 잃어도 얻은 칭호는 남고, 다시 세어도 새것 없음
+    r = evaluate(user, { cellOf: new Map(), geo: new Map(), regions: [], held: held.slice(0, 2), blocks: { of, total }, now: 2 });
+    assert.deepEqual(r.titles, []);
+    assert.ok(user.ttl.e['l:대전:1']);
+    // 블록 자료를 못 받았으면 건너뛴다
+    assert.deepEqual(evaluate({ visits: {} }, { cellOf: new Map(), geo: new Map(), regions: [], held, now: 3 }).titles.filter(id => /^l:/.test(id)), []);
+    assert.deepEqual(titleName('l:대전:0'), ['지주_대전시', 'Daejeon Landowner']);
+    assert.deepEqual(titleName('l:경기:1'), ['대지주_경기도', 'Gyeonggi Great Landowner']);
+    assert.equal(titleName('l:없는곳:0'), null);
+    assert.equal(titleGroup('l:대전:0'), 'land');
+    // 소식 띠: 지주도 지역 칭호처럼 이름 없이 개수만
+    assert.deepEqual(feedTitles(['l:대전:0', 'indiana', 't1']), { tn: [['첫 깃발', 'First Flag']], th: 1, ta: 1 });
 });
 
 test('칭호 API: 위치로 인증하면 바로 알림(마일스톤 · 칭호 · 개척자) · 얻은 칭호만 달고 칸 · 랭킹에 보인다 · 철회하면 칭호는 지우고 포인트는 남는다', async () => {
@@ -839,6 +887,8 @@ test('칭호 API: 위치로 인증하면 바로 알림(마일스톤 · 칭호 ·
     site = {
         cells: { r: 0.6, cells: Object.fromEntries(ids.map((id, i) => [i + ',0', [id]])) },
         geo: { regions: [['서울', '마포구', '마포구']], stores: Object.fromEntries(ids.map((id, i) => [id, [37.5 + i * 0.01, 127.0, 0]])) },
+        // 지주: 이 여덟 블록이 세종(판매점 있는 블록 26개 → 2 · 4 · 8블록), 판매점 없는 블록 하나는 세지 않는다
+        blocks: { b: Object.fromEntries(Array.from({ length: 26 }, (_, i) => [i + ',0', ['세종-' + String(i + 1).padStart(4, '0'), '세종', '']]).concat([['0,9', ['세종-0027', '세종', '', 1]]])) },
     };
     const a = await member(env, 't1', '지렁이');
     const b = await member(env, 't2', '구경꾼');
@@ -858,6 +908,8 @@ test('칭호 API: 위치로 인증하면 바로 알림(마일스톤 · 칭호 ·
     const mine = me.titles.e.map(t => t.id);
     assert.ok(['t1', 't5', 'v3', 'line5', 'worm4', 'worm7', 'pioneer'].every(id => mine.includes(id)), JSON.stringify(mine));
     assert.ok(!mine.includes('line8'), '7칸 한 줄은 고속도로 전');
+    assert.ok(mine.includes('l:세종:0') && mine.includes('l:세종:1') && !mine.includes('l:세종:2'), '세종 7블록: 지주 · 대지주(맹주는 8블록)');
+    assert.deepEqual(me.titles.e.find(t => t.id === 'l:세종:1').ko, '대지주_세종시');
     assert.equal(me.ach.v, 2, '판매점 7곳: 1 · 3곳 두 단계(10곳 전)');
     // 아직 못 얻은 칭호는 못 단다
     assert.equal((await call(env, 'POST', '/api/me/title', { headers: auth(a), body: { id: 'line8' } })).status, 409);
@@ -878,6 +930,7 @@ test('칭호 API: 위치로 인증하면 바로 알림(마일스톤 · 칭호 ·
     await call(env, 'POST', '/api/me/title', { headers: auth(a), body: { id: 'worm7' } });
     r = await go(a, 7);
     assert.ok(got(r).includes('line8'));
+    assert.ok(got(r).includes('l:세종:2'), '8블록 = 맹주_세종시');
     // 철회: 칭호는 지우고(단 칭호도 칸 · 랭킹에서 빠짐), 마일스톤 포인트는 남는다
     const before = (await call(env, 'GET', '/api/me', { headers: auth(a) })).data.user.score.ms;
     assert.ok(before >= 50);

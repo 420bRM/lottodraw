@@ -161,6 +161,7 @@ async function route(request, env, ctx) {
     if (path === '/api/comments' && method === 'GET') return getComments(request, env, url);
     if (path === '/api/comments' && method === 'POST') return addComment(request, env, ctx);
     if (path === '/api/comments/delete' && method === 'POST') return deleteComment(request, env);
+    if (path === '/api/comments/fresh' && method === 'GET') return freshComments(request, env);
     if (path === '/api/tap' && method === 'POST') return tap(request, env);
     if (path === '/api/arrive' && method === 'POST') return adLand(request, env);   // 광고 유입(주소에 'ad' 를 넣으면 광고 차단기가 막는다)
     if (path === '/api/view' && method === 'POST') return view(request, env);
@@ -1539,6 +1540,13 @@ async function getComments(request, env, url) {
     return json(request, env, r, 200, sub ? {} : { 'Cache-Control': 'public, max-age=15' }, !sub);
 }
 
+// 지도 'N!'(2026-12-10 사장님): 최근 7일 안에 댓글이 달린 판매점 { 번호: 마지막 댓글 시각 }. 누구나 본다
+async function freshComments(request, env) {
+    needLogin(env);
+    const r = await community(env, 'commentFresh', { now: Date.now() });
+    return json(request, env, r, 200, { 'Cache-Control': 'public, max-age=60' }, true);
+}
+
 async function addComment(request, env, ctx) {
     const s = await sessionUser(request, env);
     await limited(env.REACT_LIMIT, s.hash);
@@ -2149,7 +2157,9 @@ function allowedOrigin(request, env) {
 }
 
 function corsHeaders(request, env, preflight, open) {
-    const h = { 'Vary': 'Origin' };
+    // Authorization 도: 로그인 전 받은 공개 응답(public, max-age — 랭킹 · 로땅 · 댓글)을 브라우저가 로그인한 요청에 그대로 내주지 않게.
+    // 2026-12-11 아이폰 사파리 — 로그인(참여)하고 1분 안에 다시 열면 /api/territory 가 로그인 전 응답(me 없음)으로 와서 '로땅 시작하기'가 또 떴다
+    const h = { 'Vary': 'Origin, Authorization' };
     const origin = open ? '*' : allowedOrigin(request, env);
     if (origin) {
         h['Access-Control-Allow-Origin'] = origin;

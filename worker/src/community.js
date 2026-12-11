@@ -70,7 +70,7 @@
 //
 // 이름·사진은 받지 않는다. 이메일은 "로그인한 계정" 표시, 문의 응대, 회원이 켠 "추첨 결과 메일"에만 쓴다.
 
-import { seasonOf, prevSeason, computeTerritory, publicTerritory, seasonRecord, cellMap, storeGeoFull, FIRST_SEASON, VISIT_DAILY, kstDay as kstDate, GEO_TRIES, GEO_LOG_DAYS } from './territory.js';
+import { seasonOf, prevSeason, computeTerritory, publicTerritory, seasonRecord, cellMap, storeGeoFull, blockSido, FIRST_SEASON, VISIT_DAILY, kstDay as kstDate, GEO_TRIES, GEO_LOG_DAYS } from './territory.js';
 import { milestonePoints, evaluate, myTitles, selTitle, titleName, feedTitles } from './titles.js';
 
 export const SESSION_DAYS = 30;
@@ -212,7 +212,7 @@ const AD_LAND = ['l', 'w', 'x', 'u', 'o'];   // 브라우저가 /api/arrive 로 
 const AD_FIELDS = ['l', 'w', 'x', 'u', 'o', 'g', 'h', 'v'];   // 들어옴 · 앱 안 브라우저 · 앱에서 브라우저로 옮겨 옴 · 지도 써 봄 · 로그인 창 · 가입 · LottoHex 참여 · 첫 위치 인증(2026-11-18 w · x · u · o)
 
 // 블로그 댓글
-export const COMMENT = { max: 500, gapMs: 15000, daily: 30, list: 200 };   // 글자 수, 다음 댓글까지, 하루 최대, 한 글에 보여 주는 수
+export const COMMENT = { max: 500, gapMs: 15000, daily: 30, list: 200, freshMs: 7 * 86400000 };   // 글자 수, 다음 댓글까지, 하루 최대, 한 글에 보여 주는 수, 지도 'N!' 표시 기간(7일)
 const pubComment = (c, sub) => Object.assign({ id: c.id, at: c.at, nick: c.nick, text: c.text }, c.to ? { to: c.to } : {}, c.staff ? { staff: true } : {}, sub && c.sub === sub ? { mine: true } : {});
 // 대댓글 알림(2026-10-27 사장님): 내 댓글에 답글이 달리면 nt:<계정> 에 최근 NOTE_MAX 개, 안 읽은 수는 user.ntN(내 정보로 바로 보인다)
 export const NOTE_MAX = 50;
@@ -232,6 +232,16 @@ async function commentPoint(user, text, day) {
     p.h = h;
     user.cmPt = p;
     return true;
+}
+
+// 판매점 새 댓글 색인(지도 'N!', 2026-12-10 사장님): cn:<판매점 번호> = 그 판매점의 가장 최근 댓글 시각.
+// 쓸 때 넣고, 지울 때(본인 · 관리자 · 탈퇴)는 남은 댓글로 다시 센다. 7일이 지난 줄은 읽을 때 걷는다(commentFresh)
+const shopOf = post => { const m = /^shop-(\d{8})$/.exec(post); return m ? m[1] : null; };
+async function shopFreshRecount(storage, post) {
+    const shop = shopOf(post);
+    if (!shop) return;
+    const last = [...(await storage.list({ prefix: 'c:' + post + ':', reverse: true, limit: 1 })).values()][0];
+    if (last) await storage.put('cn:' + shop, last.at); else await storage.delete('cn:' + shop);
 }
 
 // 내가 쓴 댓글의 별명을 한꺼번에 바꾼다(별명을 바꾸거나 관리자가 지웠을 때)
@@ -324,7 +334,8 @@ export class Community {
             const t = await this.terrNow(site);
             held = Object.keys(t.cells).filter(c => t.cells[c].sub === user.sub);
         }
-        const r = evaluate(user, { cellOf: cm, geo: g.map, regions: g.regions, held, pioneer: !!pioneer, now });
+        const blocks = held && held.length ? await blockSido(site).catch(() => null) : null;   // 지주 — 못 받으면 이번엔 건너뛴다
+        const r = evaluate(user, { cellOf: cm, geo: g.map, regions: g.regions, held, blocks, pioneer: !!pioneer, now });
         // 칭호 소식(2026-11-14 사장님 — "칭호 얻었을 때도 이벤트 띠에"): LottoHex 참여자만, 점령 소식과 같은 hxf 에 { tt: 1, tn, th, ta }.
         // 지역 · 숨은 칭호는 이름 없이 개수만(feedTitles). 방금 같은 인증으로 점령 소식이 들어갔으면 그 뒤(띠에서 점령 → 칭호 차례로 읽히게)
         const ft = held && r.titles.length ? feedTitles(r.titles) : null;
@@ -1085,6 +1096,7 @@ const OPS = {
         }
         for (const h of user.sess || []) await this.storage.delete('s:' + h);
         for (let i = 0; i < (user.cm || []).length; i += 128) await this.storage.delete(user.cm.slice(i, i + 128));   // 내가 쓴 블로그 댓글
+        for (const post of new Set((user.cm || []).map(k => k.slice(2, k.lastIndexOf(':'))))) await shopFreshRecount(this.storage, post);   // 지도 'N!' 색인
         if (user.nick) await this.storage.delete('n:' + user.nick.toLowerCase());
         await this.storage.delete('q:' + sub);   // 자동 별명 대기열
         if (user.ref) await this.storage.delete('m:' + user.ref);
@@ -1335,6 +1347,7 @@ const OPS = {
         else if (await commentPoint(user, text, day)) c.pt = 1;   // 지울 때 점수를 되돌리려고 표시해 둔다
         const key = 'c:' + post + ':' + id;
         await this.storage.put(key, c);
+        if (shopOf(post)) await this.storage.put('cn:' + shopOf(post), now);   // 지도 'N!' 색인
         user.cm = (user.cm || []).concat(key);
         user.cmAt = now;
         user.cmDay = { day, n: d.n + 1 };
@@ -1365,6 +1378,22 @@ const OPS = {
         return { comments: list.map(c => Object.assign(pubComment(c, sub), been.has(c.sub) ? { visited: true } : {})) };
     },
 
+    // 지도 'N!'(2026-12-10 사장님): 최근 7일 안에 댓글(답글 포함)이 달린 판매점 { 번호: 마지막 댓글 시각 }.
+    // 처음 한 번은 이 기능 전에 달린 판매점 댓글로 색인을 채운다(cnv). 7일이 지난 줄은 여기서 지운다
+    async commentFresh({ now }) {
+        const from = now - COMMENT.freshMs;
+        if ((await this.storage.get('cnv')) !== 1) {
+            const last = new Map();
+            await this.each('c:shop-', (c, k) => { const s = k.slice(7, 15); if (c && c.at > (last.get(s) || 0)) last.set(s, c.at); });
+            for (const [s, at] of last) if (at >= from) await this.storage.put('cn:' + s, at);
+            await this.storage.put('cnv', 1);
+        }
+        const shops = {}, stale = [];
+        await this.each('cn:', (at, k) => { if (at >= from) shops[k.slice(3)] = at; else stale.push(k); });
+        for (let i = 0; i < stale.length; i += 128) await this.storage.delete(stale.slice(i, i + 128));
+        return { shops };
+    },
+
     // 알림 목록(최근 것부터) + 안 읽은 수. read 면 모두 읽음으로
     async notes({ sub, read }) {
         const u = await this.storage.get('u:' + sub);
@@ -1391,6 +1420,7 @@ const OPS = {
         if (!c) return { error: 'not_found' };
         if (!admin && c.sub !== sub) return { error: 'not_mine' };
         await this.storage.delete(key);
+        await shopFreshRecount(this.storage, post);   // 지도 'N!' 색인
         const user = await this.storage.get('u:' + c.sub);
         if (user) {
             user.cm = (user.cm || []).filter(k => k !== key);

@@ -423,6 +423,43 @@ test('판매점 댓글: 글 이름 shop-판매점번호 로 같은 댓글 길을
     assert.equal((await call(env, 'GET', '/api/comments?post=shop-11100004')).data.comments[0].visited, undefined, '끄면 다시 사라진다');
 });
 
+test("지도 'N!': 7일 안에 댓글이 달린 판매점 목록 — 쓰면 들어가고, 지우거나 7일이 지나거나 탈퇴하면 빠진다, 처음 한 번은 예전 댓글로 채운다", async () => {
+    const { env, cStore } = setup();
+    const DAY = 86400000;
+    const fresh = async () => Object.keys((await call(env, 'GET', '/api/comments/fresh')).data.shops).sort();
+    // 이 기능 전에 달린 판매점 댓글(3일 전 · 9일 전)과 블로그 댓글: 처음 읽을 때 3일 전 것만 들어간다
+    const old = n => String(Date.now() - n * DAY).padStart(16, '0') + '-old';
+    await cStore.put('c:shop-11100001:' + old(3), { id: old(3), at: Date.now() - 3 * DAY, sub: 'X', nick: 'x', text: '예전 댓글' });
+    await cStore.put('c:shop-11100002:' + old(9), { id: old(9), at: Date.now() - 9 * DAY, sub: 'X', nick: 'x', text: '오래된 댓글' });
+    await cStore.put('c:lotto-odds-explained:' + old(1), { id: old(1), at: Date.now() - DAY, sub: 'X', nick: 'x', text: '블로그' });
+    assert.deepEqual(await fresh(), ['11100001']);
+    const sA = await member(env, 'A', '행운의곰');
+    const sB = await member(env, 'B', '구경꾼');
+    const c1 = (await call(env, 'POST', '/api/comments', { body: { post: 'shop-11100004', text: '사장님 친절해요' }, headers: auth(sA) })).data.comment;
+    await call(env, 'POST', '/api/comments', { body: { post: 'lotto-odds-explained', text: '블로그 댓글' }, headers: auth(sB) });
+    assert.deepEqual(await fresh(), ['11100001', '11100004'], '블로그 댓글은 들어가지 않는다');
+    // 답글도 새 댓글. 맨 위 댓글을 지워도 답글이 남아 있으면 그대로
+    await unwait(cStore, 'B');
+    const r1 = (await call(env, 'POST', '/api/comments', { body: { post: 'shop-11100004', text: '맞아요', to: c1.id }, headers: auth(sB) })).data.comment;
+    await call(env, 'POST', '/api/comments/delete', { body: { post: 'shop-11100004', id: c1.id }, headers: auth(sA) });
+    assert.deepEqual(await fresh(), ['11100001', '11100004']);
+    assert.equal(await cStore.get('cn:11100004'), r1.at);
+    // 남은 댓글을 다 지우면 빠진다
+    await call(env, 'POST', '/api/comments/delete', { body: { post: 'shop-11100004', id: r1.id }, headers: auth(sB) });
+    assert.deepEqual(await fresh(), ['11100001']);
+    assert.equal(await cStore.get('cn:11100004'), undefined);
+    // 7일이 지나면 빠지고 그 줄도 지운다
+    await cStore.put('cn:11100001', Date.now() - 8 * DAY);
+    assert.deepEqual(await fresh(), []);
+    assert.equal(await cStore.get('cn:11100001'), undefined);
+    // 탈퇴하면 그 사람 댓글만 있던 판매점은 빠진다
+    await unwait(cStore, 'A');
+    await call(env, 'POST', '/api/comments', { body: { post: 'shop-11100016', text: '또 왔어요' }, headers: auth(sA) });
+    assert.deepEqual(await fresh(), ['11100016']);
+    await call(env, 'POST', '/api/me/delete', { body: { confirm: true }, headers: auth(sA) });
+    assert.deepEqual(await fresh(), []);
+});
+
 test('HTTPS 만: http 로 오면 GET 은 https 로 돌려보내고 나머지는 거절, 응답에 HSTS', async () => {
     const { env } = setup();
     const g = await worker.fetch(new Request('http://api.lottodraw.kr/api/config'), env, { waitUntil() {} });

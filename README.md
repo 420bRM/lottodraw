@@ -922,7 +922,7 @@ Search Console → 실적 → 검색결과 → 기간 **3개월** → **+ 새 �
 | `store-map-ids.json` | 생성기 | 판매점 번호 8자리 `{ w: data 차례, a: all 차례 }`. 다녀온 곳 · 댓글 · 공유 · `?shop=` 때 |
 | `store-map-cells.json` | 생성기 `storeMapCells` | LottoHex 칸 `{ r, cells: { "q,r": [판매점 번호…] } }`(폐점 제외). **서버가 읽는다** |
 | `store-map-blocks.json` | 생성기 `storeMapBlocks` | 블록 번호 `{ en, b: { "q,r": [번호, 시·군·구, 동, 1 = 지금 판매점 없음] } }`. LottoHex 를 켤 때 |
-| `store-map-geo.json` | 생성기 `storeMapGeo` | `{ regions, stores: { 번호: [위도, 경도, 지역 번호, 표시 1 섬 · 2 휴게소] } }`(소수 5자리). **서버가 읽는다**(50m 판정 · 칭호) |
+| `store-map-geo.json` | 생성기 `storeMapGeo` | `{ regions, stores: { 번호: [위도, 경도, 지역 번호, 표시(비트) 1 섬 · 2 휴게소 · 4 이색 판매점] } }`(소수 5자리). **서버가 읽는다**(50m 판정 · 칭호) |
 | `store-map-places.json` | `tools/make-places.mjs` | 시·도 · 시 · 시·군·구 · 읍·면·동 이름 · 중심 · 줌. 한국어 화면은 지도를 열 때, 아니면 검색창을 처음 쓸 때 |
 | `store-map-stations.json` · `store-map-lines.json` | `tools/make-stations.mjs` | 역(`s`) · 노선(`l`) · 선로 모양. 지도를 그린 뒤 |
 | `lottohex-snapshot.json` | `tools/fetch-lottohex.js` | 공개 API `/api/territory` 의 이번 주 모습(`lottohex.html` 정적 본문용). 못 받으면 지난 것 그대로 |
@@ -945,6 +945,7 @@ Search Console → 실적 → 검색결과 → 기간 **3개월** → **+ 새 �
 | `st-net` · `st-net-top` · `st-net-glow` · `st-net-num` | `net` | 0등(동행복권 인터넷) 붉은 원 · 별 · 빛 · 숫자 |
 | `st-mine` · `st-mine-name` | `mine` | 내 기록(다녀온 곳만) |
 | `hx-glow-0~2` · `hx-dot` · `hx-name` | `hexstores` | LottoHex 판매점 층 |
+| `st-fresh` · `st-fresh-dot` · `st-win` | `fresh` · `win` | 새 댓글 'N!' 말풍선 · (일반 판매점 층이 꺼져 있을 때) 그 판매점 회색 점 · 이번 주 1등 'W!' 말풍선(처음 1등은 위에 '첫 1등 당첨') — 아래 "판매점 댓글" |
 
 - **크기**: `wt = 2등 + 1등 × 6`(1등은 2등보다 6배 드물다 — 팔린 양을 짐작하는 값). 반지름은 줌 5 · 10 · 15 에서 `1.6 + 0.45√wt` · `3 + 0.9√wt` · `5 + √wt`. 투명도 0.62(`ALPHA`), 폐점 0.3.
 - **칩**(`shown`, `.sm-chip[data-layer]`): `top`(끔) · `w1`(켬) · `w2`(켬) · `all`(끔, 처음 켤 때 자료를 받는다) · `closed`(끔). 층 보이기 · 거르기는 모두 `applyLayers()` → `mineOnly()` 를 거친다.
@@ -1014,6 +1015,12 @@ Search Console → 실적 → 검색결과 → 기간 **3개월** → **+ 새 �
 - **판매점 댓글**(`commentsUi`): 블로그 댓글과 같은 서버 길(`/api/comments`, 글 이름 `shop-` + 판매점 번호). 읽기는 누구나, 쓰기는 로그인 · 별명 회원. 500자, 15초에 한 번, 블로그와 합쳐 하루 30개, 링크 · 연락처 · 홍보 금지.
   답글은 한 단계(`to` = 맨 위 댓글 번호 — 형식이 틀리면 400 `bad_reply`, 없는 댓글이면 404 `not_found`). 맨 위 댓글이 지워지면 "(지운 댓글입니다)" 아래에 남는다.
   "✓ 실방문자"는 쓴 사람이 지금 그 판매점을 다녀온 곳으로 두었고 마이페이지에서 표시를 켰을 때만(`user.vpub`, `POST /api/me/visit-badge`).
+  **새 댓글 'N!'**(2026-12-10 사장님): 7일(`COMMENT.freshMs` · 화면 `FRESH_DAYS`) 안에 댓글(답글 포함)이 달린 판매점 점 오른쪽 위에 하얀 말풍선 + 노란 N!(#ffd400 에 진한 테두리, '!' 는 진한 색, `st-fresh`, 그림 `sm-fresh`). 누르면 그 판매점 카드.
+  목록은 `GET /api/comments/fresh` → `{ shops: { 판매점 번호: 마지막 댓글 시각 } }`(누구나, 1분 캐시). 서버 색인 `cn:<판매점 번호>` — 쓸 때 넣고, 지울 때 · 탈퇴 때 남은 댓글로 다시 센다(`shopFreshRecount`), 7일 지난 줄은 읽을 때 지운다.
+  점이 보이는 판매점에만(1등 · 2등 · 폐점 칩, LottoHex 는 폐점 · 0등만 뺌), 내 기록 · 로땅만 보기 · TOP 50 에서는 감춘다(`bubbleVis`). 카드에서 댓글을 읽거나 쓰고 지우면 그 판매점은 바로 고친다(`freshFrom`).
+  카드 댓글 제목("댓글 1") 옆에도 같은 기준으로 N!(`.sm-cmt-new`, 2026-12-11 — 칩 테두리 · 바탕 없이 지도처럼 노란 N(1px 진한 테두리) + '!').
+  **이번 주 1등 'W!'**(2026-12-11 사장님): `store-map-week.json` 의 `w1`(지도 쪽 `data-week`, 다음 추첨 뒤 빌드가 바꾼다) 판매점에 하얀 말풍선 + 빨간 W!(#d62828, 흰 바탕 대비 5:1 — 테두리 없음, `st-win`, 0등이면 0등 자리). 처음 1등인 곳(`n1` — 1등이 이번 회차에만 있는 판매점, 자료 첫 회차 262회부터 센다)은 W! 바로 위 가운데에 W! 와 같은 빨강(#d62828, 낮 · 밤) 글자 '첫 1등 당첨'(영어 'First 1st prize', 바탕 · 말풍선 없이 판매점 이름표와 같은 바탕색 테두리만, 그림 `sm-win-first` · 밤 `sm-win-first-n` — `winIcon`). 글자가 말풍선보다 넓어 그림을 왼쪽으로 늘린 만큼(`labelPad`) `icon-offset` 을 당긴다(`firstDx`).
+  같은 판매점에 N! 도 있으면 W! 가 오른쪽 위, N! 은 위아래를 뒤집어 오른쪽 아래(그림 `sm-fresh-dn`). 그림은 `bubbleImage` 하나로 그린다.
 - **답글 알림**: 서버 `nt:<계정>` 최근 50개, 안 읽은 수는 내 정보 `notes`. `GET /api/me/notes` · `POST /api/me/notes/read`. 내 기록 칩에 빨간 점, 마이페이지 `#my-notes`.
 
 ### LottoHex (육각 블록 땅따먹기)
@@ -1034,7 +1041,8 @@ Search Console → 실적 → 검색결과 → 기간 **3개월** → **+ 새 �
 - **추가 보상**(`visitBonus`, 2026-12-03): 방문 포인트(`POINTS.visit`)를 받은 인증에만 — 이번 회차 1등 판매점 +30P(`weekWin1`) · 2등 +10P(`weekWin2`, 같은 회차에 판매점마다 한 번, `user.vbp.w`), 인증한 뒤 그 블록 주인이 나면 +0.5P(`holdVisit`). 합계는 `user.vbp.pts` → `score.vbonus`. 이번 회차 당첨 판매점은 사이트의 `store-map-week.json`(빌드가 만든다, Worker `weekWinners` 한 시간 캐시). 숨은 칭호 `luck1` 당첨 냄새(1등 판매점 처음) · `luck5` 행운 추적자(5번) · `silver5` 2등 탐정(2등 5번) · `sweep3` 당첨 순례자(한 회차 1등 3곳) — `vbp.c1 · c2 · w.n1`. LottoHex 로 바꿀 때 보던 화면 그대로(`terrStay`, lottohex.html 로 바로 열 때만 내 블록으로). 화면: 카드 단추는 LottoHex 에서 "점령하기!", "12,345P"(`paintScore` — 휴대폰은 `#sm-hexbar-stat` 오른쪽 끝, PC 는 LottoHex 카드 `#sm-turf` 오른쪽 아래)가 오르며 "+30P : 1등 판매점 방문" 같은 글(`bumpScore`)
 - **참여**(`drawConsent` → `joinHex`): 한 창에 별명(없을 때 — 비우면 자동 별명 `autoNick`) + 전체 동의(만 19세 · LottoHex 참여 · 위치정보). `POST /api/me/geo` 다음 `POST /api/territory/join { agree, v, autoNick }`.
   동의 판이 다르면 400 `need_consent`(화면이 `/api/config` 를 새로 받아 한 번 더), 별명이 없고 `autoNick` 도 아니면 409 `need_nick`. 판은 `terrConsent(env)` — 위치 인증이 켜져 있어 2.
-  로그인 전이면 로그인 창에 같은 동의 묶음(`hexLoginOpts`). LottoHex 에 들어오면 참여 전 회원에게 창을 바로 띄우고(`askJoin`), "나중에"면 하루(`lottodraw.hex.later`). 휴대폰은 가운데 창 `#sm-consent-pop`.
+  로그인 전이면 로그인 창에 같은 동의 묶음(`hexLoginOpts`). LottoHex 에 들어오면 참여 전 회원에게 창을 바로 띄우고(`askJoin` — 계정에 참여 기록 `user.terr` 이 있거나 로그인한 답 `me` 가 없으면 띄우지 않는다), "나중에"면 하루(`lottodraw.hex.later`). 휴대폰은 가운데 창 `#sm-consent-pop`.
+  로그인한 `/api/territory` 는 늘 서버에 묻는다(`cache: 'no-store'`). 서버 응답은 모두 `Vary: Origin, Authorization` — 로그인 전 공개 응답(로땅 · 랭킹 1분, 댓글 15초 캐시)을 브라우저가 로그인한 요청에 내주지 않게(2026-12-11, 참여했는데 참여 창이 또 뜬 아이폰).
 - **서버 길**: `GET /api/territory`(누구나, 비로그인 60초 캐시. 로그인했으면 `me` — 칸 · 칸별 내 수 · 순위 · `fresh`), `POST /api/territory/join` · `/leave` · `/skin` · `/beam`, `GET /api/territory/feed`(30초 캐시),
   `GET /api/titles`(1시간 캐시), `POST /api/me/title` · `/api/me/hex-mail`, 관리자 `POST /api/admin/hex-notice { text, hours }`. 칸 응답 한 줄은 `[별명, 수, 2위 수, 다녀온 참여자 수, 칸 모양, 칭호?, 빛 벽 1?]`.
   저장 `tp:<계정>` = `{ nick, at, v: { 판매점: [시각, 칸] } }`(참여자만). **어느 판매점을 언제 다녀왔는지 · 계정 번호는 내보내지 않는다.**
@@ -1054,10 +1062,12 @@ Search Console → 실적 → 검색결과 → 기간 **3개월** → **+ 새 �
 - **할 거리**(지도 쪽만 셈 — `todoLists` · `hexNews` · `dexBlock`): 🛡 지킬 블록(2위 수 ≥ 내 수 − 1), 🎯 노릴 블록(다녀온 칸 · 내 칸과 그 이웃 중 한 번에 차지할 칸, 4개씩 + 더 보기), 📖 블록 도감.
   잃은 · 얻은 블록은 이 기기의 `localStorage lottodraw.hex.seen`(계정 해시 · `R` · 시각 · 칸들)과 견준다 — 누가 · 언제 가져갔는지는 보이지 않는다.
 - **마일스톤 · 칭호**(목록 · 단계 · 포인트는 `worker/src/titles.js`): 셈은 서버만, 위치로 새로 인증할 때(`setVisit` → `fresh`)와 로그인 회원이 LottoHex 를 열 때(`me.fresh`). 위치 인증이 꺼져 있으면 셈하지 않는다.
-  저장 `user.ach`(이른 단계 수 — 다녀온 곳을 지워도 남는다) · `user.ttl = { e, sel }`. 숨은 칭호는 얻기 전에는 이름 · 조건을 내보내지 않는다. 단 칭호는 별명 앞에(칸 · 랭킹).
+  저장 `user.ach`(이른 단계 수 — 다녀온 곳을 지워도 남는다) · `user.ttl = { e, sel }`. 숨은 칭호는 얻기 전에는 이름 · 조건을 내보내지 않고 가림(`m` — 이름 글자 수만큼 ?, 띄어쓰기는 그대로)만 준다. 단 칭호는 별명 앞에(칸 · 랭킹).
+  **지주**(`l:<시·도>:<단계>`, 도감 🏰): 한 시·도에서 동시에 차지한 블록이 그 시·도 블록(판매점 있는 블록 — `store-map-blocks.json` 번호 앞 시·도, Worker `blockSido` 한 시간 캐시)의 3 · 10 · 25 · 50%이고 2 · 4 · 8 · 13블록 이상이면 지주 · 대지주 · 맹주 · 지배자(`LAND_STEPS` · `landNeed`, 이름 '지주_대전시' · 'Daejeon Landowner').
+  숨은 칭호 `indiana` 인디아나존스 = 이색 판매점(지도 🏆 목록, 짝 두 곳은 둘 다) 인증 — `store-map-geo.json` 표시 비트 4.
 - **소식 띠**(`#sm-ticker` — `loadFeed` 1분마다 · `drawTicker`): 점령 🚩 · 빼앗음 ⚔️ · 칭호 🏅 · 관리자 공지 📢(80자, 1~720시간). 서버 `hxf`(최근 20개 · 24시간) · `hxn`. 띠에는 소식 10개까지, 공지 앞에는 소식 3개까지,
   공지를 올린 뒤 30분과 움직임 줄이기일 때는 공지가 맨 앞. 1초에 55px 쯤 흐른다. PC 는 띠를 지도 위로 옮긴다(`placeTicker`, `.is-float`). 점령 · 빼앗음은 채팅에도 한 줄(`/system`, `sys: 'cap'`).
-  **어느 칸 · 지역 · 판매점인지는 넣지 않는다** — 실시간으로 "그 동네에 있었다"가 드러난다. 지역 칭호 · 숨은 칭호도 이름 없이.
+  **어느 칸 · 지역 · 판매점인지는 넣지 않는다** — 실시간으로 "그 동네에 있었다"가 드러난다. 지역 칭호(지주 포함) · 숨은 칭호도 이름 없이.
 - **칸 알림 메일**(`hexMail` — 한국 시각 20~22시에 하루 한 번, `hxd`): 지난번 칸(`hs:<계정>`)과 견줘 잃은 칸이 있으면 잃은 수 · 지금 주인 별명(3명까지) · 내 칸 수 · 순위만. 어느 칸 · 언제는 넣지 않는다.
   처음부터 켜짐(`user.hxm === false` 면 끔 — LottoHex 창 · 마이페이지 · 메일의 `/api/mail/unsubscribe?…&k=hex`). 하루 60통, 결과 메일과 합쳐 95통까지(`HEX_MAIL`).
 - `lottohex.html` 의 정적 본문 `#sm-hexabout`(무엇 · 하는 법 · 규칙 · 포인트 · 이번 주 순위)은 앱이 뜨면 LottoHex 창 맨 아래에 접혀 붙는다. 사이트맵(weekly 0.7) · rss(주간 랭킹 항목)에 들어간다.
@@ -1305,6 +1315,15 @@ Dropbox `260914 클로드` 폴더의 README와 CLAUDE.md는 **실제로 적용�
 - **README 에는 지금 값만 둔다.** 값이 바뀌면 덧붙이지 말고 그 자리를 고치고, 옛 값 · 바꾼 까닭은 기록 파일에 적는다.
 
 ## 7. 할 일
+
+### 🔜 로땅 지주 칭호 · 학교 찾기 (2026-12-11)
+- 배포 뒤 확인: 로땅 도감 🏰 지주 칸(얻은 지주 칭호 · 단계 조건 · "대전시 3/4블록 → 지주_대전시"), 숨은 칭호가 '??????'처럼 글자 수로 보이는지, 이색 판매점을 인증하면 인디아나존스
+- **학교 찾기 자료**: 검색창 코드 · `tools/make-schools.mjs` 는 들어갔고 자료(`store-map-schools.json`, OSM)만 남음 — 이 환경에서 Overpass 가 막혀 일회용 워크플로로 받아 따로 PR(받기 전에는 검색에 학교가 안 나온다)
+
+### 🔜 판매점 지도 새 댓글 'N!' · 이번 주 1등 'W!' 확인 (2026-12-11 배포 뒤)
+- 지도를 열면 최근 7일 안에 댓글이 달린 판매점 점 오른쪽 위에 하얀 말풍선 'N!'(노랑)이 뜨는지(낮 · 밤, 판매점 · 로땅 화면). 말풍선을 누르면 그 판매점 카드가 열리는지
+- 댓글을 새로 달면 그 판매점에 바로 뜨고, 그 댓글을 지워 7일 안 댓글이 없어지면 사라지는지
+- 이번 주 1등 판매점(서울 4곳 등)에 빨간 'W!' 가 뜨고, 처음 1등 5곳(1253회: 성북 일등명당로또방 · 서대문 로또박사 · 부산 광땡복권 · 대전 정부청사복권 · 강릉 유천복권방)은 W! 위에 '첫 1등 당첨'이 뜨고, 댓글도 있는 곳은 N! 이 오른쪽 아래로 뒤집혀 뜨는지. 카드 "댓글 1" 옆 N!
 
 ### 🔜 로땅 이름(2026-12-05)
 - 한국어 화면 이름은 **로땅**(영어 · 해외판은 LottoHex, 코드 · 주소 · 문서 안 이름은 LottoHex 그대로). 사전 `brand.hex`

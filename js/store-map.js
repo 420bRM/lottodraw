@@ -116,6 +116,7 @@
         ['st-mine', 'st-mine-name'].forEach(id => { if (map.getLayer(id)) map.setLayoutProperty(id, 'visibility', shown.mine && !only && !hx ? 'visible' : 'none'); });
         HX_LAYERS.forEach(id => { if (map.getLayer(id)) map.setLayoutProperty(id, 'visibility', hx && !only ? 'visible' : 'none'); });
         lbOrder();
+        bubbleVis(only);
         root.classList.toggle('is-terr-only', only);   // 이색 판매점 별(마커)도 감춘다(CSS)
     }
 
@@ -363,6 +364,8 @@
         map.setPaintProperty('st-w1', 'circle-stroke-color', rim('#f07a1a'));
         map.setPaintProperty('st-w2', 'circle-stroke-color', rim('#3b6fd8'));
         if (map.getLayer('st-all')) map.setPaintProperty('st-all', 'circle-stroke-color', rim('#7d8799'));
+        if (map.getLayer('st-fresh-dot')) map.setPaintProperty('st-fresh-dot', 'circle-stroke-color', rim('#7d8799'));
+        if (map.getLayer('st-win')) map.setLayoutProperty('st-win', 'icon-image', winIcon());
         if (map.getLayer('terr-name')) map.setPaintProperty('terr-name', 'text-halo-color', on ? 'rgba(10, 14, 22, .9)' : 'rgba(255, 255, 255, .95)');
         if (map.getLayer('terr-sel')) map.setPaintProperty('terr-sel', 'line-color', on ? '#f3f4f6' : '#111827');
         hxColors();
@@ -546,7 +549,7 @@
     // 점(LottoHex 는 지름 5~12px)을 정확히 맞혀야만 열리고, 조금 빗나가면 밑의 블록(terr-fill)이 눌렸다.
     // 이제 지도 누르기 하나로: 누른 자리 둘레(손가락 16px · 마우스 4px — 점 자체의 크기는 따로 더해진다)에서 가장 가까운 판매점을 연다. 둘레에 판매점이 없을 때만 블록을 고른다.
     // 판매점 이름표를 눌러도 그 판매점. 거리가 같으면 목록 앞쪽(인터넷 · TOP 50 · 1등 …)이 먼저
-    const TAP_LAYERS = ['st-net', 'st-net-top', 'st-top', 'st-w1', 'st-w2', 'st-mine', 'hx-dot', 'st-all',
+    const TAP_LAYERS = ['st-win', 'st-fresh', 'st-net', 'st-net-top', 'st-top', 'st-w1', 'st-w2', 'st-mine', 'hx-dot', 'st-all',
         'st-net-name', 'st-name', 'st-mine-name', 'hx-name', 'st-all-name'];
     let lastPointer = 'mouse';
     function storeAt(pt) {
@@ -557,7 +560,7 @@
         for (const f of map.queryRenderedFeatures([[pt.x - r, pt.y - r], [pt.x + r, pt.y + r]], { layers: ids })) {
             const c = f.geometry && f.geometry.type === 'Point' && f.geometry.coordinates;
             if (!c) continue;
-            const q = map.project(c), d = Math.hypot(q.x - pt.x, q.y - pt.y) + TAP_LAYERS.indexOf(f.layer.id) * 0.01;
+            const q = map.project(c), d = /^st-(win|fresh)$/.test(f.layer.id) ? 0 : Math.hypot(q.x - pt.x, q.y - pt.y) + TAP_LAYERS.indexOf(f.layer.id) * 0.01;   // 'N!' · 'W!' 말풍선은 점에서 떨어져 있어 말풍선을 누르면 그 판매점
             if (d < bd) { bd = d; best = f; }
         }
         return best;
@@ -568,9 +571,9 @@
         const f = storeAt(e.point);
         if (!f) return;
         const id = f.layer.id, p = f.properties;
-        if (/^st-net/.test(id)) openNet(false);
+        if (/^st-net/.test(id) || p.t === 'n') openNet(false);
         else if (/^st-all/.test(id)) openAll(Number(p.i), false);
-        else if (/^(st-mine|hx-)/.test(id)) (p.t === 'w' ? open : openAll)(Number(p.i), false);
+        else if (/^(st-mine|st-fresh|st-win|hx-)/.test(id)) (p.t === 'w' ? open : openAll)(Number(p.i), false);
         else open(Number(p.i), false);
     }
     function addStores() {
@@ -625,7 +628,8 @@
             paint: { 'text-color': '#fff', 'text-halo-color': 'rgba(150, 60, 0, .55)', 'text-halo-width': 0.7, 'text-opacity': fadeF() },
         });
         addNet(radius, starSize);
-        ['st-w1', 'st-w2', 'st-top'].forEach(id => {
+        addBubbles();
+        ['st-w1', 'st-w2', 'st-top', 'st-fresh', 'st-win'].forEach(id => {
             map.on('mouseenter', id, () => { map.getCanvas().style.cursor = 'pointer'; });
             map.on('mouseleave', id, () => { map.getCanvas().style.cursor = ''; });
         });
@@ -1252,7 +1256,8 @@
     }
     async function loadTerr() {
         const A = account();
-        const p = (A && A.session() ? A.call('/api/territory') : fetch(apiBase() + '/api/territory').then(r => (r.ok ? r.json() : Promise.reject(new Error('territory')))));
+        // 로그인했으면 늘 서버에 묻는다(no-store): 로그인 전 공개 응답(1분 캐시)이 브라우저에 남아 있으면 그게 와서 참여했는데도 참여 창이 떴다(2026-12-11 아이폰)
+        const p = (A && A.session() ? A.call('/api/territory', { cache: 'no-store' }) : fetch(apiBase() + '/api/territory').then(r => (r.ok ? r.json() : Promise.reject(new Error('territory')))));
         terrLoading = p;
         try { const r = await p; if (terrLoading === p) terr = r; } catch (e) { if (terrLoading === p) terr = terr || null; }
         if (terrLoading === p) terrLoading = null;
@@ -1624,7 +1629,7 @@
     function askJoin() {
         if (joinAsked || !hexMode || !terr || (terr.me && terr.me.joined)) return;
         const A = account(), u = A && A.session() && A.me() && A.me().user;
-        if (!u) return;
+        if (!u || u.terr || !terr.me) return;   // 계정에 참여 기록이 있거나, 로그인한 답(me)이 아니면 묻지 않는다(2026-12-11 — 로그인 전 응답이 와서 참여자에게 또 떴다)
         let later = 0;
         try { later = Number(localStorage.getItem(HEX_LATER)) || 0; } catch (e) { /* 이 기기에서만 */ }
         if (Date.now() - later < 86400000) return;
@@ -2116,7 +2121,17 @@
     }
     const ttName = tt => (tt ? T(tt[0], tt[1]) : '');
     const ttBadge = tt => (tt ? '<span class="sm-ttl">' + esc(ttName(tt)) + '</span>' : '');
-    const TTL_GROUPS = () => [['visit', '🧭 ' + T('방문', 'Visits')], ['terr', '🚩 ' + T('영역', 'Territory')], ['shape', '⬡ ' + T('블록 모양', 'Shapes')], ['area', '📍 ' + T('지역', 'Regions')], ['hidden', '❔ ' + T('숨은 칭호', 'Hidden')]];
+    const TTL_GROUPS = () => [['visit', '🧭 ' + T('방문', 'Visits')], ['terr', '🚩 ' + T('영역', 'Territory')], ['shape', '⬡ ' + T('블록 모양', 'Shapes')], ['area', '📍 ' + T('지역', 'Regions')], ['land', '🏰 ' + T('지주', 'Landowner')], ['hidden', '❔ ' + T('숨은 칭호', 'Hidden')]];
+    // 지주(2026-12-11 사장님 — worker/src/titles.js LAND_*): 한 시·도 블록(판매점 있는 블록 — store-map-blocks.json 번호 앞 시·도) 중 동시에 차지한 수가 p% 이상 · min 블록 이상
+    let landTotals = null;   // 시·도 → 판매점 있는 블록 수
+    function landInfo() {
+        if (!landTotals && blocks && blocks.b) {
+            landTotals = new Map();
+            for (const b of Object.values(blocks.b)) if (!b[3]) { const sd = b[0].split('-')[0]; landTotals.set(sd, (landTotals.get(sd) || 0) + 1); }
+        }
+        return landTotals;
+    }
+    const landNeed = (st, total, k) => Math.max(st[k].min, Math.ceil(st[k].p * total / 100));
     // 내 다녀온 곳의 셈(진행률용): 판매점 수 · 칸 · 시·도 · 지역(시·군·구 — 서버의 store-map-geo.json 과 같은 규칙: 주소 첫 낱말, 여러 시·도에 있는 이름은 시·도를 붙임)
     let regionOf = null;
     function myCounts() {
@@ -2167,15 +2182,15 @@
         if (!titleCat || !u || !gpsCfg()) return '';
         const my = u.titles || { e: [], sel: null }, got = new Map(my.e.map(t => [t.id, t]));
         const fixed = titleCat.titles, nGot = fixed.filter(t => got.has(t.id)).length;
-        const areaGot = my.e.filter(t => /^[rs]:/.test(t.id));
+        const areaGot = my.e.filter(t => /^[rs]:/.test(t.id)), landGot = my.e.filter(t => /^l:/.test(t.id)), regionN = areaGot.length + landGot.length;
         const item = (id, name, cond, cls) => (got.has(id)
             ? '<button type="button" class="sm-ttl-item is-on' + (my.sel === id ? ' is-sel' : '') + '" data-ttl="' + esc(id) + '" aria-pressed="' + (my.sel === id) + '"><b>' + esc(name) + '</b><small>' + esc(cond) + '</small></button>'
             : '<div class="sm-ttl-item' + (cls ? ' ' + cls : '') + '"><b>' + esc(name) + '</b><small>' + esc(cond) + '</small></div>');
         const cond = d => (d ? T(d[0], d[1]) : '');
-        const groups = TTL_GROUPS().map(([g, label]) => {
+        const groups = TTL_GROUPS().filter(([g]) => g !== 'land' || titleCat.land).map(([g, label]) => {   // 지주: 서버 목록에 land 가 있을 때만
             let items = fixed.filter(t => t.g === g).map(t => {
                 const mine = got.get(t.id);
-                if (t.g === 'hidden') return mine ? item(t.id, T(mine.ko, mine.en), cond(mine.d)) : item(t.id, '???', T('조건을 찾아보세요', 'Find the condition'), 'is-hidden');
+                if (t.g === 'hidden') return mine ? item(t.id, T(mine.ko, mine.en), cond(mine.d)) : item(t.id, t.m ? T(t.m[0], t.m[1]) : '???', T('조건을 찾아보세요', 'Find the condition'), 'is-hidden');   // 얻기 전에는 이름 글자 수만큼 ?(2026-12-11 사장님)
                 return item(t.id, T(t.ko, t.en), cond(t.d));
             }).join('');
             if (g === 'area') {
@@ -2186,13 +2201,37 @@
                     .sort((a, b) => (a.need - a.n) - (b.need - b.n)).slice(0, 3);
                 if (near.length) items += '<p class="sm-small sm-ttl-next">' + near.map(x => T(esc(x.r) + ' ' + x.n + '/' + x.need + '곳 → ' + esc(x.r) + ' ' + nm[x.k][0], esc(x.r) + ' ' + x.n + '/' + x.need + ' → ' + nm[x.k][1])).join('<br>') + '</p>';
             }
+            if (g === 'land' && titleCat.land) items += landItems(my, got, item);
             return '<h5 class="sm-ttl-g">' + label + '</h5><div class="sm-ttl-grid">' + items + '</div>';
         }).join('');
         const sel = my.sel && got.get(my.sel);
-        return '<div class="sm-ttldex"><h4 class="sm-terr-h">🏅 ' + T('칭호 도감', 'Titles') + ' <small>' + T(nGot + ' / ' + fixed.length + (areaGot.length ? ' · 지역 칭호 ' + areaGot.length : ''), nGot + ' / ' + fixed.length + (areaGot.length ? ' · regional ' + areaGot.length : '')) + '</small></h4>' +
+        return '<div class="sm-ttldex"><h4 class="sm-terr-h">🏅 ' + T('칭호 도감', 'Titles') + ' <small>' + T(nGot + ' / ' + fixed.length + (regionN ? ' · 지역 칭호 ' + regionN : ''), nGot + ' / ' + fixed.length + (regionN ? ' · regional ' + regionN : '')) + '</small></h4>' +
             '<p class="sm-ttl-cur">' + (sel ? T('지금 단 칭호 ', 'Showing: ') + '<span class="sm-ttl">' + esc(T(sel.ko, sel.en)) + '</span> <button type="button" class="sm-ttl-off">' + T('떼기', 'Remove') + '</button>'
                 : T('얻은 칭호를 누르면 별명 앞에 칭호가 붙습니다(Map 랭킹 · 블록 · 회원 랭킹 페이지).', 'Tap a title you have earned to show it before your nickname.')) + '</p>' +
             groups + '<p class="sm-terr-msg sm-ttl-msg" role="status"></p></div>';
+    }
+    // 지주 칸: 얻은 지주 칭호(달 수 있다) + 아직 아무 시·도에서도 못 얻은 단계(조건) + 다음 단계까지(지금 블록을 가진 시·도 중 가까운 셋)
+    function landItems(my, got, item) {
+        const L = titleCat.land, st = L.steps, nm = L.names, sdName = sd => (L.sido[sd] ? T(L.sido[sd][0], L.sido[sd][1]) : sd);
+        const tot = landInfo();
+        const mine = my.e.filter(t => /^l:/.test(t.id)).sort((a, b) => (b.id.slice(-1) - a.id.slice(-1)) || a.id.localeCompare(b.id, 'ko'));
+        const condOf = (sd, k) => { const n = tot && tot.get(sd); return n ? T(sdName(sd) + ' 블록 ' + landNeed(st, n, k) + '개를 동시에 차지', 'Hold ' + landNeed(st, n, k) + ' blocks in ' + sdName(sd) + ' at once') : ''; };
+        let html = mine.map(t => { const m = /^l:(.+):(\d)$/.exec(t.id); return item(t.id, T(t.ko, t.en), m ? condOf(m[1], +m[2]) : ''); }).join('');
+        const have = new Set(mine.map(t => +t.id.slice(-1)));
+        html += st.map((x, k) => (have.has(k) ? '' : item('l:?:' + k, T(nm[k][0] + '_시·도', 'Province ' + nm[k][1]), T('한 시·도 블록의 ' + x.p + '%(' + x.min + '블록 이상)를 동시에 차지', 'Hold ' + x.p + '% of a province\'s blocks (' + x.min + '+) at once')))).join('');
+        // 다음 단계까지: 지금 차지한 블록을 시·도마다 센다
+        const held = (terr && terr.me && terr.me.cells) || [];
+        if (tot && held.length) {
+            const per = new Map();
+            held.forEach(k => { const b = blockOf(k); if (b) { const sd = b[0].split('-')[0]; per.set(sd, (per.get(sd) || 0) + 1); } });
+            const near = [...per.entries()].map(([sd, n]) => {
+                const total = tot.get(sd) || 0, k = st.findIndex((_, i) => !got.has('l:' + sd + ':' + i) && n < landNeed(st, total, i));
+                return total && k >= 0 && L.sido[sd] ? { sd, n, k, need: landNeed(st, total, k) } : null;
+            }).filter(Boolean).sort((a, b) => (a.need - a.n) - (b.need - b.n)).slice(0, 3);
+            if (near.length) html += '<p class="sm-small sm-ttl-next">' + near.map(x => T(esc(sdName(x.sd)) + ' ' + x.n + '/' + x.need + '블록 → ' + esc(nm[x.k][0] + '_' + L.sido[x.sd][0]),
+                esc(sdName(x.sd)) + ' ' + x.n + '/' + x.need + ' → ' + esc(L.sido[x.sd][1] + ' ' + nm[x.k][1]))).join('<br>') + '</p>';
+        }
+        return html;
     }
     async function pickTitle(id) {
         const A = account();
@@ -2669,6 +2708,198 @@
         window.addEventListener('lottodraw:account', () => { if (shown.terr) refreshTerr(); });
     }
 
+    // ───── 판매점 위 말풍선(사장님): 새 댓글 'N!'(2026-12-10) · 이번 주 1등 'W!'(2026-12-11) ─────
+    // N!: 7일 안에 댓글(답글 포함)이 달린 판매점 — 하얀 말풍선 + 노란 N!. 목록은 서버 /api/comments/fresh { 판매점 번호: 마지막 댓글 시각 }(누구나, 1분 캐시).
+    //     카드에서 댓글을 읽거나 쓰고 지우면 그 판매점은 바로 고친다(freshFrom).
+    // W!: 이번 회차 1등 판매점(store-map-week.json w1 — 다음 추첨 뒤 빌드가 바꾼다) — 하얀 말풍선 + 빨간 W!.
+    //     그중 처음 1등(week n1 — 자료 첫 회차 262회부터)은 W! 바로 위 가운데에 W! 와 같은 빨간 글자 '첫 1등 당첨'(바탕 · 말풍선 없이).
+    // 둘 다 점 오른쪽 위. 한 판매점에 둘 다면 W! 가 그 자리, N! 은 위아래를 뒤집어 오른쪽 아래(sm-fresh-dn).
+    // 판매점 점이 보이는 화면이면 판매점 · LottoHex 모두 보이고, 내 기록 · 로땅만 보기 · TOP 50 에서는 감춘다. 말풍선을 누르면 그 판매점 카드
+    const FRESH_DAYS = 7;
+    const NET_ID = '51100000';                     // 0등(동행복권 인터넷)
+    let freshShops = {};                           // { 판매점 번호: 마지막 댓글 시각 }
+    let weekWin = new Set();                       // 이번 회차 1등 판매점 번호
+    let weekFirst = new Set();                     // 그중 처음 1등(위에 '첫 1등 당첨')
+    let idAt = null;                               // 번호 → { t, i }
+    const BUB_W = 72, BUB_H = 60;                  // 그림 크기(기기 픽셀, pixelRatio 2 → 36 × 30)
+    const INK = '#1b2230';
+    // 하얀 말풍선: 몸통(둥근 네모) + 왼쪽 아래 꼬리 — 꼬리 끝이 판매점 점을 가리킨다(그림의 왼쪽 아래 = 점 자리).
+    // down: 위아래를 뒤집어 꼬리가 왼쪽 위(점 오른쪽 아래에 붙는다). 글자는 뒤집지 않는다.
+    // parts: [[글자, 채움 색, 진한 테두리]] — 노랑은 흰 바탕에서 보이게 진한 테두리
+    // label: { text, color, halo } — 말풍선 바로 위 한 줄 글자('첫 1등 당첨'). 바탕 · 말풍선 없이 지도 이름표처럼 바탕색 테두리(halo)만.
+    //        글자 가운데 = 말풍선 몸통 가운데(BUB_CX). 글자가 말풍선보다 넓어 그림을 왼쪽으로 labelPad 만큼 늘린다 —
+    //        늘린 만큼 icon-offset 을 왼쪽으로 당겨(st-win) 말풍선 · 꼬리 끝 자리는 W! 와 같다
+    const LAB_H = 30, LAB_FONT = '800 24px system-ui, -apple-system, "Segoe UI", "Noto Sans KR", sans-serif';
+    const BUB_CX = (14 + BUB_W - 4) / 2;   // 몸통 x0 ~ x1 가운데
+    const labelW = text => { const m = document.createElement('canvas').getContext('2d'); m.font = LAB_FONT; return Math.ceil(m.measureText(text).width) + 6; };   // + 테두리(halo)
+    const labelPad = text => Math.max(0, Math.ceil(labelW(text) / 2 - BUB_CX));   // 기기 픽셀
+    function bubbleImage(parts, down, label) {
+        const c = document.createElement('canvas');
+        const oy = label ? LAB_H : 0, ox = label ? labelPad(label.text) : 0;
+        const w = label ? Math.max(ox + BUB_W, Math.ceil(ox + BUB_CX + labelW(label.text) / 2)) : BUB_W;
+        c.width = w; c.height = BUB_H + oy;
+        const g = c.getContext('2d');
+        if (label) {
+            g.font = LAB_FONT;
+            g.textAlign = 'center';
+            g.textBaseline = 'middle';
+            g.lineJoin = 'round';
+            g.lineWidth = 5;
+            g.strokeStyle = label.halo;
+            g.strokeText(label.text, ox + BUB_CX, LAB_H / 2 + 2);
+            g.fillStyle = label.color;
+            g.fillText(label.text, ox + BUB_CX, LAB_H / 2 + 2);
+            g.textAlign = 'left';
+        }
+        const x0 = 14, y0 = 4, x1 = BUB_W - 4, y1 = 42, r = 11;
+        g.translate(ox, oy);
+        if (down) { g.translate(0, BUB_H); g.scale(1, -1); }
+        g.beginPath();
+        g.moveTo(x0 + r, y0); g.lineTo(x1 - r, y0); g.arcTo(x1, y0, x1, y0 + r, r); g.lineTo(x1, y1 - r); g.arcTo(x1, y1, x1 - r, y1, r);
+        g.lineTo(34, y1); g.lineTo(5, BUB_H - 4); g.lineTo(22, y1);
+        g.lineTo(x0 + r, y1); g.arcTo(x0, y1, x0, y1 - r, r); g.lineTo(x0, y0 + r); g.arcTo(x0, y0, x0 + r, y0, r);
+        g.closePath();
+        g.fillStyle = '#fff';
+        g.fill();
+        g.lineJoin = 'round';
+        g.lineWidth = 3;
+        g.strokeStyle = INK;   // 낮 지도(밝은 바탕)에서도 말풍선 테두리가 보이게
+        g.stroke();
+        g.setTransform(1, 0, 0, 1, ox, oy);
+        g.font = '900 28px system-ui, -apple-system, "Segoe UI", "Noto Sans KR", sans-serif';
+        g.textBaseline = 'middle';
+        const ws = parts.map(([t]) => g.measureText(t).width);
+        const mid = (y0 + y1) / 2 + 1, ty = down ? BUB_H - mid + 2 : mid;
+        let tx = (x0 + x1 - ws.reduce((m, w) => m + w, 0) - 2 * (parts.length - 1)) / 2;
+        parts.forEach(([t, fill, rim], k) => {
+            if (rim) { g.lineWidth = 5; g.strokeStyle = INK; g.strokeText(t, tx, ty); }
+            g.fillStyle = fill;
+            g.fillText(t, tx, ty);
+            tx += ws[k] + 2;
+        });
+        g.setTransform(1, 0, 0, 1, 0, 0);
+        return g.getImageData(0, 0, w, BUB_H + oy);
+    }
+    // 처음 1등 W!: 위 글자 색 · 테두리를 낮 · 밤 바탕에 맞춘 두 장(nightModel 이 고른다)
+    const winIcon = () => ['case', ['==', ['get', 'n'], 1], isNight() ? 'sm-win-first-n' : 'sm-win-first', 'sm-win'];
+    function addBubbles() {
+        if (map.getLayer('st-fresh')) return;
+        const RED = '#d62828', YELLOW = '#ffd400';   // 빨강은 흰 바탕 대비 5:1 — 테두리 없이
+        const N = [['N', YELLOW, true], ['!', INK, false]], W = [['W', RED, false], ['!', RED, false]];
+        if (!map.hasImage('sm-fresh')) map.addImage('sm-fresh', bubbleImage(N), { pixelRatio: 2 });
+        if (!map.hasImage('sm-fresh-dn')) map.addImage('sm-fresh-dn', bubbleImage(N, true), { pixelRatio: 2 });
+        if (!map.hasImage('sm-win')) map.addImage('sm-win', bubbleImage(W), { pixelRatio: 2 });
+        const first = T('첫 1등 당첨', 'First 1st prize');   // 글자 색은 W! 와 같은 빨강, 테두리는 판매점 이름표(st-name)와 같은 바탕색
+        if (!map.hasImage('sm-win-first')) map.addImage('sm-win-first', bubbleImage(W, false, { text: first, color: RED, halo: 'rgba(255, 255, 255, .95)' }), { pixelRatio: 2 });
+        if (!map.hasImage('sm-win-first-n')) map.addImage('sm-win-first-n', bubbleImage(W, false, { text: first, color: RED, halo: 'rgba(10, 14, 22, .9)' }), { pixelRatio: 2 });
+        const firstDx = 1 - labelPad(first) / 2;   // 그림을 왼쪽으로 늘린 만큼(기기 픽셀 → pixelRatio 2)
+        const empty = { type: 'FeatureCollection', features: [] };
+        map.addSource('fresh', { type: 'geojson', data: empty });
+        map.addSource('win', { type: 'geojson', data: empty });
+        // 일반 판매점 층이 꺼져 있으면 말풍선이 가리킬 점이 없다 — 그 판매점만 일반 판매점과 같은 회색 점으로
+        map.addLayer({
+            id: 'st-fresh-dot', type: 'circle', source: 'fresh', filter: ['==', ['get', 't'], 'a'],
+            paint: { 'circle-radius': ['interpolate', ['linear'], ['zoom'], 5, 1.2, 10, 2.6, 15, 6], 'circle-color': '#7d8799', 'circle-opacity': 0.7,
+                'circle-stroke-color': rim('#7d8799'), 'circle-stroke-width': ['interpolate', ['linear'], ['zoom'], 8, 0, 13, 1] },
+        });
+        const size = ['interpolate', ['linear'], ['zoom'], 6, 0.7, 10, 0.85, 13, 1];
+        const dn = ['==', ['get', 'w'], 1];   // 이번 주 1등이기도 하면 뒤집어 오른쪽 아래
+        map.addLayer({
+            id: 'st-fresh', type: 'symbol', source: 'fresh',
+            layout: { 'icon-image': ['case', dn, 'sm-fresh-dn', 'sm-fresh'], 'icon-anchor': ['case', dn, 'top-left', 'bottom-left'],
+                'icon-offset': ['case', dn, ['literal', [1, 1]], ['literal', [1, -1]]], 'icon-size': size,
+                'icon-allow-overlap': true, 'icon-ignore-placement': true, 'symbol-sort-key': ['get', 'at'] },   // 최근 댓글이 위로
+        });
+        map.addLayer({
+            id: 'st-win', type: 'symbol', source: 'win',
+            layout: { 'icon-image': winIcon(), 'icon-anchor': 'bottom-left',
+                'icon-offset': ['case', ['==', ['get', 'n'], 1], ['literal', [firstDx, -1]], ['literal', [1, -1]]], 'icon-size': size,
+                'icon-allow-overlap': true, 'icon-ignore-placement': true },
+        });
+        loadFresh();
+        loadWeek();
+    }
+    // 점이 보이는 판매점에만: 1등 · 2등 칩, 폐점 칩을 따른다(LottoHex 는 칩과 상관없이 폐점 · 0등만 뺀다 — hexStoreData). 일반 판매점은 늘(점은 st-fresh-dot)
+    // 점 · 별 · 이름표가 나중에 깔려도(일반 판매점 · LottoHex) 말풍선은 맨 위, W! 가 N! 위
+    const BUB_LAYERS = ['st-fresh-dot', 'st-fresh', 'st-win'];
+    function bubbleVis(only) {
+        if (!map.getLayer('st-win')) return;
+        const on = !shown.mine && !only && !shown.top, hx = hexMode && shown.terr;
+        const kinds = hx ? [true] : [shown.w1 && ['>', ['get', 'o1'], 0], shown.w2 && ['==', ['get', 'o1'], 0]].filter(Boolean);
+        const filter = ['any', ['==', ['get', 't'], 'a'],
+            ['all', shown.closed && !hx ? true : ['==', ['get', 'closed'], 0], kinds.length ? ['any'].concat(kinds) : false, hx ? ['!=', ['get', 't'], 'n'] : true]];
+        ['st-fresh', 'st-win'].forEach(id => { map.setFilter(id, filter); map.setLayoutProperty(id, 'visibility', on ? 'visible' : 'none'); });
+        map.setLayoutProperty('st-fresh-dot', 'visibility', on && !shown.all && !hx ? 'visible' : 'none');   // LottoHex 는 hx-dot 이 일반 판매점도 그린다
+        const order = map.getLayersOrder();
+        if (order.slice(-3).join() !== BUB_LAYERS.join()) BUB_LAYERS.forEach(id => map.moveLayer(id));
+    }
+    async function loadFresh() {
+        const A = account();
+        if (!A || !A.ready) return;
+        await A.ready;
+        if (!A.loginOn()) return;   // 로그인 기능이 꺼져 있으면 댓글도 없다
+        try {
+            const r = await fetch(apiBase() + '/api/comments/fresh');
+            if (!r.ok) return;
+            freshShops = Object.assign((await r.json()).shops || {}, freshShops);   // 그새 카드에서 고친 것이 먼저
+        } catch (e) { return; }
+        paintFresh();
+    }
+    async function loadWeek() {
+        if (!root.dataset.week) return;
+        try {
+            const r = await fetch(root.dataset.week);
+            if (!r.ok) return;
+            const j = await r.json();
+            weekWin = new Set(j.w1 || []);
+            weekFirst = new Set(j.n1 || []);
+        } catch (e) { return; }
+        paintWin();
+        paintFresh();
+    }
+    // 판매점 번호 → 지도 점(자리 · 칩 거르기에 쓰는 값)
+    async function storePoints(list) {
+        if (!(await loadIds())) return [];
+        if (!idAt) { idAt = new Map(); ['w', 'a'].forEach(t => (ids[t] || []).forEach((id, i) => idAt.set(id, { t, i }))); }
+        const got = list.map(x => Object.assign({}, x, x.id === NET_ID ? { t: 'n', i: 0 } : idAt.get(x.id))).filter(x => x.t);
+        if (got.some(x => x.t === 'a')) await needAll();   // 일반 판매점 자리(store-map-all.json)
+        const features = [];
+        for (const x of got) {
+            const n = x.t === 'n' && data.net, r = n ? [n.lat, n.lng, n.n1] : x.t === 'w' ? data.rows[x.i] : all && all.rows[x.i];
+            if (!r) continue;
+            const props = Object.assign({ t: x.t, i: x.i, o1: x.t === 'a' ? 0 : r[2], closed: x.t === 'w' && r[7] ? 1 : 0 }, x.props);
+            features.push({ type: 'Feature', geometry: { type: 'Point', coordinates: [r[1], r[0]] }, properties: props });
+        }
+        return features;
+    }
+    // 댓글 목록 · 이번 주 1등이 거의 함께 오면 두 번 그린다 — 일반 판매점 자리(needAll)를 기다리다 먼저 시작한 쪽이 늦게 끝날 수 있어
+    // 마지막으로 시작한 것만 올린다(아니면 W! 를 모르는 옛 N! 이 뒤집히지 않고 W! 밑에 깔렸다)
+    const paintSeq = { fresh: 0, win: 0 };
+    async function paintFresh() {
+        const src = map && map.getSource('fresh');
+        if (!src) return;
+        const seq = ++paintSeq.fresh;
+        const from = Date.now() - FRESH_DAYS * 86400000;
+        const list = Object.keys(freshShops).filter(id => freshShops[id] >= from).map(id => ({ id, props: { at: freshShops[id], w: weekWin.has(id) ? 1 : 0 } }));
+        const features = await storePoints(list);
+        if (seq === paintSeq.fresh) src.setData({ type: 'FeatureCollection', features });
+    }
+    async function paintWin() {
+        const src = map && map.getSource('win');
+        if (!src) return;
+        const seq = ++paintSeq.win;
+        const features = await storePoints([...weekWin].map(id => ({ id, props: { n: weekFirst.has(id) ? 1 : 0 } })));
+        if (seq === paintSeq.win) src.setData({ type: 'FeatureCollection', features });
+    }
+    // 카드에서 댓글 목록을 받을 때마다(쓰고 지운 뒤 포함) 그 판매점을 고친다
+    function freshFrom(id, rows) {
+        const last = rows.reduce((m, c) => Math.max(m, c.at || 0), 0);
+        const on = last >= Date.now() - FRESH_DAYS * 86400000;
+        if (on ? freshShops[id] === last : !(id in freshShops)) return;
+        if (on) freshShops[id] = last; else delete freshShops[id];
+        paintFresh();
+    }
+
     // ───── 판매점 댓글(로그인 회원, 2026-10-27 사장님 — "다녀왔어요" 아래) ─────
     // 블로그 댓글과 같은 서버 길(/api/comments, 글 이름 'shop-' + 판매점 번호)과 규칙(별명 필요 · 링크 · 연락처 · 홍보 금지 · 15초에 한 번 · 하루 30개 · 500자).
     // 읽기는 누구나. 글은 textContent 로만 그린다. 위치 인증은 붙이지 않는다(위치정보를 받지 않는다 — README 4-9)
@@ -2685,7 +2916,7 @@
         const id = ids[k] && ids[k][i];
         if (!id) { box.remove(); return; }
         const post = 'shop-' + id;
-        box.innerHTML = '<h4>' + T('댓글', 'Comments') + ' <span class="sm-cmt-n"></span></h4><ol class="sm-cmt-list"></ol><div class="sm-cmt-foot"></div>' +
+        box.innerHTML = '<h4>' + T('댓글', 'Comments') + ' <span class="sm-cmt-n"></span><span class="sm-cmt-new" hidden title="' + T('7일 안에 달린 댓글', 'Comment in the last 7 days') + '"><b>N</b>!</span></h4><ol class="sm-cmt-list"></ol><div class="sm-cmt-foot"></div>' +
             '<p class="sm-cmt-msg" role="status"></p><p class="sm-cmt-rule">' + T('링크 · 연락처 · 홍보 글과 비방은 지웁니다.', 'Links, contacts, ads and abuse are removed.') + '</p>';
         const list = box.querySelector('.sm-cmt-list'), foot = box.querySelector('.sm-cmt-foot'), msg = box.querySelector('.sm-cmt-msg');
         // 답글(2026-10-27 사장님): 한 단계만 — 맨 위 댓글 아래에 모은다. 맨 위 댓글이 지워졌으면 "지운 댓글" 아래에.
@@ -2727,6 +2958,7 @@
         const draw = rows => {
             list.textContent = '';
             box.querySelector('.sm-cmt-n').textContent = rows.length ? String(rows.length) : '';
+            box.querySelector('.sm-cmt-new').hidden = !(rows.reduce((m, c) => Math.max(m, c.at || 0), 0) >= Date.now() - FRESH_DAYS * 86400000);   // 지도 N! 과 같은 기준(2026-12-11 사장님)
             if (!rows.length) { const li = document.createElement('li'); li.className = 'sm-cmt-empty'; li.textContent = T('아직 댓글이 없습니다.', 'No comments yet.'); list.appendChild(li); return; }
             const kids = new Map();
             rows.filter(c => c.to).forEach(c => { if (!kids.has(c.to)) kids.set(c.to, []); kids.get(c.to).push(c); });
@@ -2750,7 +2982,7 @@
             });
         };
         const load = async () => {
-            try { const r = await A.call('/api/comments?post=' + post); if (card.dataset.c === token) draw(r.comments || []); }
+            try { const r = await A.call('/api/comments?post=' + post); freshFrom(id, r.comments || []); if (card.dataset.c === token) draw(r.comments || []); }
             catch (e) { msg.textContent = T('댓글을 불러오지 못했습니다.', 'Could not load comments.'); }
         };
         // 쓰기 자격: 로그인 → 별명 → 입력칸
@@ -3145,7 +3377,7 @@
     // 끝말을 뗀 이름이 같아도, 찾는 말에 끝말이 있으면 같은 종류끼리만("중구"는 중구, "중1동"은 아니다 · "역삼동"은 역삼1동)
     const SUFFIX = /(동|읍|면|가|리|시|군|구|도)$/;
     const sameKind = (t, x) => { const a = t.match(SUFFIX); if (!a) return true; const b = x.replace(/\d+(?=동$)/, '').match(SUFFIX); return !!b && b[1] === a[1]; };
-    function placeTok(t, c, sido) {
+    function placeTok(t, c, sido, loose) {
         if (!c) return 0;
         let best = 0;
         for (const x of sido ? [c].concat(SIDO_ALIAS[c] || []) : [c]) {
@@ -3153,22 +3385,23 @@
             else if (/역$/.test(x) && x.slice(0, -1) === t) best = Math.max(best, 2.5);   // 역: "강남"도 강남역(지역 이름이 같으면 지역이 먼저)
             else if (stripPlace(x) && stripPlace(x) === stripPlace(t) && sameKind(t, x)) best = Math.max(best, 2.5);
             else if (t.length >= 2 && x.startsWith(t)) best = Math.max(best, 1);
+            else if (loose && t.length >= 2 && x.includes(t)) best = Math.max(best, 0.8);   // 학교: 이름 가운데 말("대도초" → 서울대도초)
         }
         return best;
     }
     // 낱말마다 다른 자리에 맞아야 한다. 가장 작은 단위까지 맞으면 더 위로(“청주” → 청주시, “사창동” → 사창동)
     function placeScore(p, toks) {
         if (!p.syn) return placeScoreC(p.c, p.leaf, toks);
-        let best = 0;   // 역 이름이 여럿(괄호 속 이름)이면 가장 잘 맞는 것으로
-        for (const n of p.syn) best = Math.max(best, placeScoreC([p.c[0], p.c[1], p.c[2], n], p.leaf, toks));
+        let best = 0;   // 역 이름이 여럿(괄호 속 이름) · 학교 줄인 이름이면 가장 잘 맞는 것으로
+        for (const n of p.syn) best = Math.max(best, placeScoreC([p.c[0], p.c[1], p.c[2], n], p.leaf, toks, p.school));
         return best;
     }
-    function placeScoreC(c, leafAt, toks) {
+    function placeScoreC(c, leafAt, toks, loose) {
         const used = [false, false, false, false];
         let sc = 0, leaf = false;
         for (const t of toks) {
             let bi = -1, bs = 0;
-            for (let k = 0; k < 4; k++) { if (used[k]) continue; const v = placeTok(t, c[k], k === 0); if (v > bs) { bs = v; bi = k; } }
+            for (let k = 0; k < 4; k++) { if (used[k]) continue; const v = placeTok(t, c[k], k === 0, loose && k === 3); if (v > bs) { bs = v; bi = k; } }
             if (bi < 0) return 0;
             used[bi] = true; sc += bs; if (bi === leafAt) leaf = true;
         }
@@ -3176,8 +3409,9 @@
     }
     function findPlaces(q, max) {
         if (!places || !places.length) return [];
-        const pool = stationRecs ? places.concat(stationRecs) : places;
-        const run = toks => pool.map(p => ({ p, s: placeScore(p, toks) })).filter(x => x.s > 0).sort((a, b) => (b.s - a.s) || (a.p.leaf - b.p.leaf) || ((a.p.rail ? 1 : 0) - (b.p.rail ? 1 : 0)));
+        const pool = places.concat(stationRecs || [], schoolRecs || []);
+        const kindRank = p => (p.school ? 2 : p.rail ? 1 : 0);   // 점수가 같으면 지역 → 역 → 학교
+        const run = toks => pool.map(p => ({ p, s: placeScore(p, toks) })).filter(x => x.s > 0).sort((a, b) => (b.s - a.s) || (a.p.leaf - b.p.leaf) || (kindRank(a.p) - kindRank(b.p)));
         const toks = q.split(/\s+/).filter(Boolean);
         let hits = run(toks);
         // 띄어 쓰지 않았으면("청주사창동") 두 낱말로 나눠 본다
@@ -3187,6 +3421,23 @@
         }
         const seen = new Set();
         return hits.filter(x => { const k = x.p.sub + ' ' + x.p.name; if (seen.has(k)) return false; seen.add(k); return true; }).slice(0, max).map(x => x.p);
+    }
+    // ───── 학교(2026-12-11 사장님 — "지도에서 학교가 검색이 안돼. 학교 검색을 하게 하면 좋겠고") ─────
+    // store-map-schools.json(tools/make-schools.mjs — OpenStreetMap, ODbL): s: [이름, 경도, 위도, 종류(1 초 · 2 중 · 3 고 · 4 대학 · 0 그 밖), 지역(store-map-places.json 의 g 번호), 영어 이름?].
+    // 검색창을 처음 쓸 때 받는다. 줄인 이름("대치초" · "휘문고" · "서울대" · "OO여고")으로도, 이름 가운데 말("대도초" → 서울대도초등학교)로도 찾는다. 지도에 표시는 하지 않는다
+    let schoolRecs = null, schoolsP = null;
+    const SCHOOL_SHORT = [[/여자중학교$/, '여중'], [/여자고등학교$/, '여고'], [/초등학교$/, '초'], [/중학교$/, '중'], [/고등학교$/, '고'], [/대학교$/, '대']];
+    function loadSchools() {
+        if (!schoolsP) schoolsP = !root.dataset.schools ? Promise.resolve(schoolRecs = []) : Promise.all([loadPlaces(), fetch(root.dataset.schools).then(r => (r.ok ? r.json() : null)).catch(() => null)]).then(([, j]) => {
+            const rows = j && Array.isArray(j.s) ? j.s : [], P = placesRaw, S = P ? P.s.map(x => x[0]) : [];
+            schoolRecs = rows.map(([n, lng, lat, kind, gi, en]) => {
+                const g = (P && P.g[gi]) || null, c = g ? [S[g[0]] || '', g[1] || '', g[2] || ''] : ['', '', ''];
+                const short = SCHOOL_SHORT.find(([re]) => re.test(n));
+                return { c: c.concat(n), leaf: 3, school: true, kind, name: n, en: en || '', syn: short ? [n, n.replace(short[0], short[1])] : [n], sub: c.filter(Boolean).join(' '), lng, lat, z: 15 };
+            });
+            return schoolRecs;
+        });
+        return schoolsP;
     }
     // ───── 역(2026-11-10 사장님 — "역 이름 검색도, 역은 지도에 표시돼도 괜찮을 듯" · "지하철은 노선마다 고유 색" · "노선마다 역끼리 선으로") ─────
     // store-map-stations.json(tools/make-stations.mjs — OpenStreetMap, ODbL): l: 전철 노선 [이름, 영어, 색], s: [이름("역" 뗌), 경도, 위도, 0 도시철도 · 1 철도 · 2 둘 다, 시·도, 시, 구, 영어 이름, 괄호 속 이름?, 노선 번호들?].
@@ -3371,7 +3622,7 @@
             const raw = box.value.trim(), q = raw.toLowerCase();
             list.textContent = '';
             if (q.length < 2) { showList(false); return; }
-            if (!places || !stationRecs) Promise.all([loadPlaces(), loadStations()]).then(() => { if (box.value.trim() === raw) render(); });
+            if (!places || !stationRecs || !schoolRecs) Promise.all([loadPlaces(), loadStations(), loadSchools()]).then(() => { if (box.value.trim() === raw) render(); });
             if (!all && root.dataset.all) needAll().then(() => { if (all && box.value.trim() === raw) render(); });   // 일반 판매점도 찾는다(층을 꺼 두었어도 — 2026-11-10 사장님 "박희도 로또LAB 이 안 나온다")
             const areas = findPlaces(raw, 5);
             // 블록 번호(경기-0421 · 경기0421 · Gyeonggi-421): 맨 위에
@@ -3387,8 +3638,8 @@
                 list.innerHTML = '<li class="sm-none">' + (places && (all || !root.dataset.all) ? T('찾는 판매점 · 지역이 없습니다.', 'No retailer or area found.') : T('찾는 중…', 'Searching…')) + '</li>';
                 return;
             }
-            areas.forEach(p => item('<b>' + (p.rail ? '🚉 ' : '📍 ') + esc(p.rail && en() && p.en ? p.en : p.name) + '</b> <span>' + esc(p.sub ? p.sub + ' · ' : '') +
-                (p.rail ? (p.lines && p.lines.length ? lineChips(p.lines) : p.kind === 0 ? T('지하철역', 'metro') : p.kind === 2 ? T('기차 · 지하철역', 'rail · metro') : T('기차역', 'rail')) : T('지역', 'area')) + '</span>', () => goPlace(p)).classList.add('sm-found-area'));
+            areas.forEach(p => item('<b>' + (p.rail ? '🚉 ' : p.school ? '🏫 ' : '📍 ') + esc((p.rail || p.school) && en() && p.en ? p.en : p.name) + '</b> <span>' + esc(p.sub ? p.sub + ' · ' : '') +
+                (p.rail ? (p.lines && p.lines.length ? lineChips(p.lines) : p.kind === 0 ? T('지하철역', 'metro') : p.kind === 2 ? T('기차 · 지하철역', 'rail · metro') : T('기차역', 'rail')) : p.school ? T('학교', 'school') : T('지역', 'area')) + '</span>', () => goPlace(p)).classList.add('sm-found-area'));
             hits.forEach(i => {
                 const r = data.rows[i];
                 item('<b>' + esc(r[4]) + '</b> <span>' + esc([data.sido[r[5]], r[6]].filter(Boolean).join(' ')) + ' · ' + T('1등 ', '1st ') + r[2] + ' · ' + T('2등 ', '2nd ') + r[3] + '</span>', () => open(i, true));
@@ -3401,7 +3652,7 @@
                 });
             });
         };
-        box.addEventListener('focus', () => { loadPlaces(); loadStations(); }, { once: true });
+        box.addEventListener('focus', () => { loadPlaces(); loadStations(); loadSchools(); }, { once: true });
         box.addEventListener('input', render);
         // Enter: 맨 위 결과로(지역이 먼저)
         box.addEventListener('keydown', e => {
