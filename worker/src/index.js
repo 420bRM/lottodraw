@@ -161,6 +161,7 @@ async function route(request, env, ctx) {
     if (path === '/api/comments' && method === 'GET') return getComments(request, env, url);
     if (path === '/api/comments' && method === 'POST') return addComment(request, env, ctx);
     if (path === '/api/comments/delete' && method === 'POST') return deleteComment(request, env);
+    if (path === '/api/comments/fresh' && method === 'GET') return freshComments(request, env);
     if (path === '/api/tap' && method === 'POST') return tap(request, env);
     if (path === '/api/arrive' && method === 'POST') return adLand(request, env);   // 광고 유입(주소에 'ad' 를 넣으면 광고 차단기가 막는다)
     if (path === '/api/view' && method === 'POST') return view(request, env);
@@ -1537,6 +1538,13 @@ async function getComments(request, env, url) {
     }
     const r = await community(env, 'commentList', { post, sub });
     return json(request, env, r, 200, sub ? {} : { 'Cache-Control': 'public, max-age=15' }, !sub);
+}
+
+// 지도 'N!'(2026-12-10 사장님): 최근 7일 안에 댓글이 달린 판매점 { 번호: 마지막 댓글 시각 }. 누구나 본다
+async function freshComments(request, env) {
+    needLogin(env);
+    const r = await community(env, 'commentFresh', { now: Date.now() });
+    return json(request, env, r, 200, { 'Cache-Control': 'public, max-age=60' }, true);
 }
 
 async function addComment(request, env, ctx) {
