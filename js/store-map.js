@@ -866,7 +866,7 @@
     }
     // 작은 창: 그 판매점을 가운데 두고 표시(카드는 감춰져 있다)
     function embedPin(lng, lat) {
-        map.jumpTo({ center: [lng, lat], zoom: 15.5, padding: { top: 0, bottom: 0, left: 0, right: 0 } });
+        map.jumpTo({ center: [lng, lat], zoom: 14.6, pitch: 0, bearing: 0, padding: { top: 0, bottom: 0, left: 0, right: 0 } });
         const el = document.createElement('div');
         el.className = 'sm-embed-pin';
         new maplibregl.Marker({ element: el }).setLngLat([lng, lat]).addTo(map);
@@ -3850,12 +3850,14 @@
     // 3D 단추로 기울일 때 줌인은 한 단계(2배)만, 15 를 넘기지 않는다. 15 이상이면 그대로(2026-11-16 사장님 — 처음엔 15.5 까지 한 번에 들어가 화면이 꽉 찼다)
     const zoom3d = z => (z >= 15 ? z : Math.min(15, z + 1));
     function set3d(on, keepZoom) {
+        if (EMBED && on) return;
         const d3 = document.getElementById('sm-3d');
         d3.setAttribute('aria-pressed', String(on));
         d3.textContent = on ? '2D' : '3D';
         map.easeTo({ pitch: on ? 55 : 0, bearing: on ? -17 : 0, zoom: on && !keepZoom ? zoom3d(map.getZoom()) : map.getZoom(), duration: 900 });
     }
     function autoTilt() {
+        if (EMBED) return;   // 작은 창은 늘 위에서 본 2D(2026-12-12 사장님)
         const z = map.getZoom(), tilted = map.getPitch() > 5;
         if (z < 13) { keep2d = false; if (auto3d && tilted) { auto3d = false; set3d(false); } return; }
         if (z >= 15 && !tilted && !keep2d) { auto3d = true; set3d(true, true); }
@@ -3917,11 +3919,12 @@
         const fromLink = /[#&]map=/.test(location.hash);
         map = new maplibregl.Map({
             container: mapBox, style: STYLE, center: [126.99, 37.55], zoom: 10.5,
-            maxBounds: [[118, 30], [138, 42]], attributionControl: { compact: true }, dragRotate: true, pitchWithRotate: true,
+            maxBounds: [[118, 30], [138, 42]], attributionControl: { compact: true }, dragRotate: !EMBED, pitchWithRotate: !EMBED, touchPitch: !EMBED,
             cooperativeGestures: EMBED,
             hash: EMBED ? false : 'map',   // 주소 끝 #map=줌/위도/경도/방향/기울기 — 보던 화면을 링크로 나눌 수 있다
         });
         // 오른쪽 아래는 나중에 단 것이 위로 쌓인다: 축척 막대 → 확대/축소 → 내 위치 → 북쪽 보기
+        if (EMBED) map.touchZoomRotate.disableRotation();
         map.addControl(new ScaleBar(), 'bottom-right');
         map.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'bottom-right');
         // 내 위치: 브라우저 위치 기능(휴대폰 GPS, PC 는 와이파이 · IP 로 어림). 이 기기 안에서만 쓰고 서버로 보내지 않는다(위치정보법 — README 4-9)

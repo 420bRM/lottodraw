@@ -2910,9 +2910,9 @@ function shopPage(id) {
     const why = has ? pEn(`1등 · 2등이 많을수록 많이 팔린 곳일 가능성이 큽니다(<a href="${B}${STORES_FILE}">1등 판매점 통계</a>).`,
         `More 1st and 2nd prizes most likely means more tickets sold (<a href="${B}${STORES_FILE}">1st-prize retailer statistics</a>).`, 'note')
         : pEn(`${S.first}회부터 1등 · 2등 기록이 없습니다.`, `No 1st or 2nd prize since draw ${S.first}.`);
-    const btns = mapOk ? `<p><a class="btn" href="${B}${STORE_MAP_FILE}?shop=${id}" data-i18n-en="See on the map">판매점 지도에서 보기</a></p>` : '';
-    const more = pEn(`함께 보기: ${guP ? `<a href="../${sd.slug}/${encodeURIComponent(x.gu)}.html">${esc(x.gu)} 1등 판매점</a> · ` : ''}${sd ? `<a href="../${sd.slug}.html">${esc(x.sido)} 1등 판매점</a> · ` : ''}<a href="${B}${STORES_FILE}">전국 1등 판매점 통계</a>`,
-        `See also: ${guP ? `<a href="../${sd.slug}/${encodeURIComponent(x.gu)}.html">${esc(x.gu)}</a> · ` : ''}${sd ? `<a href="../${sd.slug}.html">${esc(sd.en)}</a> · ` : ''}<a href="${B}${STORES_FILE}">nationwide 1st-prize retailer statistics</a>`);
+    const btns = mapOk ? `<p><a class="btn" href="${B}${LOTTOHEX_FILE}?shop=${id}" data-i18n-en="See in LottoHex">로땅에서 보기</a></p>` : '';   // 2026-12-12 사장님 — "판매점 지도 말고 로땅 지도로"
+    const more = pEn(`함께 보기: ${guP ? `<a href="../${sd.slug}/${encodeURIComponent(x.gu)}.html">${esc(x.gu)} 1등 판매점</a> · ` : ''}${sd ? `<a href="../${sd.slug}.html">${esc(x.sido)} 1등 판매점</a> · ` : ''}<a href="${B}${STORES_FILE}">전국 1등 판매점 통계</a>${mapOk ? ` · <a href="${B}${STORE_MAP_FILE}?shop=${id}">판매점 지도</a>` : ''}`,
+        `See also: ${guP ? `<a href="../${sd.slug}/${encodeURIComponent(x.gu)}.html">${esc(x.gu)}</a> · ` : ''}${sd ? `<a href="../${sd.slug}.html">${esc(sd.en)}</a> · ` : ''}<a href="${B}${STORES_FILE}">nationwide 1st-prize retailer statistics</a>${mapOk ? ` · <a href="${B}${STORE_MAP_FILE}?shop=${id}">retailer map</a>` : ''}`);
     const title = `${name} 로또 판매점${place ? ` (${place})` : ''}` + (has ? ` · 1등 ${n1}회 · 2등 ${n2}회` : '');
     const desc = `${place ? place + ' ' : ''}${name} 로또 판매점.` + (has ? ` ${S.first}회부터 1등 ${n1}게임 · 2등 ${n2}게임` + (n1 ? `, 마지막 1등은 ${R.w1[n1 - 1][0]}회(${dateOf(R.w1[n1 - 1][0])}).` : '.') : ` ${S.first}회부터 1등 · 2등 기록이 없습니다.`) + (x.closed ? ' 지금은 폐점했습니다.' : '');
     const crumbs = [[STORES_FILE, '1등 판매점', null, '1st-prize retailers']]
