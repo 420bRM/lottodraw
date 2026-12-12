@@ -29,6 +29,10 @@
     const mapBox = document.getElementById('sm-map');
     const card = document.getElementById('sm-card');
     const STYLE = 'https://tiles.openfreemap.org/styles/positron';
+    // 작은 창(2026-12-12 사장님 — 판매점 쪽 stores/shop/번호.html 가운데에 그 판매점의 로땅 화면): lottohex.html?shop=번호&embed=1.
+    // html.sm-embed(머리의 작은 스크립트가 단다)로 지도 말고는 감춘다(css). 주소 끝 #map= 은 쓰지 않고, 휠 · 한 손가락은 페이지 스크롤에 두고(cooperativeGestures),
+    // 판매점을 누르면 바깥 창이 로땅으로 간다
+    const EMBED = document.documentElement.classList.contains('sm-embed');
 
     const en = () => !!(window.I18N && window.I18N.lang === 'en');
     const T = (ko, eng) => (en() ? eng : ko);
@@ -571,6 +575,12 @@
         const f = storeAt(e.point);
         if (!f) return;
         const id = f.layer.id, p = f.properties;
+        if (EMBED) {   // 작은 창: 누른 판매점으로 로땅을 연다(바깥 창)
+            const k = /^st-net/.test(id) || p.t === 'n' ? 'n' : /^st-all/.test(id) || p.t === 'a' ? 'a' : 'w';
+            const go = sid => window.open('lottohex.html' + (sid ? '?shop=' + sid : ''), '_top');
+            if (k === 'n') go('51100000'); else loadIds().then(j => go(j && j[k] && j[k][Number(p.i)]));
+            return;
+        }
         if (/^st-net/.test(id) || p.t === 'n') openNet(false);
         else if (/^st-all/.test(id)) openAll(Number(p.i), false);
         else if (/^(st-mine|st-fresh|st-win|hx-)/.test(id)) (p.t === 'w' ? open : openAll)(Number(p.i), false);
@@ -850,8 +860,16 @@
             if (hexMobile() && sheetBefore) { setSheet(sheetBefore); sheetBefore = null; }
         });
         if (isWide()) setTab('card');
-        if (fly) map.flyTo({ center: [lng, lat], zoom: Math.max(map.getZoom(), 15), padding: pad(), essential: true });
+        if (fly && EMBED) embedPin(lng, lat);
+        else if (fly) map.flyTo({ center: [lng, lat], zoom: Math.max(map.getZoom(), 15), padding: pad(), essential: true });
         card.scrollTop = 0;
+    }
+    // 작은 창: 그 판매점을 가운데 두고 표시(카드는 감춰져 있다)
+    function embedPin(lng, lat) {
+        map.jumpTo({ center: [lng, lat], zoom: 15.5, padding: { top: 0, bottom: 0, left: 0, right: 0 } });
+        const el = document.createElement('div');
+        el.className = 'sm-embed-pin';
+        new maplibregl.Marker({ element: el }).setLngLat([lng, lat]).addTo(map);
     }
     // 링크 · 목록 · 검색으로 판매점을 열 때(fly) 그 점이 지금 설정에 가려져 있으면 보이게 푼다(2026-10-30 사장님 — 블로그 '지도에서 보기'로 왔는데
     // 휴대폰 첫 설정 "1등 10회 이상" · 일반 판매점 꺼짐 때문에 그 판매점이 안 보였다). 흐리게 막대는 0, 꺼진 칩은 켜고, TOP 50 만 보기는 끈다
@@ -3900,7 +3918,8 @@
         map = new maplibregl.Map({
             container: mapBox, style: STYLE, center: [126.99, 37.55], zoom: 10.5,
             maxBounds: [[118, 30], [138, 42]], attributionControl: { compact: true }, dragRotate: true, pitchWithRotate: true,
-            hash: 'map',   // 주소 끝 #map=줌/위도/경도/방향/기울기 — 보던 화면을 링크로 나눌 수 있다
+            cooperativeGestures: EMBED,
+            hash: EMBED ? false : 'map',   // 주소 끝 #map=줌/위도/경도/방향/기울기 — 보던 화면을 링크로 나눌 수 있다
         });
         // 오른쪽 아래는 나중에 단 것이 위로 쌓인다: 축척 막대 → 확대/축소 → 내 위치 → 북쪽 보기
         map.addControl(new ScaleBar(), 'bottom-right');

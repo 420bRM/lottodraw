@@ -2802,6 +2802,45 @@ const SHOP_PAGES = (() => {
 })();
 const shopFile = id => `stores/shop/${id}.html`;
 
+// 판매점 쪽 보강(2026-12-12 사장님 — "판매점 정보가 빈약"): 동네(로땅 블록의 동 · 블록 번호) · 가까운 역 · 가까운 1 · 2등 판매점.
+// 모두 매주 바뀌지 않는 값이다(역 · 블록은 고정, 가까운 판매점은 이름 · 거리만 — 그 판매점의 횟수는 싣지 않는다)
+const SHOP_NEAR = (() => {
+    if (!SHOP_PAGES) return null;
+    const rad = Math.PI / 180;
+    const dist = (a, b, c, d) => { const x = (d - b) * rad * Math.cos((a + c) / 2 * rad), y = (c - a) * rad; return Math.hypot(x, y) * 6371000; };
+    let st = [], blocks = {};
+    try { st = JSON.parse(read('store-map-stations.json')).s; } catch (e) { /* 없으면 역을 싣지 않는다 */ }
+    try { blocks = JSON.parse(read('store-map-blocks.json')).b; } catch (e) { /* 없으면 블록을 싣지 않는다 */ }
+    // 1 · 2등이 나왔고 문을 연 판매점 — 0.02도 칸으로 나눠 둔다
+    const key = (lat, lng) => Math.floor(lat / 0.02) + ',' + Math.floor(lng / 0.02);
+    const grid = new Map();
+    for (const id of SHOP_PAGES.ids) {
+        if (!SHOP_PAGES.rec.has(id)) continue;
+        const x = SHOP_PAGES.info(id);
+        if (x.closed || typeof x.lat !== 'number') continue;
+        const k = key(x.lat, x.lng);
+        if (!grid.has(k)) grid.set(k, []);
+        grid.get(k).push({ id, name: x.name, lat: x.lat, lng: x.lng });
+    }
+    return id => {
+        const x = SHOP_PAGES.info(id);
+        if (typeof x.lat !== 'number') return {};
+        let station = null;
+        for (const s of st) { const d = dist(x.lat, x.lng, s[2], s[1]); if (d < 1500 && (!station || d < station.d)) station = { name: s[0], en: s[7] || s[0], d }; }
+        const near = [];
+        const a = Math.floor(x.lat / 0.02), b = Math.floor(x.lng / 0.02);
+        for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) for (const o of grid.get((a + i) + ',' + (b + j)) || []) {
+            if (o.id === id) continue;
+            const d = dist(x.lat, x.lng, o.lat, o.lng);
+            if (d <= 1000) near.push(Object.assign({ d }, o));
+        }
+        near.sort((p, q) => p.d - q.d || (p.id < q.id ? -1 : 1));
+        const blk = blocks[HEX.cellOf(x.lat, x.lng)];
+        return { station, near: near.slice(0, 6), block: blk ? { no: blk[0], dong: blk[2] } : null };
+    };
+})();
+const meters = d => d < 1000 ? `${Math.max(10, Math.round(d / 10) * 10)}m` : `${(d / 1000).toFixed(1)}km`;
+
 function shopPage(id) {
     const { rec, info } = SHOP_PAGES;
     const S = STORES;
@@ -2819,35 +2858,61 @@ function shopPage(id) {
     const dateOf = r => (byRound[r] || {}).date || '';
     const nums = r => { const d = byRound[r]; return d ? d.numbers.join(' · ') + ` + ${d.bonus}` : ''; };
     const closedTag = x.closed ? ` <span class="muted" data-i18n-en="(closed)">(폐점)</span>` : '';
+    const N = SHOP_NEAR ? SHOP_NEAR(id) : {};
+    const dong = N.block && N.block.dong;
+    const won = v => v >= 1e8 ? en(`${(v / 1e8).toFixed(v >= 1e10 ? 0 : 1)}억 원`, `₩${(v / 1e8).toFixed(v >= 1e10 ? 0 : 1)}00M`) : en(`${fmt(Math.round(v / 1e4))}만 원`, `₩${fmt(Math.round(v / 1e4))}0K`);
+    const sum1 = R.w1.reduce((a, [r]) => a + ((byRound[r] || {}).firstPrizeAmount || 0), 0);
+    const sum2 = R.w2.reduce((a, r) => a + ((prizeOf[r] || {}).a2 || 0), 0);
+    // 연도별(2년 이상에 걸쳐 나왔을 때만)
+    const yearOf = r => ((byRound[r] || {}).date || '').slice(0, 4);
+    const years = new Map();
+    R.w1.forEach(([r]) => { const y = yearOf(r); if (!years.has(y)) years.set(y, [0, 0]); years.get(y)[0]++; });
+    R.w2.forEach(r => { const y = yearOf(r); if (!years.has(y)) years.set(y, [0, 0]); years.get(y)[1]++; });
     const glance = [
         h2En('한눈에 보기', 'At a glance'),
         table([['항목', 'Measure'], ['값', 'Value']], [
-            [en('지역', 'Area'), placeHtml || '—'],
+            [en('지역', 'Area'), (placeHtml || '—') + (dong ? ' ' + esc(dong) : '')],
+        ].concat(N.station ? [[en('가까운 역', 'Nearest station'), en(`${esc(N.station.name)}역 ${meters(N.station.d)}`, `${esc(N.station.en)} Station, ${meters(N.station.d)}`)]] : [],
+            N.block ? [[en('로땅 블록', 'LottoHex block'), `<a href="${B}${LOTTOHEX_FILE}?shop=${id}">${esc(N.block.no)}</a>`]] : [], [
             [en('1등', '1st prize'), has ? en(`${n1}게임`, `${n1}`) + (n1 ? ' ' + en(`(자동 ${cnt('A')} · 수동 ${cnt('M')} · 반자동 ${cnt('S')})`, `(auto ${cnt('A')} · manual ${cnt('M')} · semi-auto ${cnt('S')})`) : '') : '—'],
             [en('2등', '2nd prize'), has ? en(`${n2}게임`, `${n2}`) : '—'],
-        ].concat(n1 ? [[en('처음 1등', 'First 1st prize'), rlink(R.w1[0][0]) + ` <span class="muted">${dateOf(R.w1[0][0])}</span>`],
+        ]).concat(sum1 ? [[en('1등 당첨금 합계(세전)', '1st-prize total (pre-tax)'), won(sum1)]] : [], sum2 ? [[en('2등 당첨금 합계(세전)', '2nd-prize total (pre-tax)'), won(sum2)]] : [], [
+        ]).concat(n1 ? [[en('처음 1등', 'First 1st prize'), rlink(R.w1[0][0]) + ` <span class="muted">${dateOf(R.w1[0][0])}</span>`],
             [en('마지막 1등', 'Latest 1st prize'), rlink(R.w1[n1 - 1][0]) + ` <span class="muted">${dateOf(R.w1[n1 - 1][0])}</span>`]] : [])
             .concat(x.closed ? [[en('상태', 'Status'), en('폐점', 'Closed')]] : []), 'tier-stat'),
     ];
     const t1 = n1 ? [
         h2En('1등 나온 회차', '1st-prize draws'),
-        table([['회차', 'Draw'], ['추첨일', 'Date'], ['방식', 'Method'], ['당첨번호', 'Winning numbers']],
+        table([['회차', 'Draw'], ['추첨일', 'Date'], ['방식', 'Method'], ['당첨번호', 'Winning numbers'], ['1게임 당첨금', 'Prize per game']],
             R.w1.reduce((a, [r, h]) => { const l = a[a.length - 1]; if (l && l.r === r && l.h === h) l.n++; else a.push({ r, h, n: 1 }); return a; }, [])
-                .reverse().map(o => [rlink(o.r) + (o.n > 1 ? ' ' + en(`${o.n}게임`, `${o.n} games`) : ''), dateOf(o.r), how(o.h), nums(o.r)]), 'tier-stat'),
+                .reverse().map(o => [rlink(o.r) + (o.n > 1 ? ' ' + en(`${o.n}게임`, `${o.n} games`) : ''), dateOf(o.r), how(o.h), nums(o.r), (byRound[o.r] || {}).firstPrizeAmount ? won(byRound[o.r].firstPrizeAmount) : '—']), 'tier-stat'),
     ] : [];
     const c2 = new Map(); R.w2.forEach(r => c2.set(r, (c2.get(r) || 0) + 1));
     const t2 = n2 ? [
         h2En('2등 나온 회차', '2nd-prize draws'),
         '<p class="sido-links">' + [...c2].reverse().map(([r, k]) => rlink(r) + (k > 1 ? ` ×${k}` : '')).join(' · ') + '</p>',
     ] : [];
+    const mapOk = STORE_MAP_READY() && typeof x.lat === 'number';
+    const name = x.name || id;
+    const yearT = years.size >= 2 ? [
+        h2En('연도별', 'By year'),
+        table([['연도', 'Year'], ['1등', '1st'], ['2등', '2nd']], [...years].sort((p, q) => (p[0] < q[0] ? 1 : -1)).map(([y, [a, b]]) => [y, a ? `<strong>${a}</strong>` : '0', String(b)]), 'tier-stat'),
+    ] : [];
+    const hexBox = mapOk ? [
+        h2En('로땅', 'LottoHex'),
+        `<div class="shop-hex"><iframe src="${B}${LOTTOHEX_FILE}?shop=${id}&amp;embed=1" loading="lazy" title="${esc(name)} 로땅 지도" data-i18n-attr="title:sm.mapAria"></iframe></div>`,
+        `<p class="note"><a href="${B}${LOTTOHEX_FILE}?shop=${id}" data-i18n-en="Open in LottoHex">로땅에서 크게 보기</a></p>`,
+    ] : [];
+    const nearT = N.near && N.near.length ? [
+        h2En('가까운 1 · 2등 판매점', 'Nearby 1st/2nd-prize retailers'),
+        table([['판매점', 'Retailer'], ['거리', 'Distance']], N.near.map(o => [`<a href="${o.id}.html">${esc(o.name)}</a>`, meters(o.d)]), 'tier-stat'),
+    ] : [];
     const why = has ? pEn(`1등 · 2등이 많을수록 많이 팔린 곳일 가능성이 큽니다(<a href="${B}${STORES_FILE}">1등 판매점 통계</a>).`,
         `More 1st and 2nd prizes most likely means more tickets sold (<a href="${B}${STORES_FILE}">1st-prize retailer statistics</a>).`, 'note')
         : pEn(`${S.first}회부터 1등 · 2등 기록이 없습니다.`, `No 1st or 2nd prize since draw ${S.first}.`);
-    const mapOk = STORE_MAP_READY() && typeof x.lat === 'number';
-    const btns = mapOk ? `<p><a class="btn" href="${B}${STORE_MAP_FILE}?shop=${id}" data-i18n-en="See on the map">판매점 지도에서 보기</a> <a class="btn btn-secondary" href="${B}${LOTTOHEX_FILE}?shop=${id}" data-i18n-en="See in LottoHex">로땅에서 보기</a></p>` : '';
+    const btns = mapOk ? `<p><a class="btn" href="${B}${STORE_MAP_FILE}?shop=${id}" data-i18n-en="See on the map">판매점 지도에서 보기</a></p>` : '';
     const more = pEn(`함께 보기: ${guP ? `<a href="../${sd.slug}/${encodeURIComponent(x.gu)}.html">${esc(x.gu)} 1등 판매점</a> · ` : ''}${sd ? `<a href="../${sd.slug}.html">${esc(x.sido)} 1등 판매점</a> · ` : ''}<a href="${B}${STORES_FILE}">전국 1등 판매점 통계</a>`,
         `See also: ${guP ? `<a href="../${sd.slug}/${encodeURIComponent(x.gu)}.html">${esc(x.gu)}</a> · ` : ''}${sd ? `<a href="../${sd.slug}.html">${esc(sd.en)}</a> · ` : ''}<a href="${B}${STORES_FILE}">nationwide 1st-prize retailer statistics</a>`);
-    const name = x.name || id;
     const title = `${name} 로또 판매점${place ? ` (${place})` : ''}` + (has ? ` · 1등 ${n1}회 · 2등 ${n2}회` : '');
     const desc = `${place ? place + ' ' : ''}${name} 로또 판매점.` + (has ? ` ${S.first}회부터 1등 ${n1}게임 · 2등 ${n2}게임` + (n1 ? `, 마지막 1등은 ${R.w1[n1 - 1][0]}회(${dateOf(R.w1[n1 - 1][0])}).` : '.') : ` ${S.first}회부터 1등 · 2등 기록이 없습니다.`) + (x.closed ? ' 지금은 폐점했습니다.' : '');
     const crumbs = [[STORES_FILE, '1등 판매점', null, '1st-prize retailers']]
@@ -2870,9 +2935,10 @@ function shopPage(id) {
         h1: name, h1En: name,
         desc,
         scope: en(`출처: 동행복권 당첨 판매점 조회 (${S.first}회부터) · 1등 · 2등이 나오면 추첨 뒤 고쳐집니다`, `Source: Donghaeng Lottery winning-retailer search (from draw ${S.first}) · updated after a draw when this retailer has a 1st or 2nd prize`),
-        lead: en(`${esc(place)}의 로또 판매점입니다.${closedTag}`, `A lotto retailer in ${esc(sd ? (x.gu ? x.gu + ', ' : '') + sd.en : place)}.${closedTag}`),
+        lead: en(`${esc(place)}${dong ? ' ' + esc(dong) : ''}의 로또 판매점입니다.${N.station ? ` ${esc(N.station.name)}역에서 ${meters(N.station.d)} 떨어져 있습니다.` : ''}${closedTag}`,
+            `A lotto retailer in ${esc(sd ? (dong ? dong + ', ' : '') + (x.gu ? x.gu + ', ' : '') + sd.en : place)}${N.station ? `, ${meters(N.station.d)} from ${esc(N.station.en)} Station` : ''}.${closedTag}`),
         ld: [ld],
-        body: [].concat(btns ? [btns] : [], glance, t1, t2, [why, more]),
+        body: [].concat(btns ? [btns] : [], glance, hexBox, t1, t2, yearT, nearT, [why, more]),
     });
 }
 
@@ -3605,7 +3671,7 @@ function storeMapPage(md, variant) {
     <script src="js/i18n-dict.js"></script>
     <script src="js/i18n.js"></script>
     <script type="application/ld+json">${JSON.stringify(ld)}</script>
-    <script>/* 다른 페이지에서 들어오면 첫 화면부터 전환 화면(2026-11-09, js/store-map.js enterFx) */(function(){try{var r=document.referrer,d=document.documentElement;if(r&&r.indexOf(location.origin+'/')===0&&!/\\/(store-map[^\\/]*|lottohex)\\.html/.test(r)&&!(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches))d.classList.add('${hex ? 'sm-enter-hex' : 'sm-enter-store'}');}catch(e){}})();</script>
+    <script>/* 다른 페이지에서 들어오면 첫 화면부터 전환 화면(2026-11-09, js/store-map.js enterFx) */(function(){try{var r=document.referrer,d=document.documentElement;if(/[?&]embed=1(&|$)/.test(location.search)){d.classList.add('sm-embed');return;}if(r&&r.indexOf(location.origin+'/')===0&&!/\\/(store-map[^\\/]*|lottohex)\\.html/.test(r)&&!(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches))d.classList.add('${hex ? 'sm-enter-hex' : 'sm-enter-store'}');}catch(e){}})();</script>
     ${CF_BEACON_MAP}
 </head>
 <body class="sm-full">

@@ -899,3 +899,11 @@ html.sm-enter-hex #sm-hexfx .sm-hexfx-ico, html.sm-enter-store #sm-storefx .sm-s
 .sm-war-pop-t { text-shadow: 0 1px 3px rgba(0, 0, 0, .95), 0 0 8px rgba(0, 0, 0, .7); }
 .sm-war-pop-t { font-size: var(--fs-4); font-weight: bold; line-height: var(--lh-tight); }
 .sm-war-pop-t b { color: #ffd76a; }
+
+/* 작은 창(lottohex.html?shop=번호&embed=1 — 판매점 쪽 가운데, 2026-12-12): 지도와 확대 · 축소만 */
+html.sm-embed .sm-side, html.sm-embed .sm-near-btn, html.sm-embed .sm-hexfx, html.sm-embed .sm-bl, html.sm-embed .sm-right,
+html.sm-embed .sm-tabs, html.sm-embed .sm-top, html.sm-embed .sm-card, html.sm-embed .sm-ticker, html.sm-embed .sm-hexabout,
+html.sm-embed .maplibregl-ctrl-geolocate, html.sm-embed .sm-full-btn, html.sm-embed body > :not(main):not(script) { display: none !important; }
+html.sm-embed .sm-map { inset: 0 !important; }
+html.sm-embed .sm-map .maplibregl-ctrl-bottom-right { margin-bottom: 0; }
+.sm-embed-pin { width: 36px; height: 36px; border: 3px solid #e63946; border-radius: 50%; box-sizing: border-box; pointer-events: none; box-shadow: 0 0 0 4px rgba(255, 255, 255, 0.8); }
