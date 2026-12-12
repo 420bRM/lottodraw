@@ -12,7 +12,16 @@ name: draw-night
 #   wait  : 예전 방식(손으로 돌릴 때). 토요일이면 20:40 까지 자고 1분마다 조회, 5시간 반이 지나면 자기 자신을 다시 실행
 # 토요일이 아닌 날 once · wait 로 돌리면 기다리지 않고 바로 update-lotto-data 를 실행한다.
 # 깨우기가 안 돼도 update-lotto-data 의 일요일 새벽 정기 갱신이 받는다.
+# 2026-12-13: 11/16 뒤 Cloudflare 깨우기가 한 번도 이 워크플로를 부르지 못해(토큰 없음으로 보임) 일요일 아침에야 반영됐다.
+# 받침으로 토요일 밤 GitHub 예약을 다시 둔다 — 모두 once(30초 안에 끝남, 오늘 회차를 갖고 있으면 바로 끝).
+# GitHub 예약은 늦게 뜨지만, 늦게 떠도 일요일 아침보다는 이르다. 예약 실행은 inputs 가 비어 once 로 돈다.
 on:
+  schedule:
+    - cron: "45 11 * * 6"   # 20:45 KST
+    - cron: "15 12 * * 6"   # 21:15 KST
+    - cron: "50 12 * * 6"   # 21:50 KST
+    - cron: "40 13 * * 6"   # 22:40 KST
+    - cron: "40 14 * * 6"   # 23:40 KST
   workflow_dispatch:
     inputs:
       mode:

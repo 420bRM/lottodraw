@@ -863,8 +863,9 @@
         card.scrollTop = 0;
     }
     // 작은 창: 그 판매점을 가운데(카드 · 왼쪽 칸을 뺀 자리) 위에서 본 2D 로 두고 빨간 고리를 단다
-    let embedMark = null;
+    let embedMark = null, embedAt = null;
     function embedPin(lng, lat) {
+        embedAt = [lng, lat];
         map.jumpTo({ center: [lng, lat], zoom: 14.6, pitch: 0, bearing: 0, padding: pad() });
         if (!embedMark) { const el = document.createElement('div'); el.className = 'sm-embed-pin'; embedMark = new maplibregl.Marker({ element: el }); }
         embedMark.setLngLat([lng, lat]).addTo(map);
@@ -1637,7 +1638,7 @@
         terrPanel.hidden = false;
         const loading = '<p class="sm-small">' + T('로땅을 불러오는 중…', 'Loading LottoHex…') + '</p>';
         terrPanel.innerHTML = hexMobile() ? '<div class="sm-sheet-head"><span class="sm-sheet-grip" aria-hidden="true"></span></div><div class="sm-sheet-body">' + loading + '</div>' : loading;
-        if (isWide()) { setTab(wantRank ? 'rank' : 'terr'); wantRank = false; } else { card.hidden = true; nearPanel.hidden = true; minePanel.hidden = true; }
+        if (EMBED) { /* 작은 창: 판매점 카드를 그대로 둔다 */ } else if (isWide()) { setTab(wantRank ? 'rank' : 'terr'); wantRank = false; } else { card.hidden = true; nearPanel.hidden = true; minePanel.hidden = true; }
         const A = account();
         await Promise.all([needAll(), loadTerr(), A && A.session() ? loadIds().then(syncVisits) : null, loadTitleCat(), loadBlocks()]);   // 판매점 번호: 칸 목록의 ✓(다녀온 곳) · 칭호 목록
         if (!shown.terr) return;
@@ -1647,9 +1648,10 @@
         drawTerr();
         if (hexMobile()) setSheet(sheetSnap);
         if (blockWant) { const k = blockWant; blockWant = null; goCell(k); }   // ?block= · 검색창의 블록 번호
+        else if (EMBED) { if (embedAt) embedPin(embedAt[0], embedAt[1]); }   // 작은 창: 내 블록으로 날아가지 않고 그 판매점 그대로(2026-12-12 사장님 — 줌인해 둘 것)
         else if (terrStay) terrStay = false;   // 판매점 지도에서 LottoHex 로 바꿨으면 보던 화면 그대로(2026-12-03 사장님)
         else if (!flyMine() && map.getZoom() < 11) map.flyTo({ center: map.getCenter(), zoom: map.getZoom() < 10 ? 11.5 : 11.2, essential: true });   // 멀리서 보고 있으면 칸 주인 이름이 보이는 크기로(이름은 줌 11부터 — 2026-11-25: 판매점 지도 첫 화면 10.8 에서 LottoHex 로 바꿀 때도)
-        askJoin();
+        if (!EMBED) askJoin();
     }
     // LottoHex 에 들어왔을 때 아직 참여 전이면 참여 창을 바로 띄운다(2026-11-09 사장님 — 휴대폰에서 아래 판을 올려야 "참여하기"가 보였다).
     // 이 페이지에서 한 번, "나중에" · ×를 누르면 하루 동안은 저절로 띄우지 않는다(아래 판 "참여하기"는 그대로). 별명이 없으면 참여 창이 함께 받는다(2026-11-28)
