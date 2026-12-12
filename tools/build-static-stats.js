@@ -1553,30 +1553,33 @@ const roundNotes = {};
 })();
 
 /* 회차 페이지의 "이번 회차 1등 판매점" (할 일 LX40 · 판매점 지도 검색 계획 ①)
- * stores-data.json 에 그 회차가 있을 때만. 판매점 이름은 지도 카드(store-map.html?shop=번호)로 잇는다 —
- * 좌표가 있는 판매점과 0등(동행복권 인터넷, 51100000)만. 숫자는 기록 그대로 쓰고 예측처럼 읽히는 말은 붙이지 않는다.
+ * stores-data.json 에 그 회차가 있을 때만. 판매점 이름은 그 판매점 쪽(stores/shop/번호.html), 블록 칸은 로땅 블록 번호 → lottohex.html?shop=번호
+ * (2026-12-12 사장님 — "판매점 지도로 갈 게 아니라 개별 판매점 페이지로, 블록 메뉴를 넣고 블록 번호를 로땅 링크로").
+ * 숫자는 기록 그대로 쓰고 예측처럼 읽히는 말은 붙이지 않는다.
  */
 function roundStores(d, winners) {
     const rec = STORES && STORES.d.rounds[d.round];
     if (!rec) return [];
     const nth = ROUND_SHOP_NTH[d.round];
     const mapReady = STORE_MAP_READY();
-    const mapHref = id => `../${STORE_MAP_FILE}?shop=${id}`;
-    const onMap = id => mapReady && (id === NET_ID || typeof STORES.shop(id)[4] === 'number');
     const shopCell = id => {
         const s = STORES.shop(id);
         const name = id === NET_ID ? en('동행복권 인터넷 판매', 'Donghaeng Lottery online')
             : esc(s[0]) + (s[3] ? ` <span class="muted" data-i18n-en="(closed)">(폐점)</span>` : '');
-        return onMap(id) ? `<a href="${mapHref(id)}">${name}</a>` : name;
+        return SHOP_PAGES ? `<a href="../${shopFile(id)}">${name}</a>` : name;
+    };
+    const blockCell = id => {
+        const b = id !== NET_ID && SHOP_NEAR ? (SHOP_NEAR(id).block || null) : null;
+        return b && mapReady ? `<a href="../${LOTTOHEX_FILE}?shop=${id}">${esc(b.no)}</a>` : '—';
     };
     const area = id => { const s = STORES.shop(id); return s[1] === '인터넷' ? en('인터넷', 'Online') : esc([s[1], s[2]].filter(Boolean).join(' ')) || '—'; };
     const how = h => h === 'A' ? en('자동', 'Auto') : h === 'M' ? en('수동', 'Manual') : h === 'S' ? en('반자동', 'Semi-auto') : '—';
     const ord = n => n + (n % 100 >= 11 && n % 100 <= 13 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] || 'th');
     const out = [h2En(`${d.round}회 1등 판매점`, `1st-prize retailers, draw ${d.round}`)];
     if (rec.w1.length) {
-        out.push(table([['판매점', 'Retailer'], ['지역', 'Area'], ['방식', 'Method'], ['누적 1등', 'Its 1st prizes']],
+        out.push(table([['판매점', 'Retailer'], ['지역', 'Area'], ['방식', 'Method'], ['누적 1등', 'Its 1st prizes'], ['로땅 블록', 'LottoHex block']],
             rec.w1.map(([id, h], i) => [shopCell(id), area(id), how(h),
-                nth[i] === 1 ? en('첫 1등', 'first') : en(`${nth[i]}번째`, ord(nth[i]))]), 'tier-stat round-stores'));
+                nth[i] === 1 ? en('첫 1등', 'first') : en(`${nth[i]}번째`, ord(nth[i])), blockCell(id)]), 'tier-stat round-stores'));
     } else if (winners === 0) {
         out.push(pEn('이 회차는 1등이 없어 1등 판매점도 없습니다.', 'Nobody won 1st prize, so there are no 1st-prize retailers for this draw.'));
     }
@@ -1594,11 +1597,11 @@ function roundStores(d, winners) {
     const fromEn = s => `came from ${fmt(s)} retailer${s === 1 ? '' : 's'}`;
     const ko = (n1 ? `${part1 ? '판매점 자료로 확인된 ' : ''}1등 ${fmt(n1)}게임은 ${fmt(s1)}곳에서 나왔습니다. ` : '')
         + (n2 ? `${part2 ? '판매점 자료로 확인된 ' : ''}2등 ${fmt(n2)}게임은 ${fmt(s2)}곳에서 나왔습니다(${sidoKo}). ` : '')
-        + (n1 ? `'누적 1등'은 그 판매점에서 ${STORES.first}회부터 이 회차까지 나온 1등 가운데 이번이 몇 번째인지를 뜻합니다. 판매점 이름을 누르면 <a href="../${STORE_MAP_FILE}">로또 판매점 지도</a>에서 그 판매점의 1 · 2등 기록을 볼 수 있고, 판매점별 순위는 <a href="../${STORES_FILE}">1등 판매점 통계</a>에 있습니다.`
+        + (n1 ? `'누적 1등'은 그 판매점에서 ${STORES.first}회부터 이 회차까지 나온 1등 가운데 이번이 몇 번째인지를 뜻합니다. 판매점별 순위는 <a href="../${STORES_FILE}">1등 판매점 통계</a>, 위치는 <a href="../${STORE_MAP_FILE}">로또 판매점 지도</a>에 있습니다.`
             : `판매점 위치는 <a href="../${STORE_MAP_FILE}">로또 판매점 지도</a>, 판매점별 순위는 <a href="../${STORES_FILE}">1등 판매점 통계</a>에 있습니다.`);
     const english = (n1 ? `${part1 ? '(Retailer data) ' : ''}${gamesEn(n1, '1st')} ${fromEn(s1)}. ` : '')
         + (n2 ? `${part2 ? '(Retailer data) ' : ''}${gamesEn(n2, '2nd')} ${fromEn(s2)} (${sidoEn}). ` : '')
-        + (n1 ? `"Its 1st prizes" shows which 1st prize this was for that retailer, counting from draw ${STORES.first} up to this draw. Click a retailer to see its 1st and 2nd prizes on <a href="../${STORE_MAP_FILE}">the lotto retailer map</a>; rankings are in <a href="../${STORES_FILE}">1st-prize retailer statistics</a>.`
+        + (n1 ? `"Its 1st prizes" shows which 1st prize this was for that retailer, counting from draw ${STORES.first} up to this draw. Rankings are in <a href="../${STORES_FILE}">1st-prize retailer statistics</a>; locations are on <a href="../${STORE_MAP_FILE}">the lotto retailer map</a>.`
             : `Retailer locations are on <a href="../${STORE_MAP_FILE}">the lotto retailer map</a>; rankings are in <a href="../${STORES_FILE}">1st-prize retailer statistics</a>.`);
     out.push(pEn(ko, english, 'note'));
     return out;

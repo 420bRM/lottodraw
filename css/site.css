@@ -1473,6 +1473,11 @@ details.pchart[open] > .pchart-fold { margin-bottom: 8px; }
 .store-top th, .store-top td { white-space: nowrap; }
 .store-top td:nth-child(2) { white-space: normal; min-width: 8em; }   /* 상호는 줄바꿈(휴대폰 — 2026-11-12) */
 .round-stores th:nth-child(n+3), .round-stores td:nth-child(n+3) { white-space: nowrap; }   /* 회차 페이지 1등 판매점 — 방식 · 누적 1등은 한 줄 */
+/* 로땅 블록 칸(2026-12-12)이 더해져 다섯 칸 — 휴대폰은 칸 안 여백을 줄이고 긴 판매점 이름은 줄을 바꿔 표가 화면 폭에 들어오게 */
+@media (max-width: 599px) {
+    .stat-page .round-stores th, .stat-page .round-stores td { padding: 8px 4px; }
+    .round-stores td:first-child { word-break: break-all; }
+}
 .tier-stat .sub { display: block; margin-top: 4px; color: var(--muted); font-size: var(--fs-5); font-weight: normal; }
 .tier-glance td:first-child, .tier-records td:first-child, .tier-tax td:first-child { font-weight: bold; text-align: left; }
 /* 금액 칸은 "원"만 다음 줄로 떨어지지 않게 한 줄로 (첫 칸 이름표만 줄을 바꾼다) */
