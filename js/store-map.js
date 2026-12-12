@@ -826,7 +826,8 @@
         if (nearBtn) nearBtn.style.top = isWide() ? '' : (document.querySelector('.sm-top').offsetHeight + 14) + 'px';
     }
 
-    const links = (name, place, lat, lng) => '<p class="sm-links"><a href="https://map.kakao.com/link/map/' + encodeURIComponent(name) + ',' + lat + ',' + lng + '" target="_blank" rel="noopener">' + T('카카오맵', 'Kakao Map') + '</a>' +
+    // 판매점 쪽(stores/shop/번호.html, 2026-12-12 사장님 — 카드에서 그 판매점 쪽으로). 번호는 store-map-ids.json 에서 알아 pageUi 가 채운다
+    const links = (name, place, lat, lng) => '<p class="sm-links"><a id="sm-page" hidden>' + T('판매점 정보', 'Retailer page') + '</a><a href="https://map.kakao.com/link/map/' + encodeURIComponent(name) + ',' + lat + ',' + lng + '" target="_blank" rel="noopener">' + T('카카오맵', 'Kakao Map') + '</a>' +
         '<a href="https://map.naver.com/p/search/' + encodeURIComponent(name + ' ' + place) + '" target="_blank" rel="noopener">' + T('네이버 지도', 'Naver Map') + '</a></p>';
     // "다녀왔어요" 자리(visitUi 가 채운다). 카드의 이름 · 주소 바로 아래 — 채우기 전에도 자리를 잡아 두어 아래 내용이 밀리지 않게(css .sm-visit:empty)
     const VISIT_BOX = '<div class="sm-visit" id="sm-visit"></div>';
@@ -882,6 +883,7 @@
             '<p class="sm-why">' + T(data.first + '회부터 1등 · 2등 기록이 없는 판매점입니다.', 'No 1st or 2nd prize here since draw ' + data.first + '.') + '</p>' + links(name, place, lat, lng) + '<div class="sm-share-shop" id="sm-share-shop"><button type="button" class="sm-share-btn">🔗 ' + T('해당 판매점 공유하기', 'Share this retailer') + '</button></div>' +
             '<div class="sm-cmt" id="sm-cmt"></div>', lat, lng, fly);
         shareUi('a', i, { name, place, w1: 0, w2: 0, sido: all.sido[si] || '' });
+        pageUi('a', i);
         visitUi('a', i);
         commentsUi('a', i);
     }
@@ -940,6 +942,17 @@
         g.fillText(T(data.first + '~' + data.last + '회 기록', 'Draws ' + data.first + '–' + data.last), L, 484);
         g.fillText(T('어디서 사든 1등 확률은 1/8,145,060으로 같습니다', 'Your chance of 1st prize is 1 in 8,145,060 wherever you buy'), L, 518);
         return new Promise(ok => c.toBlob(ok, 'image/jpeg', 0.9));
+    }
+    function pageUi(k, i) {
+        const a = document.getElementById('sm-page');
+        if (!a) return;
+        const myCard = k + i;
+        loadIds().then(j => {
+            const id = j && j[k] && j[k][i];
+            if (!id || card.dataset.s !== myCard || !a.isConnected) return;
+            a.href = 'stores/shop/' + id + '.html';
+            a.hidden = false;
+        });
     }
     function shareUi(k, i, x) {
         const box = document.getElementById('sm-share-shop');
@@ -3341,6 +3354,7 @@
             links(name, place, lat, lng) + '<div class="sm-share-shop" id="sm-share-shop"><button type="button" class="sm-share-btn">🔗 ' + T('해당 판매점 공유하기', 'Share this retailer') + '</button></div>' + '<div class="sm-cmt" id="sm-cmt"></div>', lat, lng, fly);
         card.dataset.i = String(i);
         shareUi('w', i, { name, place, w1, w2, sido: data.sido[si] || '' });
+        pageUi('w', i);
         visitUi('w', i);
         commentsUi('w', i);
         markTop(i);
