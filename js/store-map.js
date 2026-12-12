@@ -29,6 +29,14 @@
     const mapBox = document.getElementById('sm-map');
     const card = document.getElementById('sm-card');
     const STYLE = 'https://tiles.openfreemap.org/styles/positron';
+    // 작은 창(2026-12-12 사장님 — 판매점 쪽 stores/shop/번호.html 가운데에 그 판매점의 로땅 화면): lottohex.html?shop=번호&embed=1.
+    // html.sm-embed(머리의 작은 스크립트가 단다)로 사이트 머리글 · 3D 단추만 감추고 로땅 화면은 그대로(css). 주소 끝 #map= 은 쓰지 않고, 휠 · 한 손가락은
+    // 페이지 스크롤에 두고(cooperativeGestures), 늘 위에서 본 2D. 창 안 링크(판매점 정보 · 블로그 등)는 바깥 창에서 연다
+    const EMBED = document.documentElement.classList.contains('sm-embed');
+    if (EMBED) document.addEventListener('click', e => {
+        const a = e.target.closest && e.target.closest('a[href]');
+        if (a && !/^(#|javascript:)/.test(a.getAttribute('href')) && a.target !== '_blank') a.target = '_top';
+    }, true);
 
     const en = () => !!(window.I18N && window.I18N.lang === 'en');
     const T = (ko, eng) => (en() ? eng : ko);
@@ -826,7 +834,8 @@
         if (nearBtn) nearBtn.style.top = isWide() ? '' : (document.querySelector('.sm-top').offsetHeight + 14) + 'px';
     }
 
-    const links = (name, place, lat, lng) => '<p class="sm-links"><a href="https://map.kakao.com/link/map/' + encodeURIComponent(name) + ',' + lat + ',' + lng + '" target="_blank" rel="noopener">' + T('카카오맵', 'Kakao Map') + '</a>' +
+    // 판매점 쪽(stores/shop/번호.html, 2026-12-12 사장님 — 카드에서 그 판매점 쪽으로). 번호는 store-map-ids.json 에서 알아 pageUi 가 채운다
+    const links = (name, place, lat, lng) => '<p class="sm-links"><a id="sm-page" hidden>' + T('판매점 정보', 'Retailer page') + '</a><a href="https://map.kakao.com/link/map/' + encodeURIComponent(name) + ',' + lat + ',' + lng + '" target="_blank" rel="noopener">' + T('카카오맵', 'Kakao Map') + '</a>' +
         '<a href="https://map.naver.com/p/search/' + encodeURIComponent(name + ' ' + place) + '" target="_blank" rel="noopener">' + T('네이버 지도', 'Naver Map') + '</a></p>';
     // "다녀왔어요" 자리(visitUi 가 채운다). 카드의 이름 · 주소 바로 아래 — 채우기 전에도 자리를 잡아 두어 아래 내용이 밀리지 않게(css .sm-visit:empty)
     const VISIT_BOX = '<div class="sm-visit" id="sm-visit"></div>';
@@ -849,8 +858,16 @@
             if (hexMobile() && sheetBefore) { setSheet(sheetBefore); sheetBefore = null; }
         });
         if (isWide()) setTab('card');
-        if (fly) map.flyTo({ center: [lng, lat], zoom: Math.max(map.getZoom(), 15), padding: pad(), essential: true });
+        if (fly && EMBED) embedPin(lng, lat);
+        else if (fly) map.flyTo({ center: [lng, lat], zoom: Math.max(map.getZoom(), 15), padding: pad(), essential: true });
         card.scrollTop = 0;
+    }
+    // 작은 창: 그 판매점을 가운데(카드 · 왼쪽 칸을 뺀 자리) 위에서 본 2D 로 두고 빨간 고리를 단다
+    let embedMark = null;
+    function embedPin(lng, lat) {
+        map.jumpTo({ center: [lng, lat], zoom: 14.6, pitch: 0, bearing: 0, padding: pad() });
+        if (!embedMark) { const el = document.createElement('div'); el.className = 'sm-embed-pin'; embedMark = new maplibregl.Marker({ element: el }); }
+        embedMark.setLngLat([lng, lat]).addTo(map);
     }
     // 링크 · 목록 · 검색으로 판매점을 열 때(fly) 그 점이 지금 설정에 가려져 있으면 보이게 푼다(2026-10-30 사장님 — 블로그 '지도에서 보기'로 왔는데
     // 휴대폰 첫 설정 "1등 10회 이상" · 일반 판매점 꺼짐 때문에 그 판매점이 안 보였다). 흐리게 막대는 0, 꺼진 칩은 켜고, TOP 50 만 보기는 끈다
@@ -882,6 +899,7 @@
             '<p class="sm-why">' + T(data.first + '회부터 1등 · 2등 기록이 없는 판매점입니다.', 'No 1st or 2nd prize here since draw ' + data.first + '.') + '</p>' + links(name, place, lat, lng) + '<div class="sm-share-shop" id="sm-share-shop"><button type="button" class="sm-share-btn">🔗 ' + T('해당 판매점 공유하기', 'Share this retailer') + '</button></div>' +
             '<div class="sm-cmt" id="sm-cmt"></div>', lat, lng, fly);
         shareUi('a', i, { name, place, w1: 0, w2: 0, sido: all.sido[si] || '' });
+        pageUi('a', i);
         visitUi('a', i);
         commentsUi('a', i);
     }
@@ -940,6 +958,17 @@
         g.fillText(T(data.first + '~' + data.last + '회 기록', 'Draws ' + data.first + '–' + data.last), L, 484);
         g.fillText(T('어디서 사든 1등 확률은 1/8,145,060으로 같습니다', 'Your chance of 1st prize is 1 in 8,145,060 wherever you buy'), L, 518);
         return new Promise(ok => c.toBlob(ok, 'image/jpeg', 0.9));
+    }
+    function pageUi(k, i) {
+        const a = document.getElementById('sm-page');
+        if (!a) return;
+        const myCard = k + i;
+        loadIds().then(j => {
+            const id = j && j[k] && j[k][i];
+            if (!id || card.dataset.s !== myCard || !a.isConnected) return;
+            a.href = 'stores/shop/' + id + '.html';
+            a.hidden = false;
+        });
     }
     function shareUi(k, i, x) {
         const box = document.getElementById('sm-share-shop');
@@ -3341,6 +3370,7 @@
             links(name, place, lat, lng) + '<div class="sm-share-shop" id="sm-share-shop"><button type="button" class="sm-share-btn">🔗 ' + T('해당 판매점 공유하기', 'Share this retailer') + '</button></div>' + '<div class="sm-cmt" id="sm-cmt"></div>', lat, lng, fly);
         card.dataset.i = String(i);
         shareUi('w', i, { name, place, w1, w2, sido: data.sido[si] || '' });
+        pageUi('w', i);
         visitUi('w', i);
         commentsUi('w', i);
         markTop(i);
@@ -3818,12 +3848,14 @@
     // 3D 단추로 기울일 때 줌인은 한 단계(2배)만, 15 를 넘기지 않는다. 15 이상이면 그대로(2026-11-16 사장님 — 처음엔 15.5 까지 한 번에 들어가 화면이 꽉 찼다)
     const zoom3d = z => (z >= 15 ? z : Math.min(15, z + 1));
     function set3d(on, keepZoom) {
+        if (EMBED && on) return;
         const d3 = document.getElementById('sm-3d');
         d3.setAttribute('aria-pressed', String(on));
         d3.textContent = on ? '2D' : '3D';
         map.easeTo({ pitch: on ? 55 : 0, bearing: on ? -17 : 0, zoom: on && !keepZoom ? zoom3d(map.getZoom()) : map.getZoom(), duration: 900 });
     }
     function autoTilt() {
+        if (EMBED) return;   // 작은 창은 늘 위에서 본 2D(2026-12-12 사장님)
         const z = map.getZoom(), tilted = map.getPitch() > 5;
         if (z < 13) { keep2d = false; if (auto3d && tilted) { auto3d = false; set3d(false); } return; }
         if (z >= 15 && !tilted && !keep2d) { auto3d = true; set3d(true, true); }
@@ -3885,10 +3917,12 @@
         const fromLink = /[#&]map=/.test(location.hash);
         map = new maplibregl.Map({
             container: mapBox, style: STYLE, center: [126.99, 37.55], zoom: 10.5,
-            maxBounds: [[118, 30], [138, 42]], attributionControl: { compact: true }, dragRotate: true, pitchWithRotate: true,
-            hash: 'map',   // 주소 끝 #map=줌/위도/경도/방향/기울기 — 보던 화면을 링크로 나눌 수 있다
+            maxBounds: [[118, 30], [138, 42]], attributionControl: { compact: true }, dragRotate: !EMBED, pitchWithRotate: !EMBED, touchPitch: !EMBED,
+            cooperativeGestures: EMBED,
+            hash: EMBED ? false : 'map',   // 주소 끝 #map=줌/위도/경도/방향/기울기 — 보던 화면을 링크로 나눌 수 있다
         });
         // 오른쪽 아래는 나중에 단 것이 위로 쌓인다: 축척 막대 → 확대/축소 → 내 위치 → 북쪽 보기
+        if (EMBED) map.touchZoomRotate.disableRotation();
         map.addControl(new ScaleBar(), 'bottom-right');
         map.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'bottom-right');
         // 내 위치: 브라우저 위치 기능(휴대폰 GPS, PC 는 와이파이 · IP 로 어림). 이 기기 안에서만 쓰고 서버로 보내지 않는다(위치정보법 — README 4-9)
@@ -3924,15 +3958,31 @@
                 const wait = () => (all && map.getSource('all') ? openAll(n, true) : setTimeout(wait, 200));
                 wait();
             });
+            // ?pick=번호,번호,…(판매점 그래프 store-charts.html 에서 고른 판매점들, 2026-12-12): 빨간 고리로 표시하고 그 둘레로 맞춘다(500곳까지)
+            const pickQ = (new URLSearchParams(location.search).get('pick') || '').split(',').filter(v => /^\d{8}$/.test(v)).slice(0, 500);
+            if (pickQ.length && !shopQ) loadIds().then(j => {
+                if (!j) return;
+                const at = new Map(j.w.map((v, i) => [v, i]));
+                const pts = pickQ.map(v => at.get(v)).filter(i => i !== undefined).map(i => [data.rows[i][1], data.rows[i][0]]);
+                if (!pts.length) return;
+                map.addSource('pick', { type: 'geojson', data: { type: 'FeatureCollection', features: pts.map(c => ({ type: 'Feature', geometry: { type: 'Point', coordinates: c }, properties: {} })) } });
+                const r = ['interpolate', ['linear'], ['zoom'], 6, 11, 14, 20];
+                map.addLayer({ id: 'pick-halo', type: 'circle', source: 'pick', paint: { 'circle-radius': r, 'circle-color': 'rgba(0,0,0,0)', 'circle-stroke-color': '#fff', 'circle-stroke-width': 6 } });
+                map.addLayer({ id: 'pick-ring', type: 'circle', source: 'pick', paint: { 'circle-radius': r, 'circle-color': 'rgba(230,57,70,0.12)', 'circle-stroke-color': '#e63946', 'circle-stroke-width': 3 } });
+                if (pts.length === 1) { map.jumpTo({ center: pts[0], zoom: 14, padding: pad() }); return; }
+                const b = pts.reduce((a, c) => [[Math.min(a[0][0], c[0]), Math.min(a[0][1], c[1])], [Math.max(a[1][0], c[0]), Math.max(a[1][1], c[1])]], [pts[0], pts[0]]);
+                map.fitBounds(b, { padding: pad(), maxZoom: 14, duration: 0 });
+            });
             // ?area=서울+노원구(우리 동네 판매점 지도 공유): 그 시군구로 맞추고 목록을 연다
             const areaQ = (new URLSearchParams(location.search).get('area') || '').trim().slice(0, 40);
-            const byArea = !!areaQ && !shopQ && openArea(areaQ);
+            const byArea = !!areaQ && !shopQ && !pickQ.length && openArea(areaQ);
             // store-map-top50.html(공유용 주소): TOP 50 별로 연다
             if (root.dataset.top) { const c = root.querySelector('.sm-chip-top'); if (c && !shown.top) c.click(); } renderTop(); initVisits(); initMine(); initTerr(); initFun(); initGeo();
             // PC: 이태원로 · 서빙고로 같은 길 이름이 보이는 크기(2026-10-26 사장님) — 용산 둘레.
             // 휴대폰: 서울(2026-11-11 사장님 — 예전엔 남한 전체였다. 캡처대로 여의도가 왼쪽 끝 · 한강이 가운데 아래, 축척 2km, 화면 폭 412px 기준
             // 가운데 126.985 · 37.534, 줌 10.8). 폭이 다르면 같은 넓이가 보이게 줌만 폭에 맞춘다. "적게 나온 곳 흐리게"는 0(모두 — 같은 날 사장님, 예전엔 1등 10회 이상)
             if (byArea) { /* 지역 공유 링크는 그 지역 화면 그대로, 흐리게 막대도 0 */ }
+            else if (pickQ.length) { /* 고른 판매점 둘레로 맞춘다(위) */ }
             else if (!fromLink && isWide()) map.jumpTo({ center: [126.985, 37.538], zoom: 12.9, padding: pad() });
             // 휴대폰 LottoHex(lottohex.html · ?mode=hex — 배너 · 검색으로 처음 오는 사람, 2026-11-25 사장님 — "너무 멀리서 보여 주니까 이게 뭐지? 하다가 나갈 것 같다"):
             // 칸 주인 이름(terr-name, 줌 11부터)이 보이는 크기로 — 캡처대로 종로구가 위 · 동작구가 아래 · 한강이 가운데, 축척 2km, 폭 412px 기준 가운데 126.967 · 37.552, 줌 11.2.

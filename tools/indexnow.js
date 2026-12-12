@@ -37,7 +37,10 @@ const MEANING = {
 
 const ROOT = path.resolve(__dirname, '..');
 const sleep = ms => new Promise(r => setTimeout(r, ms));
-const urlOf = f => (f === 'index.html' ? `${SITE}/` : `${SITE}/${f}`);
+// 시군구 쪽(stores/<시도>/<시군구>.html)은 파일 이름이 한글이라 주소로 낼 때 조각마다 인코딩한다(2026-12-12)
+const urlOf = f => (f === 'index.html' ? `${SITE}/` : `${SITE}/${f.split('/').map(encodeURIComponent).join('/')}`);
+// 검색 제외 쪽(판매점 쪽 중 1 · 2등 기록이 없는 곳 등)은 알리지 않는다
+const noindex = f => /<meta name="robots" content="noindex">/.test(fs.readFileSync(path.join(ROOT, f), 'utf8').slice(0, 8000));
 const warn = msg => console.log(`::warning::IndexNow: ${msg}`);
 
 // --latest: 매주 갱신 때 같이 바뀌는 페이지 (tools/build-static-stats.js 가 만드는 것 중 블로그 빼고)
@@ -72,7 +75,7 @@ async function waitLive(file) {
 async function main() {
     const args = process.argv.slice(2);
     const files = [...new Set(args.includes('--latest') ? latestFiles() : args)]
-        .filter(f => /\.html$/.test(f) && !SKIP.test(f) && fs.existsSync(path.join(ROOT, f)));
+        .filter(f => /\.html$/.test(f) && !SKIP.test(f) && fs.existsSync(path.join(ROOT, f)) && !noindex(f));
     if (!files.length) { console.log('알릴 페이지가 없다.'); return; }
 
     const keyFile = path.join(ROOT, `${KEY}.txt`);

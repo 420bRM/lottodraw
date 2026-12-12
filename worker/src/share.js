@@ -40,12 +40,12 @@ export async function shopInfo(site, id) {
 }
 
 export function sharePage(site, id, s) {
-    const target = site + '/store-map.html?shop=' + id;
+    const target = site + '/store-map.html?shop=' + id;   // 사람은 지도 카드로. 검색 대표 주소(canonical)는 판매점 쪽 stores/shop/번호.html (2026-12-12)
     const title = s.name + ' · ' + s.place + ' 로또 판매점';
     const desc = (s.w1 || s.w2 ? '1등 ' + fmt(s.w1) + '번 · 2등 ' + fmt(s.w2) + '번(' + s.first + '~' + s.last + '회). ' : s.first + '회부터 1등 · 2등 기록이 없는 판매점. ') + ODDS;
     const img = shareImageOf(site, s.sido);
     return '<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">' +
-        '<title>' + esc(title) + ' | lottodraw.kr</title><meta name="robots" content="noindex"><link rel="canonical" href="' + esc(target) + '">' +
+        '<title>' + esc(title) + ' | lottodraw.kr</title><meta name="robots" content="noindex"><link rel="canonical" href="' + esc(site + '/stores/shop/' + id + '.html') + '">' +
         '<meta name="description" content="' + esc(desc) + '">' +
         '<meta property="og:type" content="website"><meta property="og:site_name" content="lottodraw.kr">' +
         '<meta property="og:title" content="' + esc(title) + '"><meta property="og:description" content="' + esc(desc) + '">' +

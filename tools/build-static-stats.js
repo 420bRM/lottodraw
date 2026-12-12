@@ -56,7 +56,7 @@ const read = f => fs.readFileSync(path.join(ROOT, f), 'utf8');
 function write(f, s) {
     const p = path.join(ROOT, f);
     if (fs.existsSync(p) && fs.readFileSync(p, 'utf8') === s) return false;
-    if (!fs.existsSync(path.dirname(p))) fs.mkdirSync(path.dirname(p));   // round/ 한 단계뿐이다
+    if (!fs.existsSync(path.dirname(p))) fs.mkdirSync(path.dirname(p), { recursive: true });   // round/ · stores/<시도>/
     fs.writeFileSync(p, s);
     return true;
 }
@@ -222,6 +222,9 @@ const STORES = (() => {
     return { d, rounds, first: rounds[0], last, g1, g2, method, maxM, sido, all, with1, groups, no1, top, net, netFirst, shop };
 })();
 
+// 지금 로또를 파는 곳 전부(tools/update-all-shops.js). 판매점 지도 · 시군구 쪽 · 판매점 쪽이 쓴다
+const ALL_SHOPS = (() => { try { return JSON.parse(fs.readFileSync(path.join(ROOT, 'shops-all.json'), 'utf8')); } catch (e) { return null; } })();
+
 // 회차 페이지용: 회차 → 1등 줄마다 "그 판매점의 몇 번째 1등인가"(그 회차까지 누적, 같은 회차 여러 게임이면 차례로)
 const ROUND_SHOP_NTH = (() => {
     if (!STORES) return null;
@@ -358,6 +361,7 @@ const latestCalloutEn = `Draw ${LATEST.round}: ${LATEST.numbers.join(' ')} <span
 // base: 하위 폴더 페이지에서 쓰는 경로 앞머리 ('' 또는 '../')
 // mainClass: 본문에 더 붙일 클래스 (블로그의 'blog-index' · 'blog-post')
 // note: 맨 위 주석을 바꿀 때 (블로그는 원고에서 만든다)
+// hero: 제목 · 범위 · 첫 문단 대신 넣을 머리 카드(판매점 쪽 — h1 을 그 안에 둔다)
 // 머리말의 탭 아이콘(favicon.ico · favicon.svg · apple-touch-icon.png)은 사이트 맨 위 폴더에 있다. 손으로 관리하는 페이지(index 등)에도 같은 세 줄이 있다
 function shell(o) {
     const base = o.base || '';
@@ -431,8 +435,8 @@ ${NAV.map(([href, name, key]) => `            <li><a href="${base}${href}"${href
 
     <main class="prose stat-page${o.mainClass ? ' ' + o.mainClass : ''}">
         <nav class="breadcrumb" aria-label="현재 위치" data-i18n-attr="aria-label:crumb.aria">${crumbHtml}</nav>
-        <h1${o.h1En ? ` data-i18n-en="${esc(o.h1En)}"` : ''}>${esc(o.h1)}</h1>
-${o.scope ? `        <p class="stat-scope">${o.scope}</p>\n` : ''}${o.lead ? `        <p class="stat-lead">${o.lead}</p>\n` : ''}
+${o.hero ? o.hero + '\n' : `        <h1${o.h1En ? ` data-i18n-en="${esc(o.h1En)}"` : ''}>${esc(o.h1)}</h1>
+${o.scope ? `        <p class="stat-scope">${o.scope}</p>\n` : ''}${o.lead ? `        <p class="stat-lead">${o.lead}</p>\n` : ''}`}
 ${o.body.filter(Boolean).join('\n\n')}
 
 ${o.disclaimer === false ? '' : `        <p class="page-disclaimer" data-i18n="disclaimer.page">지난 추첨 기록을 정리한 것이며 다음 회차를 예측하지 않습니다. 어떤 6개를 고르든 1등 확률은 1/8,145,060으로 같습니다. 당첨번호 출처: 동행복권.</p>
@@ -2477,7 +2481,7 @@ function storesPage() {
             creator: { '@type': 'Organization', name: 'lottodraw.kr', url: SITE + '/' },
             keywords: ['로또 1등 판매점', '로또 1등 배출점', '로또 판매점 순위'],
         }],
-        body: [].concat(STORE_MAP_READY() ? [`<p><a class="btn" href="${STORE_MAP_FILE}" data-i18n-en="See them on the map">판매점 지도에서 보기</a> <a class="btn btn-secondary" href="${LOTTOHEX_FILE}" data-i18n-en="LottoHex — retailer turf game">로땅 — 판매점 땅따먹기</a></p>`] : [], glance, message, topTable, region, methods, latestBlock, [
+        body: [].concat(STORE_MAP_READY() ? [`<p><a class="btn" href="${STORE_MAP_FILE}" data-i18n-en="See them on the map">판매점 지도에서 보기</a> <a class="btn btn-secondary" href="${LOTTOHEX_FILE}" data-i18n-en="LottoHex — retailer turf game">로땅 — 판매점 땅따먹기</a> <a class="btn btn-secondary" href="store-charts.html" data-i18n-en="Retailer charts">판매점 그래프</a></p>`] : [], glance, message, topTable, region, methods, latestBlock, [
             pEn('함께 읽기: <a href="blog/lucky-store-myth.html">로또 명당은 정말 있을까</a> · <a href="statistics-prize.html">1등 당첨자 수</a> · <a href="probability.html">로또 확률</a> · <a href="draws.html">회차별 당첨번호</a>',
                 'Read next: <a href="blog/lucky-store-myth.html">are there really lucky lottery stores?</a> · <a href="statistics-prize.html">first-prize winners</a> · <a href="probability.html">lotto odds</a> · <a href="draws.html">all winning numbers</a>'),
             h2En('다른 로또 통계', 'Other statistics'),
@@ -2539,7 +2543,7 @@ function sidoStoresPage(x, st) {
     const onMap = sh => mapReady && typeof S.shop(sh.id)[4] === 'number';
     const shopName = sh => {
         const name = esc(sh.name) + (sh.closed ? ` <span class="muted" data-i18n-en="(closed)">(폐점)</span>` : '');
-        return onMap(sh) ? `<a href="../${STORE_MAP_FILE}?shop=${sh.id}">${name}</a>` : name;
+        return SHOP_PAGES ? `<a href="shop/${sh.id}.html">${name}</a>` : onMap(sh) ? `<a href="../${STORE_MAP_FILE}?shop=${sh.id}">${name}</a>` : name;   // 판매점 쪽(2026-12-12)
     };
     // 시군구가 빈 판매점: 세종은 시군구가 없는 시라 '세종', 다른 시도는 '표시 없음'
     const guName = g => g ? esc(g) : ko === '세종' ? esc(ko) : en('시군구 표시 없음', 'not given');
@@ -2574,8 +2578,8 @@ function sidoStoresPage(x, st) {
         table([['순위', 'Rank'], ['판매점', 'Retailer'], ['시군구', 'City / district'], ['1등', '1st'], ['2등', '2nd'], ['전국 순위', 'National rank']],
             st.top1.slice(0, TOP1).map(sh => [rank(rank1.get(sh.id)), shopName(sh), guName(sh.gu), `<strong>${sh.n1}</strong>`, fmt(sh.n2),
                 en(`${fmt(natRank.get(sh.id))}위`, `#${fmt(natRank.get(sh.id))}`)]), 'tier-stat store-top'),
-        pEn(`1등 횟수가 같으면 2등이 많은 곳을 위에 두었고, 1 · 2등이 모두 같으면 같은 순위입니다. 전국 순위는 <a href="../${STORES_FILE}">1등 판매점 통계</a>와 같은 규칙입니다. 판매점 이름을 누르면 판매점 지도에서 그 판매점의 1 · 2등 회차를 볼 수 있습니다.`,
-            `Ties are broken by 2nd prizes; retailers level on both share a rank. The national rank uses the same rule as <a href="../${STORES_FILE}">1st-prize retailer statistics</a>. Click a retailer to see its 1st- and 2nd-prize draws on the retailer map.`, 'note'),
+        pEn(`1등 횟수가 같으면 2등이 많은 곳을 위에 두었고, 1 · 2등이 모두 같으면 같은 순위입니다. 전국 순위는 <a href="../${STORES_FILE}">1등 판매점 통계</a>와 같은 규칙입니다. 판매점 이름을 누르면 그 판매점의 1 · 2등 회차를 볼 수 있습니다.`,
+            `Ties are broken by 2nd prizes; retailers level on both share a rank. The national rank uses the same rule as <a href="../${STORES_FILE}">1st-prize retailer statistics</a>. Click a retailer to see its 1st- and 2nd-prize draws.`, 'note'),
     ] : [];
     const t2 = st.top2.length ? [
         h2En(`${ko} 2등 많이 나온 판매점${st.top2.length > TOP2 ? ` ${TOP2}곳` : ''}`, `${x.en}: retailers with the most 2nd prizes`),
@@ -2587,7 +2591,7 @@ function sidoStoresPage(x, st) {
     const guT = [
         h2En(`${ko} 시군구별 1등 · 2등`, `${x.en} by city and district`),
         table([['시군구', 'City / district'], ['1등', '1st'], ['1등 나온 판매점', 'Retailers with a 1st'], ['2등', '2nd']],
-            st.gu.map(g => [guName(g.gu) + areaLink(g.gu), `<strong>${fmt(g.w1)}</strong>`, en(`${fmt(g.shops1)}곳`, fmt(g.shops1)), fmt(g.w2)]), 'tier-stat'),
+            st.gu.map(g => [(GU_BY.has(ko + '|' + g.gu) ? `<a href="${x.slug}/${encodeURIComponent(g.gu)}.html">${guName(g.gu)}</a>` : guName(g.gu)) + areaLink(g.gu), `<strong>${fmt(g.w1)}</strong>`, en(`${fmt(g.shops1)}곳`, fmt(g.shops1)), fmt(g.w2)]), 'tier-stat'),
         mapReady ? pEn(`'지도'를 누르면 그 시군구의 1 · 2등 판매점이 한 화면에 들어오게 판매점 지도가 열립니다.`,
             `"map" opens the retailer map fitted to that city or district's 1st- and 2nd-prize retailers.`, 'note') : '',
     ].filter(Boolean);
@@ -2630,6 +2634,482 @@ function sidoStoresPage(x, st) {
         }],
         body: [].concat(best && onMap(best) ? [`<p><a class="btn" href="../${STORE_MAP_FILE}?shop=${best.id}" data-i18n-en="See on the map">판매점 지도에서 보기</a></p>`] : [],
             glance, t1, t2, guT, rec, nav),
+    });
+}
+
+/* ───── 시군구별 1등 판매점 (2026-12-12, 사장님 "시작해") ─────
+ * stores/<시도 slug>/<시군구>.html. 예: "시흥시 로또 1등 판매점". 시군구 이름은 stores-data.json 그대로(수원시 · 청주시처럼 시 단위).
+ * 만드는 조건: 1등이 한 번이라도 나왔고, 지금 문을 연 · 좌표 있는 판매점이 한 곳 이상(옛 시군구 마산시 · 청원군 등은 빠진다). 세종은 시도 쪽이 곧 시 쪽이라 뺀다.
+ * 얇은 쪽을 늘리지 않도록 문장은 줄이고 그 시군구에만 있는 표(판매점 목록 · 방식 · 최근 1등 · 시도 안 순위)로 채운다(README 4-7).
+ * 예측 · '명당 추천'처럼 읽히는 말은 쓰지 않는다.
+ */
+const GU_PAGES = (() => {
+    if (!STORES) return [];
+    const S = STORES;
+    // 지금 파는 곳 수: shops-all.json 의 시군구는 '수원시 팔달구'처럼 구까지 — 첫 낱말로 시 단위에 맞춘다
+    const nowCount = new Map();
+    if (ALL_SHOPS && ALL_SHOPS.shops) for (const v of Object.values(ALL_SHOPS.shops)) {
+        const k = v[1] + '|' + String(v[2] || '').split(' ')[0];
+        nowCount.set(k, (nowCount.get(k) || 0) + 1);
+    }
+    const out = [];
+    for (const x of SIDO) {
+        if (x.ko === '세종') continue;
+        const st = SIDO_STATS(x.ko);
+        if (!st) continue;
+        const guRank = new Map(st.gu.filter(g => g.gu && g.w1).map((g, i) => [g.gu, i + 1]));
+        for (const g of st.gu) {
+            if (!g.gu || !g.w1) continue;
+            const shops = st.shops.filter(sh => (sh.gu || '') === g.gu);
+            if (!shops.some(sh => !sh.closed && typeof S.shop(sh.id)[4] === 'number')) continue;
+            out.push({ x, st, g, shops, guRank: guRank.get(g.gu), guCount: guRank.size, now: nowCount.get(x.ko + '|' + g.gu) || 0 });
+        }
+    }
+    return out;
+})();
+const GU_BY = new Map(GU_PAGES.map(p => [p.x.ko + '|' + p.g.gu, p]));
+const guFile = (ko, gu) => `stores/${SIDO_BY[ko].slug}/${gu}.html`;
+const guUrl = (ko, gu) => `stores/${SIDO_BY[ko].slug}/${encodeURIComponent(gu)}.html`;
+
+function guStoresPage(P) {
+    const S = STORES;
+    const { first, last } = S;
+    const { x, st, g, shops } = P;
+    const ko = x.ko, gu = g.gu, place = `${ko} ${gu}`;
+    const B = '../../';
+    const mapReady = STORE_MAP_READY();
+    const onMap = sh => mapReady && typeof S.shop(sh.id)[4] === 'number';
+    const shopName = sh => {
+        const name = esc(sh.name) + (sh.closed ? ` <span class="muted" data-i18n-en="(closed)">(폐점)</span>` : '');
+        return `<a href="../shop/${sh.id}.html">${name}</a>`;
+    };
+    const how = h => h === 'A' ? en('자동', 'Auto') : h === 'M' ? en('수동', 'Manual') : h === 'S' ? en('반자동', 'Semi-auto') : '—';
+    const compRank = (list, key) => { const m = new Map(); list.forEach((sh, i) => m.set(sh.id, i && key(list[i - 1]) === key(sh) ? m.get(list[i - 1].id) : i + 1)); return m; };
+    const sidoRank = compRank(st.top1, sh => sh.n1 + '/' + sh.n2);
+    const top1 = shops.filter(sh => sh.n1).sort((a, b) => (b.n1 - a.n1) || (b.n2 - a.n2) || (a.id < b.id ? -1 : 1));
+    const top2 = shops.filter(sh => sh.n2).sort((a, b) => (b.n2 - a.n2) || (b.n1 - a.n1) || (a.id < b.id ? -1 : 1));
+    const rank1 = compRank(top1, sh => sh.n1 + '/' + sh.n2), rank2 = compRank(top2, sh => sh.n2 + '/' + sh.n1);
+    const open1 = top1.filter(sh => !sh.closed).length;
+    const A = top1.reduce((a, sh) => a + sh.A, 0), M = top1.reduce((a, sh) => a + sh.M, 0), Sm = top1.reduce((a, sh) => a + sh.S, 0);
+    const lastWin = sh => Math.max(...sh.r1);
+    const ids = new Set(shops.map(sh => sh.id));
+    const byId = new Map(shops.map(sh => [sh.id, sh]));
+    const recent = [];
+    for (let i = S.rounds.length - 1; i >= 0 && recent.length < 10; i--) {
+        const r = S.rounds[i];
+        S.d.rounds[r].w1.forEach(([id, h]) => {
+            if (!ids.has(id)) return;
+            const same = recent.find(o => o.r === r && o.id === id && o.how === h);
+            if (same) same.n++; else if (recent.length < 10) recent.push({ r, id, how: h, n: 1 });
+        });
+    }
+    const TOP1 = 30, TOP2 = 10;
+    const best = top1[0];
+    const bests = top1.filter(sh => sh.n1 === best.n1);
+    const glance = [
+        h2En('한눈에 보기', 'At a glance'),
+        table([['항목', 'Measure'], ['값', 'Value']], [
+            [en('집계 회차', 'Draws covered'), en(`${first}~${last}회`, `${first}–${last}`)],
+            [en(`${gu} 1등 게임`, `1st-prize games in ${gu}`), en(`${fmt(g.w1)}게임 (${ko}의 ${pct(g.w1, st.v.w1)} · ${ko} 시군구 ${P.guCount}곳 중 ${P.guRank}위)`, `${fmt(g.w1)} (${pct(g.w1, st.v.w1)} of ${x.en}; #${P.guRank} of ${P.guCount} areas)`)],
+            [en(`${gu} 2등 게임`, `2nd-prize games in ${gu}`), en(`${fmt(g.w2)}게임 (${ko}의 ${pct(g.w2, st.v.w2)})`, `${fmt(g.w2)} (${pct(g.w2, st.v.w2)} of ${x.en})`)],
+            [en('1등이 나온 판매점', 'Retailers with a 1st prize'), en(`${fmt(top1.length)}곳 (지금 문을 연 곳 ${fmt(open1)}곳)`, `${fmt(top1.length)} (${fmt(open1)} still open)`)],
+        ].concat(P.now >= open1 && P.now ? [[en('지금 로또를 파는 곳', 'Retailers selling now'), en(`${fmt(P.now)}곳`, fmt(P.now))]] : [],
+            [[en('1등 방식', '1st-prize method'), en(`자동 ${A} · 수동 ${M} · 반자동 ${Sm}`, `Auto ${A} · Manual ${M} · Semi-auto ${Sm}`)],
+             [en('1등이 가장 많이 나온 곳', 'Most 1st prizes'), bests.slice(0, 3).map(shopName).join(' · ') + (bests.length > 3 ? en(` 외 ${bests.length - 3}곳`, ` and ${bests.length - 3} more`) : '') + ` · ${bests.length > 1 ? en(`각 ${best.n1}회`, `${best.n1} each`) : en(`${best.n1}회`, `${best.n1}`)}`]]), 'tier-stat'),
+    ];
+    const t1 = [
+        h2En(`${gu} 1등 나온 판매점${top1.length > TOP1 ? ` ${TOP1}곳` : ''}`, `${gu}: retailers with a 1st prize`),
+        table([['순위', 'Rank'], ['판매점', 'Retailer'], ['1등', '1st'], ['2등', '2nd'], ['마지막 1등', 'Latest 1st'], [`${ko} 순위`, `${x.en} rank`]],
+            top1.slice(0, TOP1).map(sh => [rank(rank1.get(sh.id)), shopName(sh), `<strong>${sh.n1}</strong>`, fmt(sh.n2),
+                `<a href="${B}round/${lastWin(sh)}.html" data-i18n-en="Draw ${lastWin(sh)}">${lastWin(sh)}회</a>`, en(`${fmt(sidoRank.get(sh.id))}위`, `#${fmt(sidoRank.get(sh.id))}`)]), 'tier-stat store-top'),
+        pEn(`1등 횟수가 같으면 2등이 많은 곳을 위에 두었습니다. 판매점 이름을 누르면 그 판매점의 1 · 2등 회차를 볼 수 있습니다.`,
+            `Ties are broken by 2nd prizes. Click a retailer to see its 1st- and 2nd-prize draws.`, 'note'),
+    ];
+    const t2 = top2.length ? [
+        h2En(`${gu} 2등 많이 나온 판매점${top2.length > TOP2 ? ` ${TOP2}곳` : ''}`, `${gu}: retailers with the most 2nd prizes`),
+        table([['순위', 'Rank'], ['판매점', 'Retailer'], ['2등', '2nd'], ['1등', '1st']],
+            top2.slice(0, TOP2).map(sh => [rank(rank2.get(sh.id)), shopName(sh), `<strong>${fmt(sh.n2)}</strong>`, fmt(sh.n1)]), 'tier-stat store-top'),
+    ] : [];
+    const rec = [
+        h2En(`${gu} 최근 1등`, `Latest 1st prizes in ${gu}`),
+        table([['회차', 'Draw'], ['판매점', 'Retailer'], ['방식', 'Method']],
+            recent.map(o => [`<a href="${B}round/${o.r}.html" data-i18n-en="Draw ${o.r}">${o.r}회</a> <span class="muted">${(byRound[o.r] || {}).date || ''}</span>`,
+                shopName(byId.get(o.id)) + (o.n > 1 ? ` ${en(`${o.n}게임`, `${o.n} games`)}` : ''), how(o.how)]), 'tier-stat'),
+    ];
+    const near = GU_PAGES.filter(o => o.x.ko === ko && o.g.gu !== gu);
+    const nav = [
+        h2En(`${ko}의 다른 시군구`, `Other areas in ${x.en}`),
+        near.length ? '<p class="sido-links">' + near.map(o => `<a href="${encodeURIComponent(o.g.gu)}.html">${esc(o.g.gu)}</a>`).join(' · ') + '</p>' : '',
+        pEn(`함께 보기: <a href="../${x.slug}.html">${ko} 1등 판매점</a> · <a href="${B}${STORES_FILE}">전국 1등 판매점 통계</a> · <a href="${B}${STORE_MAP_FILE}">로또 판매점 지도</a>`,
+            `See also: <a href="../${x.slug}.html">1st-prize retailers in ${x.en}</a> · <a href="${B}${STORES_FILE}">nationwide 1st-prize retailer statistics</a> · <a href="${B}${STORE_MAP_FILE}">lotto retailer map</a>`),
+    ].filter(Boolean);
+    const bestKo = bests.length === 1 ? `${best.name} ${best.n1}회` : `${bests.slice(0, 2).map(sh => sh.name).join(' · ')}${bests.length > 2 ? ` 외 ${bests.length - 2}곳` : ''}(각 ${best.n1}회)`;
+    const title = `${gu} 로또 1등 판매점 · 1등 나온 곳 ${fmt(top1.length)}곳 (${ko}, ${first}~${last}회)`;
+    const desc = `${place} 로또 1등 판매점 ${first}~${last}회 기록. 1등 ${fmt(g.w1)}게임 · 2등 ${fmt(g.w2)}게임, 1등이 나온 판매점 ${fmt(top1.length)}곳. 가장 많이 나온 곳은 ${bestKo}.`;
+    const areaQ = encodeURIComponent(place).replace(/%20/g, '+');
+    return shell({
+        file: guUrl(ko, gu),
+        base: B,
+        ogImage: `${SITE}/img/share/sido-${x.slug}.jpg`,
+        crumbs: [['index.html#sec-stats', '로또 통계', null, 'Lotto statistics'], [STORES_FILE, '1등 판매점', null, '1st-prize retailers'], [`stores/${x.slug}.html`, ko, null, x.en], [null, gu, null, gu]],
+        title,
+        h1: `${gu} 로또 1등 판매점`, h1En: `Lotto 1st-Prize Retailers in ${gu}, ${x.en}`,
+        desc,
+        scope: en(`${first}~${last}회 기준 · 매주 추첨 후 자동 갱신 (마지막 갱신 ${UPDATED}) · 출처: 동행복권 당첨 판매점 조회`, `Draws ${first}–${last} · updated automatically after each draw (last update ${UPDATED}) · source: Donghaeng Lottery winning-retailer search`),
+        lead: en(`${place}에서 ${first}회부터 1등은 <strong>${fmt(g.w1)}게임</strong>, 2등은 ${fmt(g.w2)}게임 나왔습니다.`,
+            `Since draw ${first}, ${gu} (${x.en}) has had <strong>${fmt(g.w1)}</strong> 1st-prize and ${fmt(g.w2)} 2nd-prize games.`),
+        ld: [{
+            '@type': 'Dataset',
+            name: title,
+            description: desc,
+            url: `${SITE}/${guUrl(ko, gu)}`,
+            isAccessibleForFree: true,
+            dateModified: UPDATED,
+            spatialCoverage: `${x.full} ${gu}`,
+            creator: { '@type': 'Organization', name: 'lottodraw.kr', url: SITE + '/' },
+            keywords: [`${gu} 로또 1등 판매점`, `${gu} 로또 판매점`, `${place} 로또 1등`],
+        }],
+        body: [].concat(mapReady ? [`<p><a class="btn" href="${B}${STORE_MAP_FILE}?area=${areaQ}" data-i18n-en="See ${esc(gu)} on the map">판매점 지도에서 ${esc(gu)} 보기</a></p>`] : [],
+            glance, t1, t2, rec, nav),
+    });
+}
+
+/* ───── 판매점 쪽 (2026-12-12, 사장님 — "판매점 쪽은 다 해야", 로땅 · 지도 카드에서 이 쪽으로 링크) ─────
+ * stores/shop/<판매점 번호>.html — stores-data.json(1 · 2등 기록) ∪ shops-all.json(지금 파는 곳) 전부.
+ * 1 · 2등 기록이 없는 곳은 noindex(이름 · 지역뿐인 얇은 쪽 — 검색에는 올리지 않고 카드 링크로만). 사이트맵에도 기록 있는 곳만.
+ * 매주 바뀌는 값(마지막 회차 · 갱신일 · 순위 · 머리글 최신 당첨번호)은 넣지 않는다 — 그 판매점에 1 · 2등이 나올 때만 파일이 바뀐다.
+ */
+const SHOP_PAGES = (() => {
+    if (!STORES) return null;
+    const S = STORES;
+    const rec = new Map();   // 판매점 → { w1: [[회차, 방식]], w2: [회차] }
+    const get = id => { if (!rec.has(id)) rec.set(id, { w1: [], w2: [] }); return rec.get(id); };
+    for (const r of S.rounds) {
+        const d = S.d.rounds[r];
+        d.w1.forEach(([id, how]) => get(id).w1.push([r, how]));
+        d.w2.forEach(id => get(id).w2.push(r));
+    }
+    const now = (ALL_SHOPS && ALL_SHOPS.shops) || {};
+    const ids = [...new Set(Object.keys(S.d.shops).concat(Object.keys(now)))].filter(id => /^\d+$/.test(id)).sort();
+    const info = id => {
+        const a = S.d.shops[id], b = now[id];
+        // 이름 · 좌표는 지금 파는 곳 목록이 더 새롭다. 시군구는 기록 쪽(시 단위 — 시군구 쪽과 같은 이름)
+        return {
+            name: (b && b[0]) || (a && a[0]) || '', sido: (a && a[1]) || (b && b[1]) || '', gu: (a && a[2]) || (b && String(b[2] || '').split(' ')[0]) || '',
+            closed: a ? !!a[3] : false, lat: b ? b[3] : a && a[4], lng: b ? b[4] : a && a[5],
+        };
+    };
+    return { ids, rec, info, empty: { w1: [], w2: [] } };
+})();
+const shopFile = id => `stores/shop/${id}.html`;
+
+// 판매점 쪽 보강(2026-12-12 사장님 — "판매점 정보가 빈약"): 동네(로땅 블록의 동 · 블록 번호) · 가까운 역 · 가까운 1 · 2등 판매점.
+// 모두 매주 바뀌지 않는 값이다(역 · 블록은 고정, 가까운 판매점은 이름 · 거리만 — 그 판매점의 횟수는 싣지 않는다)
+const SHOP_NEAR = (() => {
+    if (!SHOP_PAGES) return null;
+    const rad = Math.PI / 180;
+    const dist = (a, b, c, d) => { const x = (d - b) * rad * Math.cos((a + c) / 2 * rad), y = (c - a) * rad; return Math.hypot(x, y) * 6371000; };
+    let st = [], blocks = {};
+    try { st = JSON.parse(read('store-map-stations.json')).s; } catch (e) { /* 없으면 역을 싣지 않는다 */ }
+    try { blocks = JSON.parse(read('store-map-blocks.json')).b; } catch (e) { /* 없으면 블록을 싣지 않는다 */ }
+    // 1 · 2등이 나왔고 문을 연 판매점 — 0.02도 칸으로 나눠 둔다
+    const key = (lat, lng) => Math.floor(lat / 0.02) + ',' + Math.floor(lng / 0.02);
+    const grid = new Map();
+    for (const id of SHOP_PAGES.ids) {
+        if (!SHOP_PAGES.rec.has(id)) continue;
+        const x = SHOP_PAGES.info(id);
+        if (x.closed || typeof x.lat !== 'number') continue;
+        const k = key(x.lat, x.lng);
+        if (!grid.has(k)) grid.set(k, []);
+        grid.get(k).push({ id, name: x.name, lat: x.lat, lng: x.lng });
+    }
+    return id => {
+        const x = SHOP_PAGES.info(id);
+        if (typeof x.lat !== 'number') return {};
+        let station = null;
+        for (const s of st) { const d = dist(x.lat, x.lng, s[2], s[1]); if (d < 1500 && (!station || d < station.d)) station = { name: s[0], en: s[7] || s[0], d }; }
+        const near = [];
+        const a = Math.floor(x.lat / 0.02), b = Math.floor(x.lng / 0.02);
+        for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) for (const o of grid.get((a + i) + ',' + (b + j)) || []) {
+            if (o.id === id) continue;
+            const d = dist(x.lat, x.lng, o.lat, o.lng);
+            if (d <= 1000) near.push(Object.assign({ d }, o));
+        }
+        near.sort((p, q) => p.d - q.d || (p.id < q.id ? -1 : 1));
+        const blk = blocks[HEX.cellOf(x.lat, x.lng)];
+        return { station, near: near.slice(0, 6), block: blk ? { no: blk[0], dong: blk[2] } : null };
+    };
+})();
+const meters = d => d < 1000 ? `${Math.max(10, Math.round(d / 10) * 10)}m` : `${(d / 1000).toFixed(1)}km`;
+
+// 전국 자리(2026-12-12 사장님 — "블로그 자료 이용"): 1 · 2등 합계로 본 상위 몇 % — 블로그 '로또 명당은 정말 있을까'(1등은 판매량을 따라간다).
+// 매주 조금씩 움직이는 값이라 굵은 칸(1 · 5 · 10 · 25 · 50%)으로만 싣는다 — 칸 경계에 걸린 판매점만 가끔 바뀐다
+const SHOP_RANK = (() => {
+    if (!SHOP_PAGES) return null;
+    const score = id => { const r = SHOP_PAGES.rec.get(id); return r ? r.w1.length + r.w2.length : 0; };
+    const all = SHOP_PAGES.ids.map(score).sort((a, b) => b - a);
+    const above = new Map();   // 점수 → 그보다 많은 판매점 수
+    all.forEach((v, i) => { if (!above.has(v)) above.set(v, i); });
+    return id => {
+        const v = score(id);
+        if (!v) return null;
+        const p = above.get(v) / all.length * 100;
+        const cut = [1, 5, 10, 25, 50].find(c => p < c);
+        return cut ? { cut, total: all.length } : null;
+    };
+})();
+// 이색 판매점(블로그 '동서남북 끝의 판매점' · 판매점 지도 '이색 판매점' 탭) — 그 판매점이면 머리 칩으로. 지도 자료를 쓴 뒤 처음 부를 때 읽는다
+let SHOP_FUN_M = null;
+const shopFun = id => {
+    if (!SHOP_FUN_M) {
+        SHOP_FUN_M = new Map();
+        try {
+            const d = JSON.parse(read('store-map-data.json')), ids = JSON.parse(read('store-map-ids.json'));
+            (d.fun || []).forEach(f => { const k = f.ref && (ids[f.ref[0]] || [])[f.ref[1]]; if (k && !SHOP_FUN_M.has(k)) SHOP_FUN_M.set(k, f); });
+        } catch (e) { /* 없으면 싣지 않는다 */ }
+    }
+    return SHOP_FUN_M.get(id);
+};
+// 전국 판매점 점 그래프(판매점 쪽 가운데 · store-charts.html)가 함께 읽는 작은 파일: [2등, 1등, 판매점 수]
+const SHOP_XY_FILE = 'stores/shop-xy.json';
+const shopXY = () => {
+    const m = new Map();
+    for (const id of SHOP_PAGES.ids) { const r = SHOP_PAGES.rec.get(id); if (!r) continue; const k = r.w2.length + ',' + r.w1.length; m.set(k, (m.get(k) || 0) + 1); }
+    const pts = [...m].map(([k, n]) => k.split(',').map(Number).concat(n)).sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+    return JSON.stringify({ first: STORES.first, pts }) + '\n';
+};
+const icon = name => `<i class="ic ic-${name}"></i>`;   // 아이콘은 css(site.css '판매점 쪽' — img/ic/*.svg 를 글자색으로 칠한다)
+
+function shopPage(id) {
+    const { rec, info } = SHOP_PAGES;
+    const S = STORES;
+    const B = '../../';
+    const x = info(id);
+    const R = rec.get(id) || SHOP_PAGES.empty;
+    const n1 = R.w1.length, n2 = R.w2.length, has = n1 + n2 > 0;
+    const sd = SIDO_BY[x.sido];
+    const place = [x.sido, x.gu].filter(Boolean).join(' ');
+    const guP = GU_BY.get(x.sido + '|' + x.gu);
+    const guHref = guP ? `../${sd.slug}/${encodeURIComponent(x.gu)}.html` : '';
+    const how = h => h === 'A' ? en('자동', 'Auto') : h === 'M' ? en('수동', 'Manual') : h === 'S' ? en('반자동', 'Semi-auto') : '';
+    const cnt = k => R.w1.filter(o => o[1] === k).length;
+    const rhref = r => `${B}round/${r}.html`;
+    const dateOf = r => (byRound[r] || {}).date || '';
+    const N = SHOP_NEAR ? SHOP_NEAR(id) : {};
+    const dong = N.block && N.block.dong;
+    const wonEn = v => v >= 1e9 ? `₩${(v / 1e9).toFixed(v >= 1e11 ? 0 : v >= 1e10 ? 1 : 2)}B` : v >= 1e6 ? `₩${Math.round(v / 1e6)}M` : `₩${fmt(Math.round(v))}`;   // 16.8억 = ₩1.68B
+    const won = v => v >= 1e8 ? en(`${(v / 1e8).toFixed(v >= 1e10 ? 0 : 1)}억 원`, wonEn(v)) : en(`${fmt(Math.round(v / 1e4))}만 원`, wonEn(v));
+    const sum1 = R.w1.reduce((a, [r]) => a + ((byRound[r] || {}).firstPrizeAmount || 0), 0);
+    const sum2 = R.w2.reduce((a, r) => a + ((prizeOf[r] || {}).a2 || 0), 0);
+    const mapOk = STORE_MAP_READY() && typeof x.lat === 'number';
+    const name = x.name || id;
+    const I = icon;
+    const sec = (ic, ko, eng, body, cls) => `<section class="shop-sec${cls ? ' ' + cls : ''}">\n<h2 class="shop-h">${I(ic)}<span data-i18n-en="${esc(eng)}">${ko}</span></h2>\n${body.filter(Boolean).join('\n')}\n</section>`;
+
+    // ── 머리 카드: 지역 칩 · 이름 · 위치 줄(아이콘) · 단추 · 큰 숫자 세 칸 ──
+    const fun = shopFun(id);
+    const chips = [place ? `<a class="shop-chip" href="${guHref || (sd ? `../${sd.slug}.html` : `${B}${STORES_FILE}`)}">${esc(place)}</a>` : '']
+        .concat(dong ? [`<span class="shop-chip">${esc(dong)}</span>`] : [])
+        .concat(x.closed ? [`<span class="shop-chip is-closed" data-i18n-en="Closed">폐점</span>`] : [])
+        .concat(fun ? [`<a class="shop-chip is-fun" href="${B}blog/lotto-store-extremes.html">${I('star')}<span data-i18n-en="${esc(fun.titleEn)}">${esc(fun.title)}</span></a>`] : [])
+        .filter(Boolean);
+    const meta = [
+        N.station ? `<li>${I('train')}${en(`${esc(N.station.name)}역에서 ${meters(N.station.d)}`, `${meters(N.station.d)} from ${esc(N.station.en)} Station`)}</li>` : '',
+        N.block && mapOk ? `<li>${I('hex')}<a href="${B}${LOTTOHEX_FILE}?shop=${id}">${en(`로땅 블록 ${esc(N.block.no)}`, `LottoHex block ${esc(N.block.no)}`)}</a></li>` : '',
+    ].filter(Boolean);
+    const acts = mapOk ? [
+        `<a class="btn" href="${B}${LOTTOHEX_FILE}?shop=${id}">${I('hex')}<span data-i18n-en="See in LottoHex">로땅에서 보기</span></a>`,   // 2026-12-12 사장님 — "판매점 지도 말고 로땅 지도로"
+    ].concat(x.closed ? [] : [   // 폐점한 곳은 길찾기를 싣지 않는다
+        `<a class="btn btn-secondary" href="https://map.kakao.com/link/to/${encodeURIComponent(name)},${x.lat},${x.lng}" target="_blank" rel="noopener">${I('route')}<span data-i18n-en="Directions (Kakao Map)">카카오맵 길찾기</span></a>`,
+        `<a class="btn btn-secondary" href="https://map.naver.com/p/search/${encodeURIComponent(name + ' ' + place)}" target="_blank" rel="noopener">${I('pin')}<span data-i18n-en="Naver Map">네이버 지도</span></a>`,
+    ]) : [];
+    const tile = (cls, ic, v, ko, eng) => `<div class="shop-tile ${cls}">${I(ic)}<b>${v}</b><span data-i18n-en="${esc(eng)}">${ko}</span></div>`;
+    const tiles = has ? `<div class="shop-tiles">${[
+        tile('is-1', 'trophy', en(`${n1}<small>게임</small>`, String(n1)), '1등', '1st prize'),
+        tile('is-2', 'medal', en(`${n2}<small>게임</small>`, String(n2)), '2등', '2nd prize'),
+        sum1 + sum2 ? tile('is-won', 'coin', won(sum1 + sum2), '당첨금 합계', 'Prize money') : '',
+    ].filter(Boolean).join('')}</div>` : '';
+    const hero = `        <section class="shop-hero">
+${chips.length ? `<p class="shop-chips">${chips.join('')}</p>\n` : ''}<h1 data-i18n-en="${esc(name)}">${esc(name)}</h1>
+${meta.length ? `<ul class="shop-meta">${meta.join('')}</ul>\n` : ''}${acts.length ? `<p class="shop-acts">${acts.join('')}</p>\n` : ''}${tiles}
+</section>`;
+
+    // ── 당첨 상세: 2 × 2 칸 + 1등 방식 막대 ──
+    const yearOf = r => dateOf(r).slice(0, 4);
+    const detail = has ? sec('trophy', '당첨 상세', 'Prize details', [
+        `<div class="shop-grid">`,
+        sum1 ? `<div class="shop-cell">${I('coin')}<span data-i18n-en="1st-prize total (pre-tax)">1등 당첨금 합계(세전)</span><b>${won(sum1)}</b></div>` : '',
+        sum2 ? `<div class="shop-cell">${I('coin')}<span data-i18n-en="2nd-prize total (pre-tax)">2등 당첨금 합계(세전)</span><b>${won(sum2)}</b></div>` : '',
+        n1 ? `<div class="shop-cell">${I('calendar')}<span data-i18n-en="First 1st prize">처음 1등</span><b><a href="${rhref(R.w1[0][0])}" data-i18n-en="Draw ${R.w1[0][0]}">${R.w1[0][0]}회</a></b><small>${dateOf(R.w1[0][0])}</small></div>` : '',
+        n1 ? `<div class="shop-cell">${I('history')}<span data-i18n-en="Latest 1st prize">마지막 1등</span><b><a href="${rhref(R.w1[n1 - 1][0])}" data-i18n-en="Draw ${R.w1[n1 - 1][0]}">${R.w1[n1 - 1][0]}회</a></b><small>${dateOf(R.w1[n1 - 1][0])}</small></div>` : '',
+        n2 && !n1 ? `<div class="shop-cell">${I('calendar')}<span data-i18n-en="First 2nd prize">처음 2등</span><b><a href="${rhref(R.w2[0])}" data-i18n-en="Draw ${R.w2[0]}">${R.w2[0]}회</a></b><small>${dateOf(R.w2[0])}</small></div>` : '',
+        n2 && !n1 ? `<div class="shop-cell">${I('history')}<span data-i18n-en="Latest 2nd prize">마지막 2등</span><b><a href="${rhref(R.w2[n2 - 1])}" data-i18n-en="Draw ${R.w2[n2 - 1]}">${R.w2[n2 - 1]}회</a></b><small>${dateOf(R.w2[n2 - 1])}</small></div>` : '',
+        `</div>`,
+        n1 ? `<div class="shop-how"><p class="shop-how-t" data-i18n-en="How the 1st-prize tickets were bought">1등 구매 방식</p><div class="shop-how-bar">${[['A', 'is-a'], ['M', 'is-m'], ['S', 'is-s']].filter(([k]) => cnt(k)).map(([k, c]) => `<i class="${c}" style="flex:${cnt(k)}"></i>`).join('')}</div>` +
+            `<ul class="shop-how-k">${[['A', 'is-a'], ['M', 'is-m'], ['S', 'is-s']].filter(([k]) => cnt(k)).map(([k, c]) => `<li class="${c}">${how(k)} <b>${cnt(k)}</b></li>`).join('')}</ul></div>` : '',
+    ]) : '';
+
+    // ── 판매량으로 보기(블로그 자료): 전국 자리 · 2등으로 어림한 1등 · 전국 판매점 점 그래프 ──
+    const rank = SHOP_RANK && SHOP_RANK(id);
+    const e1 = n2 / 6;
+    const sales = has ? sec('scale', '판매량으로 보기', 'Seen through sales', [
+        `<div class="shop-grid">`,
+        rank ? `<div class="shop-cell">${I('bars')}<span data-i18n-en="Rank by 1st + 2nd prizes">1 · 2등 수로 본 자리</span><b>${en(`전국 상위 ${rank.cut}%`, `Top ${rank.cut}% nationwide`)}</b></div>` : '',
+        n2 >= 3 ? `<div class="shop-cell">${I('scale')}<span data-i18n-en="1st prizes expected from 2nd prizes">2등으로 어림한 1등</span><b>${en(`약 ${e1 < 10 ? e1.toFixed(1) : Math.round(e1)}게임`, `about ${e1 < 10 ? e1.toFixed(1) : Math.round(e1)}`)}</b><small>${en(`실제 ${n1}게임`, `actual ${n1}`)}</small></div>` : '',
+        `</div>`,
+        `<p class="note" data-i18n-html="shop.salesNote">1등과 2등은 나올 확률이 1 : 6이라 2등이 많을수록 많이 팔린 곳이고, 1등은 드물어 운이 크게 섞입니다(<a href="${B}blog/lucky-store-myth.html">로또 명당은 정말 있을까</a>).</p>`,
+        `<figure class="shop-xy" data-x="${n2}" data-y="${n1}" data-src="${B}${SHOP_XY_FILE}"><canvas aria-label="전국 판매점 1등 · 2등 점 그래프" data-i18n-attr="aria-label:shop.xyAria"></canvas>` +
+            `<figcaption><span data-i18n="shop.xyCap">점 하나가 판매점입니다(가로 2등 · 세로 1등). 빨간 고리가 이 판매점, 점선은 2등으로 어림한 1등입니다.</span> <a href="${B}store-charts.html?shop=${id}" data-i18n="shop.xyMore">판매점 그래프 더 보기</a></figcaption></figure>`,
+    ]) : '';
+
+    // ── 당첨 이력: 1 · 2등을 한 줄씩, 최근부터. 10줄이 넘으면 나머지는 접는다 ──
+    const ev = R.w1.map(([r, h]) => ({ r, t: 1, h })).concat(R.w2.map(r => ({ r, t: 2 })));
+    const grouped = ev.sort((a, b) => b.r - a.r || a.t - b.t).reduce((a, o) => { const l = a[a.length - 1]; if (l && l.r === o.r && l.t === o.t && l.h === o.h) l.n++; else a.push(Object.assign({ n: 1 }, o)); return a; }, []);
+    // 줄마다 한/영 글을 싣지 않는다(판매점 쪽 1만 2천여 개 — 크기): '회' · '등' · 방식 이름은 css 가 html[lang] 에 맞춰 붙인다. 번호 공은 1등 줄에만
+    const hw = { A: 'a', M: 'm', S: 's' };
+    const row = o => {
+        const d = byRound[o.r];
+        const amt = o.t === 1 ? (d && d.firstPrizeAmount) : (prizeOf[o.r] || {}).a2;
+        const b = n => `<b class="n${LottoStats.bandOf(n)}">${n}</b>`;
+        return `<li><i class="shop-rank is-${o.t}">${o.t}</i><span class="shop-row-m"><a class="shop-r" href="${rhref(o.r)}">${o.r}</a>${o.n > 1 ? ` <em>×${o.n}</em>` : ''}<small>${dateOf(o.r)}${o.h && hw[o.h] ? ` <i class="hw-${hw[o.h]}"></i>` : ''}</small></span>` +
+            (o.t === 1 && d ? `<span class="shop-row-b">${d.numbers.map(b).join('')}${b(d.bonus).replace('<b class="', '<b class="bo ')}</span>` : '<span></span>') +
+            `<span class="shop-row-w">${amt ? won(amt) : ''}</span></li>`;
+    };
+    const hist = has ? sec('history', '당첨 이력', 'Prize history', [
+        `<ol class="shop-hist">${grouped.slice(0, 10).map(row).join('')}</ol>`,
+        grouped.length > 10 ? `<details class="shop-more"><summary>${en(`나머지 ${grouped.length - 10}줄`, `${grouped.length - 10} more`)}</summary><ol class="shop-hist">${grouped.slice(10).map(row).join('')}</ol></details>` : '',
+        `<p class="note" data-i18n="shop.perGame">당첨금은 1게임 세전 금액입니다.</p>`,
+    ]) : '';
+
+    // ── 연도별 막대(2년 이상에 걸쳐 나왔을 때) ──
+    const years = new Map();
+    R.w1.forEach(([r]) => { const y = +yearOf(r); if (!years.has(y)) years.set(y, [0, 0]); years.get(y)[0]++; });
+    R.w2.forEach(r => { const y = +yearOf(r); if (!years.has(y)) years.set(y, [0, 0]); years.get(y)[1]++; });
+    let yearSec = '';
+    if (years.size >= 2) {
+        const ys = [...years.keys()], y0 = Math.min(...ys), y1 = Math.max(...ys);
+        const list = []; for (let y = y0; y <= y1; y++) list.push([y].concat(years.get(y) || [0, 0]));
+        const top = Math.max(...list.map(v => v[1] + v[2]));
+        const W = 640, H = 180, L = 24, Bm = 24, bw = (W - L) / list.length;
+        const yy = v => H - Bm - v / top * (H - Bm - 12);
+        const step = Math.ceil(list.length / 12);
+        const bars = list.map(([y, a, b], i) => {
+            const x0 = L + i * bw + bw * 0.15, w = bw * 0.7;
+            return '<g>' +
+                (b ? `<rect class="b2" x="${x0.toFixed(1)}" y="${yy(a + b).toFixed(1)}" width="${w.toFixed(1)}" height="${(yy(a) - yy(a + b)).toFixed(1)}"/>` : '') +
+                (a ? `<rect class="b1" x="${x0.toFixed(1)}" y="${yy(a).toFixed(1)}" width="${w.toFixed(1)}" height="${(yy(0) - yy(a)).toFixed(1)}"/>` : '') +
+                (i % step === 0 ? `<text x="${(x0 + w / 2).toFixed(1)}" y="${H - 6}">${String(y).slice(2)}</text>` : '') + '</g>';
+        }).join('');
+        yearSec = sec('bars', '연도별', 'By year', [
+            `<svg class="shop-years" viewBox="0 0 ${W} ${H}" role="img" aria-label="연도별 1 · 2등" data-i18n-attr="aria-label:shop.yearsAria"><line x1="${L}" x2="${W}" y1="${H - Bm}" y2="${H - Bm}"/><text class="top" x="0" y="${yy(top) + 4}">${top}</text>${bars}</svg>`,
+            `<ul class="shop-how-k"><li class="is-1">${en('1등', '1st')}</li><li class="is-2">${en('2등', '2nd')}</li></ul>`,
+        ]);
+    }
+
+    // ── 로땅 창(PC 는 본문보다 넓게 — 왼쪽 칸이 보이는 폭) ──
+    const hexBox = mapOk ? sec('hex', '로땅', 'LottoHex', [
+        `<div class="shop-hex"><iframe src="${B}${LOTTOHEX_FILE}?shop=${id}&amp;embed=1" loading="lazy" title="${esc(name)} 로땅 지도" data-i18n-attr="title:sm.mapAria"></iframe></div>`,
+    ], 'is-wide') : '';
+
+    // ── 가까운 1 · 2등 판매점 ──
+    const nearSec = N.near && N.near.length ? sec('pin', '가까운 1 · 2등 판매점', 'Nearby 1st/2nd-prize retailers', [
+        `<ul class="shop-near">${N.near.map(o => `<li><a href="${o.id}.html">${I('store')}<span>${esc(o.name)}</span><small>${meters(o.d)}</small></a></li>`).join('')}</ul>`,
+    ]) : '';
+
+    const none = has ? '' : pEn(`${S.first}회부터 1등 · 2등 기록이 없습니다.`, `No 1st or 2nd prize since draw ${S.first}.`, 'shop-none');
+    const more = sec('book', '함께 보기', 'See also', [`<p class="shop-links">${[
+        guP ? `<a href="${guHref}">${en(`${esc(x.gu)} 1등 판매점`, `${esc(x.gu)} retailers`)}</a>` : '',
+        sd ? `<a href="../${sd.slug}.html">${en(`${esc(x.sido)} 1등 판매점`, `${esc(sd.en)} retailers`)}</a>` : '',
+        `<a href="${B}${STORES_FILE}" data-i18n-en="Nationwide 1st-prize retailers">전국 1등 판매점 통계</a>`,
+        `<a href="${B}store-charts.html${has ? `?shop=${id}` : ''}" data-i18n-en="Retailer charts">판매점 그래프</a>`,
+        mapOk ? `<a href="${B}${STORE_MAP_FILE}?shop=${id}" data-i18n-en="Retailer map">판매점 지도</a>` : '',
+        `<a href="${B}blog/lotto-store-revenue.html" data-i18n-en="How much do retailers sell?">판매점은 얼마나 팔까</a>`,
+    ].filter(Boolean).join('')}</p>`,
+    `<p class="note"><span data-i18n="shop.src">출처: 동행복권 당첨 판매점 조회</span>${en(`(${S.first}회부터).`, ` (from draw ${S.first}).`)} <span data-i18n="shop.upd">이 판매점에 1 · 2등이 나오면 추첨 뒤 고쳐집니다.</span></p>`]);
+    const title = `${name} 로또 판매점${place ? ` (${place})` : ''}` + (has ? ` · 1등 ${n1}회 · 2등 ${n2}회` : '');
+    const desc = `${place ? place + ' ' : ''}${dong ? dong + ' ' : ''}${name} 로또 판매점.` + (has ? ` ${S.first}회부터 1등 ${n1}게임 · 2등 ${n2}게임` + (n1 ? `, 마지막 1등은 ${R.w1[n1 - 1][0]}회(${dateOf(R.w1[n1 - 1][0])}).` : '.') : ` ${S.first}회부터 1등 · 2등 기록이 없습니다.`) + (N.station ? ` ${N.station.name}역에서 ${meters(N.station.d)}.` : '') + (x.closed ? ' 지금은 폐점했습니다.' : '');
+    const crumbs = [[STORES_FILE, '1등 판매점', null, '1st-prize retailers']]
+        .concat(sd ? [[`stores/${sd.slug}.html`, x.sido, null, sd.en]] : [])
+        .concat(guP ? [[guUrl(x.sido, x.gu), x.gu, null, x.gu]] : [])
+        .concat([[null, name, null, name]]);
+    const ld = {
+        '@type': 'Store', name, url: `${SITE}/${shopFile(id)}`,
+        address: { '@type': 'PostalAddress', addressCountry: 'KR', addressRegion: sd ? sd.full : x.sido, addressLocality: x.gu || undefined },
+    };
+    if (typeof x.lat === 'number') ld.geo = { '@type': 'GeoCoordinates', latitude: x.lat, longitude: x.lng };
+    return shell({
+        file: shopFile(id),
+        base: B,
+        callout: false,
+        mainClass: 'shop-page',
+        head: has ? '' : '    <meta name="robots" content="noindex">',
+        ogImage: sd ? `${SITE}/img/share/sido-${sd.slug}.jpg` : undefined,
+        crumbs,
+        title,
+        hero,
+        desc,
+        ld: [ld],
+        body: [none, detail, sales, hist, hexBox, yearSec, nearSec, more],
+        scripts: has ? ['js/shop-page.js'] : [],
+    });
+}
+
+/* ───── 판매점 그래프 (2026-12-12 사장님 — "모든 판매점이 그래프 위에 있고, 판매점 지도에서는 그 위치를 하이라이트") ─────
+ * store-charts.html — 그리는 일은 js/store-charts.js(자료는 판매점 지도와 같은 파일). 여기서는 그림 밑 한두 문장의 숫자만 센다 */
+const STORE_CHARTS_FILE = 'store-charts.html';
+function storeChartsPage() {
+    const S = STORES;
+    const list = [];
+    for (const id of SHOP_PAGES.ids) {
+        const r = SHOP_PAGES.rec.get(id); if (!r) continue;
+        const x = SHOP_PAGES.info(id); if (typeof x.lat !== 'number') continue;
+        list.push({ id, lat: x.lat, lng: x.lng, w1: r.w1.length, w2: r.w2.length, a: r.w1.filter(o => o[1] === 'A').length });
+    }
+    // 1km 안 다른 1 · 2등 판매점 수(js/store-charts.js 와 같은 셈)
+    const g = new Map(), k = (a, b) => a + ',' + b, rad = Math.PI / 180;
+    list.forEach(s => { const key = k(Math.floor(s.lat / 0.01), Math.floor(s.lng / 0.01)); if (!g.has(key)) g.set(key, []); g.get(key).push(s); });
+    list.forEach(s => {
+        const a = Math.floor(s.lat / 0.01), b = Math.floor(s.lng / 0.01); let n = 0;
+        for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) for (const o of g.get(k(a + i, b + j)) || []) {
+            if (o !== s && Math.hypot((o.lng - s.lng) * rad * Math.cos(s.lat * rad), (o.lat - s.lat) * rad) * 6371 <= 1) n++;
+        }
+        s.near = n;
+    });
+    const avg = arr => arr.length ? arr.reduce((p, s) => p + s.w2, 0) / arr.length : 0;
+    const lone = list.filter(s => s.near === 0), busy = list.filter(s => s.near >= 10);
+    const w1 = list.reduce((p, s) => p + s.w1, 0), auto = list.reduce((p, s) => p + s.a, 0);
+    const with1 = list.filter(s => s.w1 > 0).length;
+    const fig = (key, ko, eng, icn, pKo, pEng) => `<section class="shop-sec">
+<h2 class="shop-h">${icon(icn)}<span data-i18n-en="${esc(eng)}">${ko}</span></h2>
+<figure class="sc-fig" data-chart="${key}"><p class="sc-tools"><button type="button" class="btn-mini sc-tog" aria-pressed="false" data-i18n-en="Select a range">범위 고르기</button></p><canvas></canvas><div class="sc-pick" hidden></div></figure>
+${pEn(pKo, pEng, 'note')}
+</section>`;
+    const f1 = v => v.toFixed(1);
+    return shell({
+        file: STORE_CHARTS_FILE,
+        crumbs: [[STORES_FILE, '1등 판매점', null, '1st-prize retailers'], [null, '판매점 그래프', null, 'Retailer charts']],
+        title: '로또 판매점 그래프 — 1등 · 2등 · 자동 비율 · 동네 판매점 수',
+        h1: '판매점 그래프', h1En: 'Retailer charts',
+        desc: `1 · 2등이 나온 로또 판매점 ${fmt(list.length)}곳을 점 그래프 세 개에 찍었습니다. 1등과 2등, 1등의 자동 비율, 1km 안 다른 1 · 2등 판매점 수.`,
+        scope: en(`출처: 동행복권 당첨 판매점 조회 (${S.first}회부터 ${S.last}회까지)`, `Source: Donghaeng Lottery winning-retailer search (draws ${S.first}–${S.last})`),
+        lead: en(`1 · 2등이 나온 판매점 ${fmt(list.length)}곳을 점 하나씩 찍었습니다.`, `Every retailer with a 1st or 2nd prize (${fmt(list.length)}) is one dot.`),
+        mainClass: 'shop-page sc-page',
+        body: [
+            `<div id="sc" data-src="${STORE_MAP_DATA}?v=${fingerprint(STORE_MAP_DATA)}" data-ids="${STORE_MAP_IDS}?v=${fingerprint(STORE_MAP_IDS)}">`,
+            fig('xy', '1등과 2등', '1st vs 2nd prizes', 'dots',
+                `2등이 많은 곳일수록 1등도 많습니다. 점선은 2등 수로 어림한 1등(2등 ÷ 6)으로, 2등이 적은 곳은 1등이 드물어 점선에서 크게 벗어나기 쉽습니다(<a href="blog/lucky-store-myth.html">로또 명당은 정말 있을까</a>).`,
+                `Retailers with more 2nd prizes also have more 1st prizes. The dotted line is the 1st-prize count expected from 2nd prizes (2nd ÷ 6); where there are few 2nd prizes, the rare 1st prize strays far from it (<a href="blog/lucky-store-myth.html">is there such a thing as a lucky store?</a>).`),
+            fig('auto', '1등의 자동 비율', 'Share of 1st prizes on auto', 'scale',
+                `전국 1등 ${fmt(w1)}게임 가운데 자동은 ${pct(auto, w1)}입니다. 1등이 많은 곳일수록 이 비율 둘레로 모이고, 1등이 한두 번인 ${fmt(with1)}곳 가운데 다수는 0% 아니면 100%에 놓입니다.`,
+                `Of ${fmt(w1)} 1st-prize games nationwide, ${pct(auto, w1)} were auto picks. Retailers with many 1st prizes gather around that share; those with one or two sit at 0% or 100%.`),
+            fig('crowd', '동네 판매점 수와 2등', 'Nearby retailers and 2nd prizes', 'pin',
+                `1km 안에 다른 1 · 2등 판매점이 없는 ${fmt(lone.length)}곳의 2등은 평균 ${f1(avg(lone))}게임, 10곳 이상인 ${fmt(busy.length)}곳은 ${f1(avg(busy))}게임입니다. 노란 선은 가로 칸마다의 2등 평균입니다.`,
+                `The ${fmt(lone.length)} retailers with no other winning retailer within 1 km average ${f1(avg(lone))} 2nd prizes; the ${fmt(busy.length)} with 10 or more nearby average ${f1(avg(busy))}. The yellow line is the average for each column.`),
+            '</div>',
+            pEn(`판매점마다의 기록은 <a href="${STORES_FILE}">1등 판매점 통계</a>의 시도 · 시군구 쪽에서, 위치는 <a href="${STORE_MAP_FILE}">판매점 지도</a>에서 봅니다.`,
+                `Each retailer's record is under the province and district pages of <a href="${STORES_FILE}">1st-prize retailer statistics</a>; locations are on the <a href="${STORE_MAP_FILE}">retailer map</a>.`, 'note'),
+        ],
+        scripts: ['js/store-charts.js'],
     });
 }
 
@@ -3072,7 +3552,6 @@ function storeMapGeo(md) {
     const keys = Object.keys(out).sort();
     return { note: '판매점 번호 → [위도, 경도, 지역 번호, 표시(비트: 1 섬 · 2 휴게소 · 4 이색 판매점)] (공개된 사업장 위치, 폐점 제외). 위치 인증 50m 판정 · 칭호용', regions, stores: Object.fromEntries(keys.map(k => [k, out[k]])) };
 }
-const ALL_SHOPS = (() => { try { return JSON.parse(fs.readFileSync(path.join(ROOT, 'shops-all.json'), 'utf8')); } catch (e) { return null; } })();
 // 좌표가 있는 판매점이 1,000곳을 넘을 때만 지도 페이지 · 링크를 만든다(좌표를 받기 전 자료에서는 만들지 않는다)
 const STORE_MAP_READY = () => !!(STORES && Object.values(STORES.d.shops).filter(sh => typeof sh[4] === 'number').length > 1000);
 const fingerprint = f => require('crypto').createHash('sha1').update(fs.readFileSync(path.join(ROOT, f))).digest('hex').slice(0, 8);
@@ -3199,7 +3678,7 @@ function storeMapTopLd(t) {
         .concat(t.top.map(x => ({ name: `${x.name} (${x.place} · 1등 ${x.w1}번)`, id: x.id })));
     return { '@type': 'ItemList', name: '로또 1등 판매점 TOP 50', description: '1등이 가장 많이 나온 로또 판매점 50곳(맨 위는 동행복권 인터넷 판매). 많이 팔린 곳일 가능성이 클 뿐, 어디서 사든 1등 확률은 1/8,145,060으로 같습니다.',
         itemListOrder: 'https://schema.org/ItemListOrderDescending', numberOfItems: items.length,
-        itemListElement: items.map((x, k) => ({ '@type': 'ListItem', position: k + 1, name: x.name, url: `${SITE}/${STORE_MAP_FILE}?shop=${x.id}` })) };
+        itemListElement: items.map((x, k) => ({ '@type': 'ListItem', position: k + 1, name: x.name, url: SHOP_PAGES && /^\d+$/.test(x.id) ? `${SITE}/${shopFile(x.id)}` : `${SITE}/${STORE_MAP_FILE}?shop=${x.id}` })) };
 }
 
 
@@ -3363,7 +3842,7 @@ function storeMapPage(md, variant) {
     <script src="js/i18n-dict.js"></script>
     <script src="js/i18n.js"></script>
     <script type="application/ld+json">${JSON.stringify(ld)}</script>
-    <script>/* 다른 페이지에서 들어오면 첫 화면부터 전환 화면(2026-11-09, js/store-map.js enterFx) */(function(){try{var r=document.referrer,d=document.documentElement;if(r&&r.indexOf(location.origin+'/')===0&&!/\\/(store-map[^\\/]*|lottohex)\\.html/.test(r)&&!(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches))d.classList.add('${hex ? 'sm-enter-hex' : 'sm-enter-store'}');}catch(e){}})();</script>
+    <script>/* 다른 페이지에서 들어오면 첫 화면부터 전환 화면(2026-11-09, js/store-map.js enterFx) */(function(){try{var r=document.referrer,d=document.documentElement;if(/[?&]embed=1(&|$)/.test(location.search)){d.classList.add('sm-embed');return;}if(r&&r.indexOf(location.origin+'/')===0&&!/\\/(store-map[^\\/]*|lottohex)\\.html/.test(r)&&!(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches))d.classList.add('${hex ? 'sm-enter-hex' : 'sm-enter-store'}');}catch(e){}})();</script>
     ${CF_BEACON_MAP}
 </head>
 <body class="sm-full">
@@ -3969,7 +4448,13 @@ function updateSitemap(blog) {
         TIER ? [entry('/' + TIER_FILE, UPDATED, 'weekly', '0.8')] : [],
         STORES ? [entry('/' + STORES_FILE, UPDATED, 'weekly', '0.8')] : [],
         STORES ? SIDO.filter(x => SIDO_STATS(x.ko)).map(x => entry('/' + sidoFile(x.ko), UPDATED, 'weekly', '0.7')) : [],
-        STORE_MAP_READY() ? [entry('/' + STORE_MAP_FILE, UPDATED, 'weekly', '0.8'), entry('/' + LOTTOHEX_FILE, (lottohexSnap() || {}).at || UPDATED, 'weekly', '0.7')] : [],
+        GU_PAGES.map(p => entry('/' + guUrl(p.x.ko, p.g.gu), UPDATED, 'weekly', '0.6')),
+        // 판매점 쪽: 1 · 2등 기록이 있는 곳만. lastmod 는 그 판매점의 마지막 1 · 2등 회차 날짜(파일이 바뀌는 때)
+        SHOP_PAGES ? SHOP_PAGES.ids.filter(id => SHOP_PAGES.rec.has(id)).map(id => {
+            const R = SHOP_PAGES.rec.get(id), r = Math.max(R.w1.length ? R.w1[R.w1.length - 1][0] : 0, R.w2.length ? R.w2[R.w2.length - 1] : 0);
+            return entry('/' + shopFile(id), (byRound[r] || {}).date || UPDATED, 'monthly', '0.4');
+        }) : [],
+        STORE_MAP_READY() ? [entry('/' + STORE_MAP_FILE, UPDATED, 'weekly', '0.8'), entry('/' + LOTTOHEX_FILE, (lottohexSnap() || {}).at || UPDATED, 'weekly', '0.7'), entry('/' + STORE_CHARTS_FILE, UPDATED, 'weekly', '0.6')] : [],
         [entry('/' + REPEAT_FILE, [UPDATED, REPEAT_SINCE].sort().pop(), 'weekly', '0.8')],
         POP ? [entry('/' + POPULAR_FILE, [UPDATED, POPULAR_SINCE].sort().pop(), 'weekly', '0.8')] : [],
         [
@@ -4016,6 +4501,7 @@ if (write('probability.html', probabilityPage())) changed++;
 if (TIER && write(TIER_FILE, prizeTierPage())) changed++;
 if (STORES && write(STORES_FILE, storesPage())) changed++;
 if (STORES) SIDO.forEach(x => { const st = SIDO_STATS(x.ko); if (st && write(sidoFile(x.ko), sidoStoresPage(x, st))) changed++; });
+GU_PAGES.forEach(p => { if (write(guFile(p.x.ko, p.g.gu), guStoresPage(p))) changed++; });
 // 판매점 지도: 좌표가 있는 판매점이 충분할 때만(좌표를 받기 전의 자료면 만들지 않는다). 자료 파일을 먼저 써야 페이지의 지문(?v=)이 맞다
 const STORE_MAP = STORES ? storeMapData() : null;
 if (STORE_MAP_READY()) {
@@ -4041,6 +4527,12 @@ if (STORE_MAP_READY()) {
     if (write(STORE_MAP_FILE, storeMapPage(STORE_MAP))) changed++;
     if (write(STORE_MAP_TOP_FILE, storeMapPage(STORE_MAP, true))) changed++;
     if (write(LOTTOHEX_FILE, storeMapPage(STORE_MAP, 'hex'))) changed++;
+}
+// 판매점 쪽은 지도 자료(이색 판매점 · 번호 목록) 뒤에 — 이번 주에 쓴 파일을 읽는다
+if (SHOP_PAGES) {
+    SHOP_PAGES.ids.forEach(id => { if (write(shopFile(id), shopPage(id))) changed++; });
+    if (write(SHOP_XY_FILE, shopXY())) changed++;
+    if (STORE_MAP_READY() && write(STORE_CHARTS_FILE, storeChartsPage())) changed++;
 }
 if (write(REPEAT_FILE, repeatPage())) changed++;
 if (NOTICES.length && write(NOTICE_FILE, noticePage())) changed++;

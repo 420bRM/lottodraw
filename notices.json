@@ -2,6 +2,42 @@
   "note": "공지사항(2026-11-30 사장님). notice.html(tools/build-static-stats.js 가 만든다)과 머리글 종 단추 · 첫 화면 한 줄(js/theme.js)이 읽는다. 맨 위가 가장 최근. id 는 날짜(같은 날 둘이면 뒤에 -1 · -2, 나중 것이 큰 번호), 한 · 영 둘 다 쓴다. 이용자가 읽을 말로만(파일 이름 · 절차 없이)",
   "items": [
     {
+      "id": "2026-12-12-2",
+      "date": "2026-12-12",
+      "ko": {
+        "title": "판매점 그래프 · 고른 판매점을 지도에 표시",
+        "body": [
+          "1 · 2등이 나온 판매점 전부를 점 그래프 세 개로 볼 수 있습니다.",
+          "그래프에서 고른 판매점들은 판매점 지도에 빨간 고리로 표시됩니다."
+        ]
+      },
+      "en": {
+        "title": "Retailer charts · picked retailers shown on the map",
+        "body": [
+          "Every retailer with a 1st or 2nd prize now appears in three scatter charts.",
+          "Retailers you pick on a chart are ringed in red on the retailer map."
+        ]
+      }
+    },
+    {
+      "id": "2026-12-12-1",
+      "date": "2026-12-12",
+      "ko": {
+        "title": "판매점별 1·2등 기록 · 시군구별 1등 판매점",
+        "body": [
+          "판매점마다 1등 · 2등이 나온 회차를 한 쪽에 모아 볼 수 있습니다.",
+          "시군구마다 1등이 나온 판매점 순위도 볼 수 있습니다."
+        ]
+      },
+      "en": {
+        "title": "1st/2nd-prize history for every retailer · 1st-prize retailers by city",
+        "body": [
+          "Each retailer now has a page listing every draw where it sold a 1st or 2nd prize.",
+          "You can also see 1st-prize retailer rankings for each city and district."
+        ]
+      }
+    },
+    {
       "id": "2026-12-12",
       "date": "2026-12-12",
       "ko": {
