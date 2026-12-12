@@ -5,14 +5,21 @@
     <link>https://www.lottodraw.kr/</link>
     <description>로또 데이터 플랫폼 lottodraw.kr — 매주 당첨번호와 회차별 당첨금, 통계와 확률 이야기. 어디서 사든 1등 확률은 1/8,145,060으로 같습니다.</description>
     <language>ko</language>
-    <lastBuildDate>Sun, 06 Dec 2026 03:00:00 GMT</lastBuildDate>
+    <lastBuildDate>Sun, 13 Dec 2026 03:00:00 GMT</lastBuildDate>
     <atom:link href="https://www.lottodraw.kr/rss.xml" rel="self" type="application/rss+xml"/>
     <item>
-        <title>로땅 이번 주 Map 랭킹 (2026-12-06)</title>
+        <title>로땅 이번 주 Map 랭킹 (2026-12-13)</title>
         <link>https://www.lottodraw.kr/lottohex.html</link>
-        <guid isPermaLink="false">https://www.lottodraw.kr/lottohex.html#2026-12-06</guid>
-        <pubDate>Sun, 06 Dec 2026 03:00:00 GMT</pubDate>
-        <description>참여 7명 · 차지된 블록 34개. 다녀온 판매점으로 육각 블록을 차지하는 로또 땅따먹기 로땅의 이번 주 순위.</description>
+        <guid isPermaLink="false">https://www.lottodraw.kr/lottohex.html#2026-12-13</guid>
+        <pubDate>Sun, 13 Dec 2026 03:00:00 GMT</pubDate>
+        <description>참여 9명 · 차지된 블록 44개. 다녀온 판매점으로 육각 블록을 차지하는 로또 땅따먹기 로땅의 이번 주 순위.</description>
+    </item>
+    <item>
+        <title>로또 1254회 당첨번호 (2026-12-12)</title>
+        <link>https://www.lottodraw.kr/round/1254.html</link>
+        <guid isPermaLink="true">https://www.lottodraw.kr/round/1254.html</guid>
+        <pubDate>Sat, 12 Dec 2026 03:00:00 GMT</pubDate>
+        <description>당첨번호 24 · 33 · 36 · 39 · 41 · 43 + 보너스 23. 등수별 당첨금 · 당첨 게임 수 · 1등 판매점.</description>
     </item>
     <item>
         <title>로또 1253회 당첨번호 (2026-12-05)</title>
@@ -349,13 +356,6 @@
         <guid isPermaLink="true">https://www.lottodraw.kr/round/1225.html</guid>
         <pubDate>Sat, 23 May 2026 03:00:00 GMT</pubDate>
         <description>당첨번호 8 · 9 · 19 · 25 · 41 · 42 + 보너스 33. 등수별 당첨금 · 당첨 게임 수 · 1등 판매점.</description>
-    </item>
-    <item>
-        <title>로또 1224회 당첨번호 (2026-05-16)</title>
-        <link>https://www.lottodraw.kr/round/1224.html</link>
-        <guid isPermaLink="true">https://www.lottodraw.kr/round/1224.html</guid>
-        <pubDate>Sat, 16 May 2026 03:00:00 GMT</pubDate>
-        <description>당첨번호 9 · 18 · 21 · 27 · 44 · 45 + 보너스 28. 등수별 당첨금 · 당첨 게임 수 · 1등 판매점.</description>
     </item>
 </channel>
 </rss>
