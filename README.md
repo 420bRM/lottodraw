@@ -100,7 +100,7 @@
 | `content/blog/*.md` `content/blog/en/*.md` | **블로그 원고(한국어·영어). 글을 고칠 곳은 여기다** |
 | `content/round-notes.md` | **회차 메모 원고**(2026-10-18, 23개 회차). `## 회차` 다음 한국어 한 줄 + `EN:` 영어 한 줄 → 그 회차 페이지 "이 회차에서 눈여겨볼 점" 맨 앞. 숫자는 `lotto-data.json` · `prize-data.json` 으로 확인한 것만, 나중에 바뀔 "역대 최다"에는 "(2026년 10월 기준)". 쓰는 법은 파일 첫머리. 늘릴수록 회차 페이지가 덜 "찍어 낸 페이지"로 보인다 |
 | `.github/workflows/update-lotto-data.yml` | 수집 → 페이지 생성 → 배포 → 색인 요청. `draw-night` 이 토요일 밤에 실행하고, 일·월 예약은 안전망 |
-| `.github/workflows/draw-night.yml` | 추첨 결과가 나왔는지 한 번 보고 나왔으면 `update-lotto-data` 를 바로 실행. GitHub 예약 없음 — api Worker(`worker/src/drawpoke.js`)가 토요일 20:40부터 10분마다 부른다(2026-11-16) |
+| `.github/workflows/draw-night.yml` | 추첨 결과가 나왔는지 한 번 보고 나왔으면 `update-lotto-data` 를 바로 실행. api Worker(`worker/src/drawpoke.js`)가 토요일 20:40부터 10분마다 부르고, 받침으로 GitHub 예약 토요일 20:45 · 21:15 · 21:50 · 22:40 · 23:40 KST(늦게 뜰 수 있음) |
 | `.github/workflows/update-all-shops.yml` | 판매점 지도의 일반 판매점(`shops-all.json`) — 매주 수요일 새벽 + 수동. 40분쯤 |
 | `.github/workflows/deploy-worker.yml` | `worker/` 가 바뀌면 Cloudflare 에 배포 |
 
@@ -1374,7 +1374,7 @@ Dropbox `260914 클로드` 폴더의 README와 CLAUDE.md는 **실제로 적용�
 - 로그아웃한 상태로 LottoHex → "로그인하고 참여하기" → 전체 동의 → 구글: 새로 고친 화면이 바로 참여 상태 · "별명 바꾸기" 알림, 그 뒤 위치 권한 창
 - 랭킹 페이지에서 같은 포인트끼리 순위가 하나씩(먼저 가입한 회원이 위)
 
-### 🔜 토요일 추첨 깨우기 토큰 넣기 (2026-11-16 — 토요일 20:40 전까지) → [3번](#3-자동-갱신은-어떻게-돌아가나-github-actions)
+### 🔜 토요일 추첨 깨우기 토큰 넣기 (2026-11-16 · 12-13 다시 — 11/16 뒤 한 번도 깨우지 못했다) → [3번](#3-자동-갱신은-어떻게-돌아가나-github-actions)
 - GitHub → Settings → Developer settings → Personal access tokens → **Fine-grained tokens** → Generate new token
   - 이름 `lottodraw-draw-poke`, 만료 1년(달력에 갱신 날짜 적기), Repository access: **Only select repositories → 420bRM/lottodraw**
   - Permissions → Repository permissions → **Actions: Read and write** (나머지는 그대로)
