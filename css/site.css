@@ -2415,6 +2415,7 @@ a, button, input, select, summary, label, [role="button"] { touch-action: manipu
 .ic-dots { --ic: url(../img/ic/dots.svg); } .ic-route { --ic: url(../img/ic/route.svg); } .ic-store { --ic: url(../img/ic/store.svg); }
 .ic-scale { --ic: url(../img/ic/scale.svg); } .ic-star { --ic: url(../img/ic/star.svg); } .ic-book { --ic: url(../img/ic/book.svg); }
 
+.prose.shop-page { max-width: 1140px; }
 .shop-page { --gold: #c9a227; --gold-bg: #fff7dc; --silver: #8a95a5; --silver-bg: #eef1f5; }
 :root[data-theme="dark"] .shop-page { --gold: #e6c04a; --gold-bg: #3a3218; --silver: #aab4c3; --silver-bg: #242d3c; }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .shop-page { --gold: #e6c04a; --gold-bg: #3a3218; --silver: #aab4c3; --silver-bg: #242d3c; } }
@@ -2491,6 +2492,9 @@ html[lang="en"] .hw-a::after { content: "· Auto"; } html[lang="en"] .hw-m::afte
 .shop-more summary { padding: 12px 0 0; color: var(--brand); font-size: var(--fs-4); font-weight: bold; cursor: pointer; }
 @media (max-width: 599px) {
     .shop-hero, .shop-sec { padding: 16px; }
+    .shop-acts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }   /* 2026-12-12 사장님 — 셋째 단추 옆이 비어 보였다: 로땅 한 줄 + 길찾기 · 지도 반반 */
+    .shop-acts .btn { justify-content: center; }
+    .shop-acts .btn:first-child:nth-last-child(odd) { grid-column: 1 / -1; }
     .shop-tiles { gap: 8px; }
     .shop-tile { padding: 12px 4px; }
     .shop-tile b { font-size: var(--fs-2); }
@@ -2508,11 +2512,26 @@ html[lang="en"] .hw-a::after { content: "· Auto"; } html[lang="en"] .hw-m::afte
 .shop-years text { fill: var(--faint); font-size: 12px; /* 예외: 그래프 글자 */ text-anchor: middle; }
 .shop-years text.top { text-anchor: start; }
 .shop-years .b1 { fill: var(--gold); } .shop-years .b2 { fill: var(--silver); }
+.shop-years line.g { stroke: var(--faint-line, #bbb); stroke-dasharray: 2 3; opacity: .6; }
+.shop-years text.ax { text-anchor: end; }
+.shop-years text.v { fill: var(--text); font-weight: bold; }
+.shop-years .hit { fill: transparent; }
+.shop-years .yr[tabindex] { cursor: pointer; outline: none; }
+.shop-years .yr.is-on .hit, .shop-years .yr:focus-visible .hit { fill: var(--soft-2, #eef0f3); }
+.shop-years-w { position: relative; }
+.shop-years-tip, .sc-tip { position: absolute; z-index: 2; padding: 4px 8px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface, #fff); box-shadow: var(--shadow); color: var(--text); font-size: var(--fs-5); line-height: var(--lh-tight); white-space: nowrap; pointer-events: none; }
+.sc-tip small { color: var(--faint); font-size: var(--fs-5); }
+.sc-fig { position: relative; }
+.shop-year-on { display: flex; align-items: center; gap: 8px; margin: -8px 0 8px; font-size: var(--fs-4); }
+.shop-hexinfo { margin: 0 0 16px; grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.shop-hexinfo b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--fs-3); }
+.shop-skin { display: inline-block; width: 12px; height: 12px; margin-right: 4px; border-radius: 4px; vertical-align: -1px; }
+@media (max-width: 899px) { .shop-hexinfo { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.shop-xy-cap { margin: 8px 0 0; color: var(--faint); font-size: var(--fs-5); }
 
 /* 전국 판매점 점 그래프(js/shop-page.js) · 판매점 그래프(js/store-charts.js) */
 .shop-xy { margin: 16px 0 0; }
 .shop-xy canvas, .sc-fig canvas { display: block; width: 100%; }
-.shop-xy figcaption { margin: 8px 0 0; color: var(--faint); font-size: var(--fs-5); line-height: var(--lh-body); }
 .sc-fig { margin: 0; }
 .sc-tools { display: flex; justify-content: flex-end; margin: 0 0 8px; }
 .sc-tog[aria-pressed="true"] { background: var(--brand-bg, #003087); color: #fff; }
@@ -2536,11 +2555,9 @@ html[lang="en"] .hw-a::after { content: "· Auto"; } html[lang="en"] .hw-m::afte
 .shop-links { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; }
 .shop-links a { padding: 4px 12px; border: 1px solid var(--line); border-radius: 999px; font-size: var(--fs-4); text-decoration: none; }
 
-/* 로땅 작은 창(lottohex.html?shop=번호&embed=1): PC 는 본문(900px)보다 넓게 — 창 폭이 900px 을 넘어야 로땅의 왼쪽 칸이 나온다(2026-12-12 사장님 "살려야 덜 허전").
-   휴대폰은 아래 탭이 보이게 키를 키운다 */
+/* 로땅 작은 창(lottohex.html?shop=번호&embed=1): 다른 카드와 같은 폭(2026-12-12 사장님 — "좌우 줄이고"). 창 폭이 900px 을 넘어야 로땅의 왼쪽 칸이 나와서
+   판매점 쪽은 본문 폭을 1140px 로 넓혔다(.shop-page). 휴대폰은 아래 탭이 보이게 키를 키운다 */
 .shop-hex { border: 1px solid var(--line, #ddd); border-radius: 8px; overflow: hidden; }
 .shop-hex iframe { display: block; width: 100%; height: 520px; border: 0; }
-@media (min-width: 1000px) {
-    .shop-sec.is-wide { position: relative; left: 50%; width: min(1320px, calc(100vw - 64px)); box-sizing: border-box; transform: translateX(-50%); }   /* 예외 아님: 위치 맞춤(left · transform) */
-    .shop-hex iframe { height: 600px; }
-}
+@media (min-width: 900px) { .shop-hex iframe { height: 600px; } }
+

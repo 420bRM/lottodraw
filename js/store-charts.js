@@ -7,16 +7,28 @@
  * ?shop=판매점번호 로 오면 세 그래프 모두 그 판매점에 고리를 단다. 그림 속 글자 크기는 그림 크기에 맞춘 값(디자인 규칙 예외: 그래프) */
 (function () {
     'use strict';
-    const root = document.getElementById('sc');
-    if (!root) return;
+    // 판매점 그래프 쪽(#sc)과 판매점 쪽 가운데 그래프(.sc-root[data-lazy] — 화면에 들어올 때 받는다) 둘 다 이 파일이 그린다.
+    // data-base: 링크 앞머리(판매점 쪽은 '../../'), data-shop: 고리를 달 판매점(없으면 주소의 ?shop=)
+    const roots = [...document.querySelectorAll('.sc-root')];
+    if (!roots.length) return;
     const en = () => !!(window.I18N && window.I18N.lang === 'en');
     const T = (ko, eng) => (en() ? eng : ko);
     const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
     const fmt = n => Number(n).toLocaleString(en() ? 'en-US' : 'ko-KR');
     const css = (v, d) => (getComputedStyle(document.documentElement).getPropertyValue(v) || '').trim() || d;
-    const want = (new URLSearchParams(location.search).get('shop') || '').trim();
+    let BASE = '';
+    roots.forEach(root => {
+        const go = () => start(root);
+        if (root.dataset.lazy && 'IntersectionObserver' in window) {
+            const io = new IntersectionObserver(es => { if (es.some(e => e.isIntersecting)) { io.disconnect(); go(); } }, { rootMargin: '400px' });
+            io.observe(root);
+        } else go();
+    });
 
-    Promise.all([fetch(root.dataset.src).then(r => r.json()), fetch(root.dataset.ids).then(r => r.json())]).then(([d, ids]) => {
+    function start(root) {
+      BASE = root.dataset.base || '';
+      const want = (root.dataset.shop || new URLSearchParams(location.search).get('shop') || '').trim();
+      Promise.all([fetch(root.dataset.src).then(r => r.json()), fetch(root.dataset.ids).then(r => r.json())]).then(([d, ids]) => {
         const C = {}; d.cols.forEach((c, i) => { C[c] = i; });
         const shops = d.rows.map((r, i) => ({
             i, id: ids.w[i], lat: r[C.lat], lng: r[C.lng], w1: r[C.w1], w2: r[C.w2], name: r[C.name],
@@ -24,10 +36,13 @@
             j1: hash(i * 2 + 1), j2: hash(i * 2 + 2),
         })).filter(s => s.w1 + s.w2 > 0 && typeof s.lat === 'number');
         crowd(shops);
+        // 동행복권 인터넷 판매(판매점 번호 51100000) — 1 · 2등 그래프에만(동네 판매점 수는 뜻이 없다)
+        if (d.net) shops.push({ i: -1, id: '51100000', net: true, lat: d.net.lat, lng: d.net.lng, w1: d.net.n1, w2: d.net.n2, name: T('동행복권 인터넷 판매', 'Donghaeng Lottery online'), place: T('인터넷', 'Online'), closed: false, auto: d.net.auto || 0, near: 0, j1: 0, j2: 0 });
         const me = want ? shops.find(s => s.id === want) : null;
-        root.querySelectorAll('.sc-fig').forEach(fig => chart(fig, shops, me));
-        if (me) showOne(root.querySelector('.sc-fig'), me);
-    }).catch(() => { root.querySelectorAll('.sc-fig canvas').forEach(c => { c.replaceWith(Object.assign(document.createElement('p'), { className: 'note', textContent: T('자료를 받지 못했습니다.', 'Could not load the data.') })); }); });
+        root.querySelectorAll('.sc-fig').forEach(fig => chart(fig, shops.filter(s => !s.net || fig.dataset.chart === 'xy'), me));
+        if (me && !root.dataset.lazy) showOne(root.querySelector('.sc-fig'), me);
+      }).catch(() => { root.querySelectorAll('.sc-fig canvas').forEach(c => { c.replaceWith(Object.assign(document.createElement('p'), { className: 'note', textContent: T('자료를 받지 못했습니다.', 'Could not load the data.') })); }); });
+    }
 
     // 같은 판매점은 늘 같은 자리에 흩뿌린다(겹친 점을 조금씩 벌린다)
     function hash(n) { let x = Math.imul(n ^ 0x9e3779b9, 0x85ebca6b); x ^= x >>> 13; x = Math.imul(x, 0xc2b2ae35); x ^= x >>> 16; return ((x >>> 0) / 4294967296) - 0.5; }
@@ -130,7 +145,20 @@
             if (!picking) return;
             const p = at(e); drag = { x0: p.x, y0: p.y, x1: p.x, y1: p.y }; cv.setPointerCapture(e.pointerId);
         });
-        cv.addEventListener('pointermove', e => { if (!drag) return; const p = at(e); drag.x1 = p.x; drag.y1 = p.y; draw(); });
+        const tip = document.createElement('div'); tip.className = 'sc-tip'; tip.hidden = true; fig.appendChild(tip);
+        const near = p => { let best = null, bd = 12; pts.forEach(s => { const dd = Math.hypot(px(s) - p.x, py(s) - p.y); if (dd < bd) { bd = dd; best = s; } }); return best; };
+        cv.addEventListener('pointermove', e => {
+            if (drag) { const p = at(e); drag.x1 = p.x; drag.y1 = p.y; draw(); return; }
+            if (e.pointerType !== 'mouse') return;
+            const p = at(e), s = near(p);   // 마우스를 올리면 이름(2026-12-12 사장님)
+            if (!s) { tip.hidden = true; cv.style.cursor = picking ? 'crosshair' : 'default'; return; }
+            cv.style.cursor = 'pointer';
+            tip.innerHTML = `<b>${esc(s.name)}</b> <small>${esc(s.place)}</small><br>${T(`1등 ${s.w1} · 2등 ${s.w2}`, `1st ${s.w1} · 2nd ${s.w2}`)}`;
+            tip.hidden = false;
+            const left = Math.min(Math.max(0, px(s) + 12), W - tip.offsetWidth), top = py(s) - tip.offsetHeight - 8;
+            tip.style.left = left + 'px'; tip.style.top = (top < 0 ? py(s) + 12 : top) + cv.offsetTop + 'px';
+        });
+        cv.addEventListener('pointerleave', () => { tip.hidden = true; });
         cv.addEventListener('pointerup', e => {
             const p = at(e);
             if (drag && Math.hypot(drag.x1 - drag.x0, drag.y1 - drag.y0) > 8) {
@@ -139,8 +167,7 @@
                 drag = null; sel = { list }; draw(); showMany(fig, list); return;
             }
             drag = null;
-            let best = null, bd = 14;
-            pts.forEach(s => { const dd = Math.hypot(px(s) - p.x, py(s) - p.y); if (dd < bd) { bd = dd; best = s; } });
+            const best = near(p);
             sel = best ? { one: best } : null; draw();
             if (best) showOne(fig, best); else pick.hidden = true;
         });
@@ -154,11 +181,11 @@
         window.matchMedia && matchMedia('(prefers-color-scheme: dark)').addEventListener && matchMedia('(prefers-color-scheme: dark)').addEventListener('change', draw);
     }
 
-    const shopLine = s => `<a href="stores/shop/${s.id}.html">${esc(s.name)}</a> <small>${esc(s.place)}${s.closed ? ' · ' + T('폐점', 'closed') : ''}</small>`;
+    const shopLine = s => `<a href="${BASE}stores/shop/${s.id}.html">${esc(s.name)}</a> <small>${esc(s.place)}${s.closed ? ' · ' + T('폐점', 'closed') : ''}</small>`;
     function showOne(fig, s) {
         const box = fig.querySelector('.sc-pick');
-        box.innerHTML = `<p>${shopLine(s)}</p><p class="sc-pick-n">${T(`1등 <b>${s.w1}</b> · 2등 <b>${s.w2}</b> · 1km 안 1 · 2등 판매점 ${s.near}곳`, `1st <b>${s.w1}</b> · 2nd <b>${s.w2}</b> · ${s.near} winning retailers within 1 km`)}</p>` +
-            `<p class="sc-acts"><a class="btn-mini" href="stores/shop/${s.id}.html">${T('판매점 정보', 'Retailer page')}</a><a class="btn-mini" href="store-map.html?shop=${s.id}">${T('지도에서 보기', 'See on the map')}</a></p>`;
+        box.innerHTML = `<p>${shopLine(s)}</p><p class="sc-pick-n">${T(`1등 <b>${s.w1}</b> · 2등 <b>${s.w2}</b>${s.net ? '' : ` · 1km 안 1 · 2등 판매점 ${s.near}곳`}`, `1st <b>${s.w1}</b> · 2nd <b>${s.w2}</b>${s.net ? '' : ` · ${s.near} winning retailers within 1 km`}`)}</p>` +
+            `<p class="sc-acts"><a class="btn-mini" href="${BASE}stores/shop/${s.id}.html">${T('판매점 정보', 'Retailer page')}</a><a class="btn-mini" href="${BASE}store-map.html?shop=${s.id}">${T('지도에서 보기', 'See on the map')}</a></p>`;
         box.hidden = false;
     }
     function showMany(fig, list) {
@@ -167,7 +194,7 @@
         const top = list.slice().sort((a, b) => b.w1 - a.w1 || b.w2 - a.w2).slice(0, 8);
         const ids = list.slice().sort((a, b) => b.w1 + b.w2 - a.w1 - a.w2).slice(0, 500).map(s => s.id).join(',');
         box.innerHTML = `<p><b>${T(`${fmt(list.length)}곳`, `${fmt(list.length)} retailers`)}</b>${list.length > 500 ? ' <small>' + T('지도에는 1 · 2등이 많은 500곳', 'the map shows the top 500') + '</small>' : ''}</p>` +
-            `<p class="sc-acts"><a class="btn-mini" href="store-map.html?pick=${ids}">${T('판매점 지도에서 보기', 'See them on the map')}</a></p>` +
+            `<p class="sc-acts"><a class="btn-mini" href="${BASE}store-map.html?pick=${ids}">${T('판매점 지도에서 보기', 'See them on the map')}</a></p>` +
             `<ul class="sc-list">${top.map(s => `<li>${shopLine(s)} <small>${T(`1등 ${s.w1} · 2등 ${s.w2}`, `1st ${s.w1} · 2nd ${s.w2}`)}</small></li>`).join('')}</ul>`;
         box.hidden = false;
     }

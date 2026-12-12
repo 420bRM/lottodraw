@@ -77,7 +77,8 @@
 <div class="shop-grid">
 </div>
 <p class="note" data-i18n-html="shop.salesNote">1등과 2등은 나올 확률이 1 : 6이라 2등이 많을수록 많이 팔린 곳이고, 1등은 드물어 운이 크게 섞입니다(<a href="../../blog/lucky-store-myth.html">로또 명당은 정말 있을까</a>).</p>
-<figure class="shop-xy" data-x="2" data-y="0" data-src="../../stores/shop-xy.json"><canvas aria-label="전국 판매점 1등 · 2등 점 그래프" data-i18n-attr="aria-label:shop.xyAria"></canvas><figcaption><span data-i18n="shop.xyCap">점 하나가 판매점입니다(가로 2등 · 세로 1등). 빨간 고리가 이 판매점, 점선은 2등으로 어림한 1등입니다.</span> <a href="../../store-charts.html?shop=14740228" data-i18n="shop.xyMore">판매점 그래프 더 보기</a></figcaption></figure>
+<div class="sc-root shop-xy" data-lazy="1" data-base="../../" data-shop="14740228" data-src="../../store-map-data.json" data-ids="../../store-map-ids.json"><figure class="sc-fig" data-chart="xy"><canvas aria-label="전국 판매점 1등 · 2등 점 그래프" data-i18n-attr="aria-label:shop.xyAria"></canvas><div class="sc-pick" hidden></div></figure></div>
+<p class="shop-xy-cap"><span data-i18n="shop.xyCap">점 하나가 판매점입니다(가로 2등 · 세로 1등). 빨간 고리가 이 판매점, 점선은 2등으로 어림한 1등입니다.</span> <a href="../../store-charts.html?shop=14740228" data-i18n="shop.xyMore">판매점 그래프 더 보기</a></p>
 </section>
 
 <section class="shop-sec">
@@ -86,8 +87,9 @@
 <p class="note" data-i18n="shop.perGame">당첨금은 1게임 세전 금액입니다.</p>
 </section>
 
-<section class="shop-sec is-wide">
+<section class="shop-sec">
 <h2 class="shop-h"><i class="ic ic-hex"></i><span data-i18n-en="LottoHex">로땅</span></h2>
+<div class="shop-grid shop-hexinfo" data-cell="159,10" hidden><div class="shop-cell"><i class="ic ic-hex"></i><span data-i18n-en="Block holder">블록 주인</span><b data-k="owner">—</b><small data-k="ownerN"></small></div><div class="shop-cell"><i class="ic ic-pin"></i><span data-i18n-en="Players who visited this block">이 블록에 다녀간 참여자</span><b data-k="k">—</b></div><div class="shop-cell"><i class="ic ic-star"></i><span data-i18n-en="LottoHex players">로땅 참여자</span><b data-k="players">—</b></div><div class="shop-cell"><i class="ic ic-history"></i><span data-i18n-en="Online now">지금 접속</span><b data-k="online">—</b></div></div>
 <div class="shop-hex"><iframe src="../../lottohex.html?shop=14740228&amp;embed=1" loading="lazy" title="양덕행운로또판매점 로땅 지도" data-i18n-attr="title:sm.mapAria"></iframe></div>
 </section>
 
@@ -120,6 +122,7 @@
     </footer>
 </div>
 <script src="../../js/draw-countdown.js" defer></script>
+<script src="../../js/store-charts.js" defer></script>
 <script src="../../js/shop-page.js" defer></script>
 <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-9372871176021283" crossorigin="anonymous"></script>
 </body>
