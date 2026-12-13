@@ -1624,6 +1624,9 @@
         if (isWide() && (side.dataset.tab === 'terr' || side.dataset.tab === 'rank')) setTab('top');
     }
     let terrStay = false;   // setMapMode 가 켠다 — 화면을 옮기지 않는다
+    // ?shop= · ?pick= · ?area= 로 들어왔으면 LottoHex 를 켤 때 내 블록으로 날아가지 않는다(2026-12-13 사장님 — 회차 쪽 블록 번호를 누르면
+    // 그 판매점 카드는 열리는데 지도는 로그인한 회원의 블록 쪽으로 가서 어느 판매점이든 같은 화면이었다). 처음 한 번만
+    let linkStay = (() => { try { const q = new URLSearchParams(location.search); return /^\d{8}$/.test(q.get('shop') || '') || !!q.get('pick') || !!q.get('area'); } catch (e) { return false; } })();
     async function setTerr(on) {
         shown.terr = on;
         if (terrChip) terrChip.setAttribute('aria-pressed', String(on));
@@ -1649,6 +1652,7 @@
         if (hexMobile()) setSheet(sheetSnap);
         if (blockWant) { const k = blockWant; blockWant = null; goCell(k); }   // ?block= · 검색창의 블록 번호
         else if (EMBED) { if (embedAt) embedPin(embedAt[0], embedAt[1]); }   // 작은 창: 내 블록으로 날아가지 않고 그 판매점 그대로(2026-12-12 사장님 — 줌인해 둘 것)
+        else if (linkStay) linkStay = false;   // 링크로 연 판매점 · 지역 화면 그대로
         else if (terrStay) terrStay = false;   // 판매점 지도에서 LottoHex 로 바꿨으면 보던 화면 그대로(2026-12-03 사장님)
         else if (!flyMine() && map.getZoom() < 11) map.flyTo({ center: map.getCenter(), zoom: map.getZoom() < 10 ? 11.5 : 11.2, essential: true });   // 멀리서 보고 있으면 칸 주인 이름이 보이는 크기로(이름은 줌 11부터 — 2026-11-25: 판매점 지도 첫 화면 10.8 에서 LottoHex 로 바꿀 때도)
         if (!EMBED) askJoin();
