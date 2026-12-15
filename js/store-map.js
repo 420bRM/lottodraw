@@ -1918,9 +1918,10 @@
     const TICK_AHEAD = 3, TICK_NOTICE_NEW = 30 * 60000;
     // 조용할 때(2026-12-15 사장님 — "최근 점령이나 소식이 없으면 허전하다"): 하루(TICK_QUIET) 안 소식도 관리자 공지도 없으면
     // 공지사항(notices.json) 중 로땅 것 최근 3개를 띠에 싣는다. 공지는 한 번만 받는다
+    // 한국어 제목으로만 고른다: 본문에 로땅이 한 줄 섞인 묶음 공지는 띠에 올리지 않는다
     const TICK_QUIET = 24 * 3600000;
     let hexNotes = null;
-    const isHexNote = n => /로땅|LottoHex|블록|점령|⚔️|🛡️/.test(((n.ko && n.ko.title) || '') + ' ' + ((n.ko && n.ko.body) || []).join(' '));
+    const isHexNote = n => /로땅|LottoHex|블록|점령|⚔️|🛡️/.test((n.ko && n.ko.title) || '');
     function loadHexNotes() {
         if (hexNotes) return;
         hexNotes = [];
