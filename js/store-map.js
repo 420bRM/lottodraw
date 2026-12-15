@@ -1916,6 +1916,20 @@
     // 어느 칸 · 지역인지는 넣지 않는다(언제 어디 있었는지 드러나지 않게 — 서버도 별명 · N번째 · 이름을 올려도 되는 칭호만 준다). 움직임 줄이기면 흐르지 않고 첫 줄만
     let feedData = null, feedAt = 0, feedSig = '';
     const TICK_AHEAD = 3, TICK_NOTICE_NEW = 30 * 60000;
+    // 조용할 때(2026-12-15 사장님 — "최근 점령이나 소식이 없으면 허전하다"): 하루(TICK_QUIET) 안 소식도 관리자 공지도 없으면
+    // 공지사항(notices.json) 중 로땅 것 최근 3개를 띠에 싣는다. 공지는 한 번만 받는다
+    const TICK_QUIET = 24 * 3600000;
+    let hexNotes = null;
+    const isHexNote = n => /로땅|LottoHex|블록|점령|⚔️|🛡️/.test(((n.ko && n.ko.title) || '') + ' ' + ((n.ko && n.ko.body) || []).join(' '));
+    function loadHexNotes() {
+        if (hexNotes) return;
+        hexNotes = [];
+        fetch('notices.json', { cache: 'no-cache' }).then(r => (r.ok ? r.json() : null)).then(d => {
+            hexNotes = ((d && d.items) || []).filter(isHexNote).slice(0, 3);
+            feedSig = '';
+            drawTicker();
+        }).catch(() => { /* 없으면 띠를 비운다 */ });
+    }
     async function loadFeed(force) {
         if (!hexMode || (!force && Date.now() - feedAt < 50000)) return;
         feedAt = Date.now();
@@ -1943,7 +1957,13 @@
         const nt = feedData && feedData.notice && feedData.notice.text ? feedData.notice : null;
         const still = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;   // 움직임 줄이기: 흐르지 않고 첫 줄만 보이므로 공지를 앞에
         const ahead = !nt ? ev.length : still || Date.now() - (nt.at || 0) < TICK_NOTICE_NEW ? 0 : Math.min(TICK_AHEAD, ev.length);   // 위 순서 규칙
-        const items = ev.slice(0, ahead).concat(nt ? [['is-notice', '📢 ' + nt.text]] : [], ev.slice(ahead));
+        let items = ev.slice(0, ahead).concat(nt ? [['is-notice', '📢 ' + nt.text]] : [], ev.slice(ahead));
+        const fresh = ((feedData && feedData.feed) || []).some(e => Date.now() - (e.at || 0) < TICK_QUIET);
+        if (!nt && !fresh) {   // 조용할 때: 로땅 공지 최근 3개(위 TICK_QUIET)
+            loadHexNotes();
+            const notes = (hexNotes || []).map(n => ['is-notice', '📌 ' + T(n.ko.title, (n.en && n.en.title) || n.ko.title), String(n.date || '').slice(5).replace('-', '/')]);
+            if (notes.length) items = notes;
+        }
         box.hidden = !items.length;
         if (!items.length) { feedSig = ''; return; }
         const sig = JSON.stringify(items.map(x => x[1]));
