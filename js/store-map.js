@@ -1962,7 +1962,8 @@
         const fresh = ((feedData && feedData.feed) || []).some(e => Date.now() - (e.at || 0) < TICK_QUIET);
         if (!nt && !fresh) {   // 조용할 때: 로땅 공지 최근 3개(위 TICK_QUIET)
             loadHexNotes();
-            const notes = (hexNotes || []).map(n => ['is-notice', '📌 ' + T(n.ko.title, (n.en && n.en.title) || n.ko.title), String(n.date || '').slice(5).replace('-', '/')]);
+            // 공지 제목만 띡 흘리지 않고 "공지가 등록되었습니다: 제목"(2026-12-16 사장님)
+            const notes = (hexNotes || []).map(n => ['is-notice', '📌 ' + T('공지가 등록되었습니다: ' + n.ko.title, 'New notice: ' + ((n.en && n.en.title) || n.ko.title)), String(n.date || '').slice(5).replace('-', '/')]);
             if (notes.length) items = notes;
         }
         box.hidden = !items.length;
