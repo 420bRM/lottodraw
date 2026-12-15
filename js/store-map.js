@@ -2530,7 +2530,9 @@
                 : T('지금은 "다녀왔어요"를 누른 기록만 셉니다. 위치 인증(판매점 50m 안)은 준비 중입니다. 폐점한 곳은 세지 않습니다.', 'For now a tap on "I\'ve been here" counts. Location check (within 50 m) is coming. Closed retailers do not count.')) + '</li>' +
             '<li>' + T('복권을 살 필요는 없습니다. 어디서 사든 1등 확률은 1/8,145,060으로 같습니다.', 'No purchase needed. Your chance of 1st prize is 1 in 8,145,060 wherever you buy.') + '</li>' +
             '</ul></details>';
+        // 로땅 그만두기(참여 동의 철회 — 약관 · 처리방침에 적힌 길이라 없애지 않는다): '규칙'을 펼친 맨 아래에만(2026-12-15 사장님 — "굳이 없어도 될 것 같다", 현황에서 늘 보이던 것)
         const leave = me && me.joined ? '<p class="sm-terr-leave-p"><button type="button" class="sm-terr-leave">' + T('로땅 그만두기', 'Leave LottoHex') + '</button></p>' : '';
+        const rulesLeave = leave ? rules.replace(/<\/details>$/, leave + '</details>') : rules;
         const msg = '<p class="sm-terr-msg" role="status"></p>';
         if (sheet) {
             // 휴대폰 LottoHex 모드: 아래 판 — 손잡이 + 탭(현황 · 할 일 · 도감 · 랭킹), 고른 탭만
@@ -2538,7 +2540,7 @@
             const body = tab === 'todo' ? ms + (todo || join)
                 : tab === 'dex' ? (dex || '<p class="sm-small">' + T('로그인하고 판매점 카드의 "다녀왔어요"를 누르면 다녀온 블록이 여기에 모입니다.', 'Sign in and mark places you have been to collect blocks.') + '</p>')
                 : tab === 'rank' ? rankPart
-                : title + cellPart + statusPart + news + hint + rules + leave;
+                : title + cellPart + statusPart + news + hint + rulesLeave;
             const dot = on => (on ? '<i class="sm-tab-dot" aria-hidden="true"></i>' : '');
             const tabs = [['now', T('현황', 'Status'), newsState === 'pending'], ['todo', T('할 일', 'To do'), joined && lastTodo.hot > 0], ['dex', T('도감', 'Collection')], ['rank', T('랭킹', 'Ranking')]];
             terrPanel.innerHTML = '<div class="sm-sheet-head"><span class="sm-sheet-grip" aria-hidden="true"></span><div class="sm-sheet-tabs" role="tablist">' +
@@ -2551,7 +2553,7 @@
         } else {
             terrPanel.innerHTML = '<button type="button" class="sm-close" aria-label="' + T('닫기', 'Close') + '">×</button>' +
                 title + statusPart + cellPart + hint + news + ms + todo + dex +
-                '<p class="sm-terr-torank"><button type="button" class="sm-terr-rankbtn">🏆 ' + T('Map 랭킹 보기', 'See the Map ranking') + '</button></p>' + rules + leave + msg;   // 랭킹은 "랭킹" 탭에
+                '<p class="sm-terr-torank"><button type="button" class="sm-terr-rankbtn">🏆 ' + T('Map 랭킹 보기', 'See the Map ranking') + '</button></p>' + rulesLeave + msg;   // 랭킹은 "랭킹" 탭에
         }
         terrPanel.hidden = false;
         if (hexAbout && (!sheet || tab === 'now')) { hexAbout.open = false; (terrPanel.querySelector('.sm-sheet-body') || terrPanel).appendChild(hexAbout); }
