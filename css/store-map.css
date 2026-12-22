@@ -956,19 +956,8 @@ html.sm-embed body > :not(main):not(script) { display: none !important; }
 @media (max-width: 420px) {
     .lb-ttl b { display: none; }
     .lb-top { flex-wrap: wrap; gap: 4px; }
-    .lb-def .lb-ttl { order: 9; flex-basis: 100%; padding: 0 4px; font-size: var(--fs-4); }
-    .lb-def .lb-exit { margin-right: auto; }
 }
-/* 로땅 디펜스(js/lottang-defense.js) — 전투와 같은 띠, 아래에 고른 탑 */
-.sm-battle-go.sm-def-go { background: #2f6bff; }
-.lb-sel { display: grid; gap: 4px; }
-.lb-sel p { margin: 0; }
-.lb-sel-t { font-size: var(--fs-4); line-height: var(--lh-tight); }
-.lb-sel-s { color: var(--muted, #555); font-size: var(--fs-5); line-height: var(--lh-tight); }
-.lb-sel .lb-go { justify-self: start; }
-.lb-credit a { color: var(--muted, #555); }
-.lb-n svg, .lb-legend svg { color: var(--fg, #1f2937); }
-/* 로땅 게임 화면 다듬기(12-22 점검 뒤): 로땅 빨강 제목 · ? 규칙 · 가운데 큰 글 · 본진 체력 막대 · 다음 침공 · 세력 막대 */
+/* 로땅 전투 화면 다듬기(12-22 점검 뒤): 로땅 빨강 제목 · ? 규칙 · 가운데 큰 글 · 세력 막대 */
 .lb-brand { color: #ff2d3f; font-weight: 800; }
 .lb-ui .lb-go:disabled { opacity: 1; border-color: var(--line, #d9dce1); background: var(--soft, #eef0f3); color: var(--muted, #555); }
 .lb-ui .lb-help-btn { min-width: 40px; padding: 8px; border-radius: 50%; }
@@ -990,21 +979,3 @@ html.sm-embed body > :not(main):not(script) { display: none !important; }
 .lb-power i { height: 100%; transition: width .4s; }
 .lb-power i + i { border-left: 2px solid var(--surface, #fff); }
 .lb-top { flex-wrap: wrap; }
-.lb-hp { display: flex; align-items: center; gap: 8px; font-size: var(--fs-4); line-height: var(--lh-tight); font-variant-numeric: tabular-nums; }
-.lb-hp-ico { display: inline-flex; }
-.lb-hp-bar { flex: 1 1 auto; height: 12px; overflow: hidden; border-radius: 8px; background: var(--line, #d9dce1); }
-.lb-hp-bar i { display: block; height: 100%; border-radius: 8px; background: #2fbf71; transition: width .3s; }
-.lb-hp-bar[data-lv="mid"] i { background: #f5b400; }
-.lb-hp-bar[data-lv="low"] i { background: #ff2d3f; }
-.lb-gold { color: #b7860b; }
-.lb-panel { display: grid; gap: 4px; }
-.lb-panel p { margin: 0; }
-.lb-panel-t { display: flex; align-items: center; gap: 4px; font-size: var(--fs-4); line-height: var(--lh-tight); }
-.lb-panel-t .lb-x { margin-left: auto; min-height: 32px; padding: 4px 12px; }
-.lb-panel-s { color: var(--muted, #555); font-size: var(--fs-5); line-height: var(--lh-tight); }
-.lb-panel .lb-go { justify-self: start; }
-.lb-next { display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: var(--fs-3); line-height: var(--lh-tight); }
-.lb-next span { display: inline-flex; align-items: center; gap: 4px; }
-.lb-lv { display: flex; align-items: center; gap: 4px; color: var(--muted, #555); font-size: var(--fs-5); line-height: var(--lh-tight); }
-.lb-lv i { width: 12px; height: 4px; border-radius: 4px; background: var(--line, #d9dce1); }
-.lb-lv i.is-on { background: #f5b400; }

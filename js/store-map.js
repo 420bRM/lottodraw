@@ -2043,9 +2043,9 @@
     // 고른 블록 둘레(BATTLE_RAD 칸)의 블록 · 판매점 · 주인을 js/lottang-battle.js 에 넘긴다. 결과는 실제 블록 · 포인트를 바꾸지 않는다.
     // 아직 시험이라 ?battle=1 로 한 번 들어온 기기에서만 단추가 보인다(?battle=0 이면 끔)
     const BATTLE_RAD = 4;
-    const battleOn = (() => { let on = false; try { const u = new URLSearchParams(location.search), q = u.get('battle') || u.get('defense'); if (q === '1') localStorage.setItem('lt-battle', '1'); if (q === '0') localStorage.removeItem('lt-battle'); on = localStorage.getItem('lt-battle') === '1'; } catch (e) { /* 저장소가 막힌 기기 */ } return () => on && !EMBED && !!window.LottangBattle; })();
+    const battleOn = (() => { let on = false; try { const u = new URLSearchParams(location.search), q = u.get('battle'); if (q === '1') localStorage.setItem('lt-battle', '1'); if (q === '0') localStorage.removeItem('lt-battle'); on = localStorage.getItem('lt-battle') === '1'; } catch (e) { /* 저장소가 막힌 기기 */ } return () => on && !EMBED && !!window.LottangBattle; })();
     let battleHid = [];
-    // 판매점 점 · 블록 층은 게임 캔버스가 대신 그린다. 줌을 바꾸면 다른 곳(mineOnly · 말풍선 등)이 다시 켜므로 그릴 때마다(0.25초에 한 번) 다시 끈다.
+    // 판매점 점 · 블록 층은 전투 캔버스가 대신 그린다. 줌을 바꾸면 다른 곳(mineOnly · 말풍선 등)이 다시 켜므로 그릴 때마다(0.25초에 한 번) 다시 끈다.
     // 'idle' 은 밤 지도 빛 효과가 쉬지 않고 그려서 오지 않는다. 돌려주는 함수가 원래대로 되돌린다
     function gameLayers() {
         battleHid = map.getStyle().layers.map(l => l.id).filter(id => /^(st|hx|terr)-/.test(id) && map.getLayoutProperty(id, 'visibility') !== 'none');
@@ -2055,25 +2055,6 @@
         map.on('render', hide);
         if (warPopup) warClose();
         return () => { map.off('render', hide); battleHid.forEach(id => { if (map.getLayer(id)) map.setLayoutProperty(id, 'visibility', 'visible'); }); battleHid = []; mineOnly(); };
-    }
-    // 로땅 디펜스(시험판, 2026-12-22): 고른 블록이 본진, 둘레 4칸. 탑은 내 블록 안 다녀온 판매점 자리(js/lottang-defense.js). 내 블록이 없으면 체험(가상 탑)
-    async function startDefense(k) {
-        await needAll();
-        buildCells();
-        if (!terrCells || !window.LottangDefense) return;
-        const [q0, r0] = k.split(',').map(Number), mine = new Set((terr && terr.me && terr.me.cells) || []);
-        const cells = [];
-        terrCells.forEach((list, key) => {
-            const [q, r] = key.split(',').map(Number);
-            if ((Math.abs(q - q0) + Math.abs(r - r0) + Math.abs(q + r - q0 - r0)) / 2 > 4) return;
-            cells.push({ k: key, mine: mine.has(key), stores: list.map(x => {
-                const r2 = x.t === 'w' ? data.rows[x.i] : all.rows[x.i], info = terrStoreInfo(x);
-                return { t: x.t === 'w' ? (props[x.i].w1 > 0 ? 2 : props[x.i].w2 > 0 ? 1 : 0) : 0, lat: r2[0], lng: r2[1], name: info.name, id: info.id, visited: !!(info.id && visits[info.id]) };
-            }) });
-        });
-        const demo = !cells.some(c => c.mine && c.stores.some(s => s.visited));
-        const restore = gameLayers();
-        window.LottangDefense.open({ map, root, base: k, cells, demo, toLL: HX.toLL, toXY: HX.toXY, R0: HX.R, T, night: isNight, onClose: restore });
     }
     async function startBattle(k) {
         await needAll();
@@ -2109,7 +2090,7 @@
         return '<div class="sm-terr-cell"><h4>' + (code ? '<span class="sm-blk-no">' + esc(code) + '</span>' : T('고른 블록', 'This block')) + (place ? ' · ' + esc(place) : '') +
             ' <small>' + T('판매점 ' + fmt(list.length) + '곳', fmt(list.length) + ' retailers') + '</small>' +
             (code ? ' <button type="button" class="sm-blk-link" data-blk="' + esc(terrSel) + '">' + T('링크 복사', 'Copy link') + '</button>' : '') + '</h4>' +
-            (battleOn() ? '<p class="sm-battle-p"><button type="button" class="sm-battle-go sm-def-go" data-k="' + esc(terrSel) + '">' + T('이 블록 지키기', 'Defend this block') + '</button> <button type="button" class="sm-battle-go" data-k="' + esc(terrSel) + '">' + T('이 둘레에서 전투', 'Battle around here') + '</button></p>' : '') +
+            (battleOn() ? '<p class="sm-battle-p"><button type="button" class="sm-battle-go" data-k="' + esc(terrSel) + '">' + T('이 둘레에서 전투', 'Battle around here') + '</button></p>' : '') +
             '<p>' + (own ? T('주인 ', 'Held by ') + swatch(own[4]) + ttBadge(own[5]) + '<b>' + esc(own[0] || T('(별명 없음)', '(no nickname)')) + '</b>' +
                 T(' · ' + own[1] + '곳', ' · ' + own[1]) + (own[2] ? T(' (2위 ' + own[2] + '곳)', ' (runner-up ' + own[2] + ')') : '')
                 : '<span class="sm-skin sm-skin-grey" aria-hidden="true"></span><b>' + T('회색지대', 'Grey zone') + '</b>' + T(' — 아직 주인이 없는 블록입니다. 이 블록 판매점 한 곳만 다녀와도 차지합니다.', ' — no one holds it yet; one visit takes it.')) + '</p>' +
@@ -2667,7 +2648,7 @@
             try { await navigator.clipboard.writeText(url); b.textContent = T('✓ 복사함', '✓ Copied'); }
             catch (e) { window.prompt(T('이 주소를 복사해 보내 주세요', 'Copy this link'), url); }
         }));
-        terrPanel.querySelectorAll('.sm-battle-go').forEach(b => b.addEventListener('click', () => (b.classList.contains('sm-def-go') ? startDefense : startBattle)(b.dataset.k)));
+        terrPanel.querySelectorAll('.sm-battle-go').forEach(b => b.addEventListener('click', () => startBattle(b.dataset.k)));
         terrPanel.querySelectorAll('.sm-todo-list button[data-k]').forEach(b => b.addEventListener('click', () => goCell(b.dataset.k)));
         terrPanel.querySelectorAll('.sm-todo-more').forEach(b => b.addEventListener('click', () => { todoOpen[b.dataset.more] = true; drawTerr(); }));
         const nk = terrPanel.querySelector('.sm-news-ok');
