@@ -48,10 +48,10 @@
         teams.push(mon);
         const byId = new Map(teams.map(t => [t.id, t.i]));
         blocks.forEach(b => { b.owner = b.oid && byId.has(b.oid) ? byId.get(b.oid) : -1; if (b.owner < 0) b.n = 0; });
-        B = Object.assign(B || {}, { R, blocks, teams, mon: mon.i, units: [], fx: [], met: [], t: 0, run: false, over: false, acc: 0, capT: 0, incT: 0, monT: 0, quietT: 0, uid: 0, me: teams.findIndex(t => t.me), log: '' });
+        B = Object.assign(B || {}, { R, blocks, teams, mon: mon.i, units: [], fx: [], met: [], shots: [], t: 0, run: false, over: false, acc: 0, capT: 0, incT: 0, monT: 0, quietT: 0, uid: 0, me: teams.findIndex(t => t.me), log: '' });
         blocks.forEach((b, bi) => {
             if (b.owner < 0) {   // 회색지대: 몬스터 — 1등 판매점이 있으면 도깨비가 지키기도 한다
-                if (R() < 0.75) { const boss = b.st.includes(2) && R() < 0.5; if (boss) spawn(mon.i, 4, bi); const n = boss ? 1 : 1 + Math.floor(R() * 2); for (let i = 0; i < n; i++) spawn(mon.i, 3, bi); }
+                // 회색지대는 빈 땅(중립 몬스터는 12-22 사장님 결정으로 뺌) — 먼저 가서 차지하면 된다
                 return;
             }
             const n = Math.max(1, b.n);
@@ -95,7 +95,7 @@
         });
         return best;
     }
-    function moveTo(u, x, y, dt) { const dx = x - u.x, dy = y - u.y, d = Math.hypot(dx, dy); if (d < 0.05) return; const s = Math.min(d, UT[u.k].spd * dt); u.x += dx / d * s; u.y += dy / d * s; }
+    function moveTo(u, x, y, dt) { const dx = x - u.x, dy = y - u.y, d = Math.hypot(dx, dy); if (d < 0.05) return; const s = Math.min(d, UT[u.k].spd * dt); u.x += dx / d * s; u.y += dy / d * s; u.walk = (u.walk || 0) + s * (u.run ? 10 : 14); u.mv = 0.15; if (Math.abs(dx) > 0.02) u.face = dx > 0 ? 1 : -1; }
     function hit(u, v, base) {
         const T = B.teams[u.tm];
         v.hp -= base * DMG * (u.k < 3 && BEAT[u.k] === v.k ? 1.5 : 1) * (1 + 0.12 * T.lv);
@@ -114,7 +114,7 @@
         for (const u of B.units) {
             if (u.hp <= 0) continue;
             const ut = UT[u.k], T = B.teams[u.tm];
-            u.cd -= dt; u.rt -= dt;
+            u.cd -= dt; u.rt -= dt; if (u.atk > 0) u.atk -= dt; if (u.mv > 0) u.mv -= dt; u.run = false; u.aim = 0;
             if (u.tm === mon) {   // 몬스터: 제 블록 둘레만 지킨다
                 const h = B.blocks[u.home];
                 if (!u.tg || u.tg.hp <= 0 || u.rt <= 0) { u.tg = findEnemy(u, 1.8, h.x, h.y, 2.2); u.rt = 0.4 + B.R() * 0.2; }
@@ -125,10 +125,16 @@
                 if (d <= ut.rng) {
                     if (u.cd <= 0) {
                         u.cd = ut.cd;
-                        if (ut.aoe) { near(v.x, v.y, ut.aoe, w => { if (w.tm !== u.tm && w.hp > 0 && (w.x - v.x) ** 2 + (w.y - v.y) ** 2 <= ut.aoe ** 2) hit(u, w, ut.dmg); }); B.fx.push({ t: 'boom', x: v.x, y: v.y, r: ut.aoe, c: T.col, l: 0.3, L: 0.3 }); }
-                        else { hit(u, v, ut.dmg); if (u.k === 1) B.fx.push({ t: 'arrow', x: u.x, y: u.y, x2: v.x, y2: v.y, c: T.col, l: 0.15, L: 0.15 }); }
+                        u.atk = 0.35; u.face = v.x >= u.x ? 1 : -1;
+                        if (u.k === 0) hit(u, v, ut.dmg);   // 전사: 칼을 내리치는 순간
+                        else B.shots.push({ k: u.k, src: u, tm: u.tm, x0: u.x, y0: u.y - 0.25, tg: v, tx: v.x, ty: v.y, p: 0, dur: d / (u.k === 1 ? 6 : 3.5) + 0.05 });   // 궁수 화살 · 마법사 불덩이는 날아가 닿을 때 맞는다
                     }
-                } else moveTo(u, v.x, v.y, dt);
+                } else {
+                    // 전사는 두 블록(칸 사이 √3 × 2) 안의 적에게는 달려든다
+                    u.run = u.k === 0 && d < 2 * Math.sqrt(3);
+                    moveTo(u, v.x, v.y, dt * (u.run ? 1.8 : 1));
+                }
+                u.aim = Math.atan2(-(v.y - u.y), Math.abs(v.x - u.x) + 1e-6);   // 겨누는 각(화면은 북쪽이 위)
             } else if (u.tm === mon || T.strat === 'hold') {
                 let h = B.blocks[u.home];
                 if (u.tm !== mon && h.owner !== u.tm) { u.home = Math.max(0, B.blocks.findIndex(c => c.owner === u.tm)); h = B.blocks[u.home]; }
@@ -151,12 +157,23 @@
             }
         }
         B.met = B.met.filter(m => !m.done);
+        // 날아가는 화살 · 불덩이: 표적을 따라가 닿으면 맞는다(표적이 먼저 쓰러지면 그 자리에 떨어진다)
+        for (const sh of B.shots) {
+            if (sh.tg.hp > 0) { sh.tx = sh.tg.x; sh.ty = sh.tg.y; }
+            sh.p += dt / sh.dur;
+            if (sh.p >= 1 && !sh.done) {
+                sh.done = 1;
+                const ut = UT[sh.k];
+                if (sh.k === 2) { near(sh.tx, sh.ty, ut.aoe, w => { if (w.tm !== sh.tm && w.hp > 0 && (w.x - sh.tx) ** 2 + (w.y - sh.ty) ** 2 <= ut.aoe ** 2) hit(sh.src, w, ut.dmg); }); B.fx.push({ t: 'boom', x: sh.tx, y: sh.ty, r: ut.aoe, c: '#f07a1a', l: 0.35, L: 0.35 }); }
+                else if (sh.tg.hp > 0) hit(sh.src, sh.tg, ut.dmg);
+            }
+        }
+        B.shots = B.shots.filter(sh => !sh.done);
         B.units = B.units.filter(u => u.hp > 0);
         for (const f of B.fx) f.l -= dt;
         B.fx = B.fx.filter(f => f.l > 0);
         B.capT += dt; if (B.capT >= 0.25) { B.capT = 0; capture(); }
         B.incT += dt; if (B.incT >= 1) { B.incT = 0; income(); }
-        B.monT += dt; if (B.monT >= 30) { B.monT = 0; monsters(); }
         if (B.quietT > 30 && !B.solo) {   // 싸움이 멎으면 모두 돌격(끝없이 버티는 판을 막는다)
             B.quietT = -1e9;
             B.teams.forEach(T => { if (!T.mon && !T.me) T.strat = 'rush'; });
@@ -234,11 +251,11 @@
         for (const T of B.teams) if (!T.mon && T.alive && !cnt[T.i]) {
             T.alive = false; T.out = B.t;
             for (const b of B.blocks) if (b.owner === T.i) b.owner = -1;
-            say(T.me ? B.T('내 병사가 모두 쓰러졌습니다', 'All your units fell') : B.T(T.name + '님이 섬멸되었습니다', T.name + ' was wiped out'));
+            banner(T.me ? B.T('내 병사가 모두 쓰러졌습니다', 'All your units fell') : B.T(T.name + ' 섬멸', T.name + ' wiped out'), '');
             if (T.me && !B.watch) { finish(cnt); return; }
         }
         const alive = B.teams.filter(T => !T.mon && T.alive);
-        if (B.solo ? !cnt[B.mon] || !alive.length : alive.length <= 1) finish(cnt);
+        if (!B.solo && alive.length <= 1) finish(cnt);
     }
     function finish(cnt) {
         if (B.over) return;
@@ -247,8 +264,7 @@
         const left = B.teams.filter(T => !T.mon && T.alive);
         const won = me && me.alive && left.length === 1;
         const title = !me ? (left[0] ? B.T(left[0].name + ' 승리', left[0].name + ' wins') : B.T('끝', 'Over')) : won ? B.T('승리', 'Victory') : me.alive ? B.T('끝', 'Over') : B.T('패배', 'Defeat');
-        const sub = B.solo ? B.T('몬스터를 모두 잡았습니다 · ' + clock(B.t), 'All monsters cleared · ' + clock(B.t))
-            : won ? B.T('다른 참여자를 모두 물리쳤습니다 · ' + clock(B.t), 'Every rival defeated · ' + clock(B.t))
+        const sub = won ? B.T('다른 참여자를 모두 물리쳤습니다 · ' + clock(B.t), 'Every rival defeated · ' + clock(B.t))
             : me && !me.alive ? B.T(clock(B.t) + '에 섬멸되었습니다', 'Wiped out at ' + clock(B.t)) : clock(B.t);
         const rank = B.teams.filter(T => !T.mon).sort((a, b) => (b.alive ? 1e9 + cnt[b.i] : b.out) - (a.alive ? 1e9 + cnt[a.i] : a.out));
         const box = B.ui.result;
@@ -261,10 +277,17 @@
         drawBar();
     }
     function say(s) { B.log = s; B.logT = 4; if (B.ui) B.ui.toast.textContent = s; }
+    // 가운데 큰 글(시작 · 섬멸) — 1.6초
+    function banner(big, small) {
+        const b = B.ui && B.ui.banner;
+        if (!b) return;
+        b.querySelector('b').textContent = big;
+        b.querySelector('small').textContent = small || '';
+        b.classList.remove('is-on'); void b.offsetWidth; b.classList.add('is-on');
+    }
 
     // ───── 그리기(지도 위 캔버스) ─────
-    const sprite = (col, k, px) => window.LottangArt.sprite(k, col, px);   // 그림은 js/lottang-art.js(game-icons.net, CC BY 3.0)
-    const ico = (k, col) => window.LottangArt.svg(k, col || 'currentColor', 16);
+    const ico = (k, col) => window.LottangArt.html(k, col || '#5b6575', 20);   // 글 속 작은 사람 그림(js/lottang-art.js)
     const alpha = (c, a) => { const n = parseInt(c.slice(1), 16); return 'rgba(' + (n >> 16) + ',' + (n >> 8 & 255) + ',' + (n & 255) + ',' + a + ')'; };
     const HEX = [...Array(6)].map((_, i) => [Math.cos((30 + 60 * i) * Math.PI / 180), Math.sin((30 + 60 * i) * Math.PI / 180)]);
     function draw() {
@@ -293,14 +316,51 @@
             g.strokeStyle = b.owner >= 0 ? alpha(B.teams[b.owner].col, 0.9) : night ? '#4a5260' : '#c2c7cf';
             g.stroke();
             const n = b.st.length, rr = n > 1 ? 0.5 : 0, sr = Math.max(2.5, unit * 0.08);
-            b.st.forEach((t, i) => { const a = i / n * 6.283 - 1.57; g.beginPath(); g.arc(X(b.x + Math.cos(a) * rr, b.y + Math.sin(a) * rr), Y(b.x + Math.cos(a) * rr, b.y + Math.sin(a) * rr), sr, 0, 6.283); g.lineWidth = Math.max(1.5, unit * 0.03); g.strokeStyle = STORE_COL[t]; g.stroke(); });
+            b.st.forEach((t, i) => { const a = i / n * 6.283 - 1.57; g.beginPath(); g.arc(X(b.x + Math.cos(a) * rr, b.y + Math.sin(a) * rr), Y(b.x + Math.cos(a) * rr, b.y + Math.sin(a) * rr), sr, 0, 6.283); g.lineWidth = Math.max(1.5, unit * 0.025); g.strokeStyle = alpha(STORE_COL[t], 0.55); g.stroke(); });
         }
         for (const m of B.met) { g.beginPath(); g.arc(X(m.x, m.y), Y(m.x, m.y), 1.2 * unit, 0, 6.283); g.setLineDash([4, 4]); g.strokeStyle = B.teams[m.tm].col; g.lineWidth = 2; g.stroke(); g.setLineDash([]); }
-        const px = Math.round(Math.max(20, Math.min(34, unit * 0.32)));
+        // 병사: 움직이는 사람 그림(js/lottang-art.js). 화면에서 겹치는 같은 팀 · 같은 병과는 한 명 + 수(×7)로 묶는다. 체력 막대는 절반 밑으로 다친 묶음만
+        const ph = Math.round(Math.max(26, Math.min(46, unit * 0.44))), cell = ph * 1.4, groups = new Map(), now = B.t;
         for (const u of B.units) {
-            const s = sprite(B.teams[u.tm].col, u.k, u.k === 4 ? Math.round(px * 1.35) : px), x = X(u.x, u.y), y = Y(u.x, u.y), d = s.width / dpr;
-            g.drawImage(s, x - d / 2, y - d / 2, d, d);
-            if (u.hp < u.max) { const bw = d * 0.8; g.fillStyle = 'rgba(0,0,0,.5)'; g.fillRect(x - bw / 2, y + d / 2 - 2, bw, 3); g.fillStyle = u.hp / u.max > 0.4 ? '#2fbf71' : '#ff4d4d'; g.fillRect(x - bw / 2, y + d / 2 - 2, bw * Math.max(0, u.hp / u.max), 3); }
+            const x = X(u.x, u.y), y = Y(u.x, u.y), key = u.tm + ':' + u.k + ':' + Math.round(x / cell) + ':' + Math.round(y / cell);
+            let gr = groups.get(key);
+            if (!gr) groups.set(key, gr = { tm: u.tm, k: u.k, x: 0, y: 0, n: 0, hp: 0, max: 0, u });
+            gr.x += x; gr.y += y; gr.n++; gr.hp += u.hp; gr.max += u.max;
+            if (u.atk > 0) gr.u = u;   // 공격하는 병사의 동작을 보인다
+        }
+        const list = [...groups.values()].sort((p, q) => p.y / p.n - q.y / q.n);   // 위(먼 쪽)부터 그려 앞사람이 위에
+        for (const gr of list) {
+            const x = gr.x / gr.n, y = gr.y / gr.n + ph * 0.45, u = gr.u;
+            window.LottangArt.draw(g, gr.k, x, y, ph, B.teams[gr.tm].col, { walk: u.walk || 0, moving: u.mv > 0, run: u.run, aim: u.aim || 0, face: u.face || 1, atk: u.atk > 0 ? 1 - u.atk / 0.35 : 0, t: now });
+            if (gr.n > 1) {
+                const t = '×' + gr.n, bx = x + ph * 0.36, by = y - ph * 0.95;
+                g.font = '800 ' + Math.round(ph * 0.34) + 'px system-ui, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+                const bw = g.measureText(t).width + 8;
+                g.fillStyle = B.teams[gr.tm].col; g.beginPath(); g.roundRect(bx - bw / 2, by - ph * 0.2, bw, ph * 0.4, ph * 0.2); g.fill();
+                g.lineWidth = 1.5; g.strokeStyle = '#fff'; g.stroke();
+                g.fillStyle = '#fff'; g.fillText(t, bx, by + 1);
+            }
+            const f = gr.hp / gr.max;
+            if (f < 0.5) { const bw = ph * 0.6; g.fillStyle = 'rgba(0,0,0,.55)'; g.fillRect(x - bw / 2, y + 2, bw, 4); g.fillStyle = '#ff4d4d'; g.fillRect(x - bw / 2, y + 2, bw * Math.max(0, f), 4); }
+        }
+        // 날아가는 화살 · 불덩이(포물선)
+        for (const sh of B.shots) {
+            const p = Math.min(1, sh.p), dist = Math.hypot(sh.tx - sh.x0, sh.ty - sh.y0), arc = Math.min(0.9, dist * 0.22) * 4 * p * (1 - p);
+            const wx = sh.x0 + (sh.tx - sh.x0) * p, wy = sh.y0 + (sh.ty - sh.y0) * p + arc;
+            const p2 = Math.min(1, p + 0.04), arc2 = Math.min(0.9, dist * 0.22) * 4 * p2 * (1 - p2), wx2 = sh.x0 + (sh.tx - sh.x0) * p2, wy2 = sh.y0 + (sh.ty - sh.y0) * p2 + arc2;
+            const sx = X(wx, wy), sy = Y(wx, wy) - ph * 0.5, ang = Math.atan2(Y(wx2, wy2) - Y(wx, wy), X(wx2, wy2) - X(wx, wy));
+            if (sh.k === 1) {
+                const L = ph * 0.5;
+                g.save(); g.translate(sx, sy); g.rotate(ang);
+                g.lineCap = 'round'; g.lineWidth = 3.5; g.strokeStyle = 'rgba(255,255,255,.9)'; g.beginPath(); g.moveTo(-L / 2, 0); g.lineTo(L / 2, 0); g.stroke();
+                g.lineWidth = 1.8; g.strokeStyle = '#7a4a24'; g.beginPath(); g.moveTo(-L / 2, 0); g.lineTo(L / 2, 0); g.stroke();
+                g.fillStyle = '#3a414c'; g.beginPath(); g.moveTo(L / 2 + 4, 0); g.lineTo(L / 2 - 2, -3); g.lineTo(L / 2 - 2, 3); g.closePath(); g.fill();
+                g.strokeStyle = B.teams[sh.tm].col; g.lineWidth = 2; g.beginPath(); g.moveTo(-L / 2, 0); g.lineTo(-L / 2 - 3, -3); g.moveTo(-L / 2, 0); g.lineTo(-L / 2 - 3, 3); g.stroke();
+                g.restore();
+            } else {
+                g.beginPath(); g.arc(sx, sy, ph * 0.22, 0, 6.283); g.fillStyle = 'rgba(255,160,40,.3)'; g.fill();
+                g.beginPath(); g.arc(sx, sy, ph * 0.12, 0, 6.283); g.fillStyle = '#ffb02e'; g.fill(); g.lineWidth = 1.5; g.strokeStyle = '#fff'; g.stroke();
+            }
         }
         for (const f of B.fx) {
             const a = f.l / f.L; g.strokeStyle = alpha(f.c, a);
@@ -316,23 +376,25 @@
         const wrap = el('div', 'lb-ui');
         const top = el('div', 'lb-top');
         ui.exit = el('button', 'lb-exit', T('나가기', 'Leave')); ui.exit.type = 'button';
-        const ttl = el('div', 'lb-ttl'); ttl.append(el('b', '', T('로땅 전투', 'LottoHex battle')), ui.time = el('span', 'lb-time', '0:00'));
+        const ttl = el('div', 'lb-ttl'); ttl.append(el('b', 'lb-brand', T('로땅 전투', 'LottoHex battle')), ui.time = el('span', 'lb-time', '0:00'));
+        ui.help = el('button', 'lb-help-btn', '?'); ui.help.type = 'button'; ui.help.setAttribute('aria-label', T('규칙', 'Rules')); ui.help.setAttribute('aria-expanded', 'false');
+        ui.power = el('div', 'lb-power'); ui.power.setAttribute('aria-hidden', 'true');
         ui.go = el('button', 'lb-go', T('시작', 'Start')); ui.go.type = 'button';
         ui.speed = el('div', 'lb-seg'); ui.speed.setAttribute('role', 'group'); ui.speed.setAttribute('aria-label', T('속도', 'Speed'));
         [1, 2, 4].forEach(s => { const b = el('button', '', '×' + s); b.type = 'button'; b.dataset.sp = s; b.setAttribute('aria-pressed', String(s === 1)); ui.speed.append(b); });
-        top.append(ui.exit, ttl, ui.speed, ui.go);
+        top.append(ui.exit, ttl, ui.help, ui.speed, ui.go, ui.power);
+        ui.banner = el('div', 'lb-banner'); ui.banner.setAttribute('aria-live', 'polite'); ui.banner.append(el('b'), el('small'));
         ui.toast = el('p', 'lb-toast'); ui.toast.setAttribute('role', 'status');
         const bottom = el('div', 'lb-bot');
         ui.strat = el('div', 'lb-seg lb-strat'); ui.strat.setAttribute('role', 'group'); ui.strat.setAttribute('aria-label', T('내 전략', 'My plan'));
         Object.keys(STRAT).forEach(k => { const b = el('button', '', T(STRAT[k].ko, STRAT[k].en)); b.type = 'button'; b.dataset.st = k; b.setAttribute('aria-pressed', String(k === B.strat)); ui.strat.append(b); });
         if (B.me < 0) ui.strat.hidden = true;
         ui.teams = el('ul', 'lb-teams');
-        ui.legend = el('p', 'lb-legend');
+        ui.legend = el('div', 'lb-helpbox'); ui.legend.hidden = true;
         ui.legend.innerHTML = '<span><b>' + [0, 1, 2, 0].map(k => ico(k) + ' ' + T(UT[k].ko, UT[k].en)).join(' &gt; ') + '</b> ' + T('(이기는 쪽 1.5배)', '(×1.5 vs the next)') + '</span>' +
-            '<span>' + ico(3) + ico(4) + ' ' + T('몬스터 — 회색지대를 지킴', 'monsters guard grey blocks') + '</span>' +
-            '<span><i style="border-color:' + STORE_COL[0] + '"></i>' + T('식량', 'food') + ' <i style="border-color:' + STORE_COL[1] + '"></i>' + T('철(2등)', 'iron (2nd)') + ' <i style="border-color:' + STORE_COL[2] + '"></i>' + T('마나(1등)', 'mana (1st)') + '</span>' +
-            '<span class="lb-credit"><a href="' + window.LottangArt.CREDIT.url + '" target="_blank" rel="noopener">' + T(window.LottangArt.CREDIT.ko, window.LottangArt.CREDIT.en) + '</a></span>';
-        bottom.append(ui.strat, ui.teams, ui.legend);
+            '<span>' + T('회색지대는 빈 땅 — 먼저 가면 차지', 'Grey blocks are free to take') + '</span>' +
+            '<span><i style="border-color:' + STORE_COL[0] + '"></i>' + T('식량', 'food') + ' <i style="border-color:' + STORE_COL[1] + '"></i>' + T('철(2등)', 'iron (2nd)') + ' <i style="border-color:' + STORE_COL[2] + '"></i>' + T('마나(1등)', 'mana (1st)') + '</span>';
+        bottom.append(ui.strat, ui.teams);
         ui.result = el('div', 'lb-result'); ui.result.hidden = true;
         const rb = el('div', 'lb-result-in');
         rb.append(el('h3'), el('p'), el('ol'));
@@ -341,11 +403,12 @@
         const watch = el('button', '', T('계속 보기', 'Keep watching')); watch.type = 'button'; watch.dataset.lb = 'watch';
         const leave = el('button', '', T('나가기', 'Leave')); leave.type = 'button'; leave.dataset.lb = 'leave';
         row.append(again, watch, leave); rb.append(row); ui.result.append(rb);
-        wrap.append(top, ui.toast, bottom, ui.result);
+        wrap.append(top, ui.legend, ui.banner, ui.toast, bottom, ui.result);
         root.append(wrap);
         ui.wrap = wrap;
         ui.exit.addEventListener('click', close);
-        ui.go.addEventListener('click', () => { if (B.over) return; B.run = !B.run; drawBar(); if (B.run && B.t === 0) say(B.T('전투 시작', 'Battle on')); });
+        ui.help.addEventListener('click', () => { ui.legend.hidden = !ui.legend.hidden; ui.help.setAttribute('aria-expanded', String(!ui.legend.hidden)); });
+        ui.go.addEventListener('click', () => { if (B.over) return; B.run = !B.run; drawBar(); if (B.run && B.t === 0) banner(B.T('전투 시작', 'Battle on'), ''); });
         ui.speed.addEventListener('click', e => { const b = e.target.closest('[data-sp]'); if (!b) return; B.speed = +b.dataset.sp; ui.speed.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', String(x === b))); });
         ui.strat.addEventListener('click', e => {
             const b = e.target.closest('[data-st]'); if (!b) return;
@@ -364,21 +427,27 @@
     function drawBar() {
         const ui = B.ui, T = B.T;
         ui.go.textContent = B.over ? T('끝', 'Over') : B.run ? T('멈춤', 'Pause') : B.t ? T('계속', 'Resume') : T('시작', 'Start');
-        ui.go.disabled = B.over;
+        ui.go.disabled = B.over || B.solo;   // 둘레에 상대가 없으면 시작하지 않는다
         ui.time.textContent = clock(B.t);
         const cnt = B.teams.map(() => [0, 0, 0, 0, 0]);
         for (const u of B.units) cnt[u.tm][u.k]++;
-        const rows = B.teams.map(Tm => {
+        const rows = B.teams.filter(Tm => !Tm.mon).map(Tm => {
             const c = cnt[Tm.i], li = el('li', Tm.alive ? (Tm.me ? 'is-me' : '') : 'is-out');
             const sw = el('i'); sw.style.background = Tm.mon ? MON_COL : Tm.col;
             const nm = el('b', '', Tm.name + (Tm.mon ? '' : ' · ' + T(STRAT[Tm.strat].ko, STRAT[Tm.strat].en)));
+            if (Tm.me) nm.style.color = Tm.col;   // 내 이름은 내 팀 색(12-22 점검 — 빨간 글자라 빨간 팀으로 읽혔다)
             const n = el('span', 'lb-n');
-            n.innerHTML = Tm.mon ? ico(3) + ' ' + c[3] + ' ' + ico(4) + ' ' + c[4] : Tm.alive ? ico(0) + ' ' + c[0] + ' ' + ico(1) + ' ' + c[1] + ' ' + ico(2) + ' ' + c[2] : T('섬멸', 'out');
+            n.innerHTML = Tm.alive ? ico(0, Tm.col) + c[0] + ' ' + ico(1, Tm.col) + c[1] + ' ' + ico(2, Tm.col) + c[2] : T('섬멸', 'out');
             li.append(sw, nm, n);
             if (Tm.me && Tm.alive) li.append(el('small', '', T('식량 ' + (Tm.food | 0) + ' · 철 ' + (Tm.iron | 0) + ' · 마나 ' + (Tm.mana | 0) + ' · 강화 ' + Tm.lv + '단계', 'Food ' + (Tm.food | 0) + ' · Iron ' + (Tm.iron | 0) + ' · Mana ' + (Tm.mana | 0) + ' · Lv ' + Tm.lv)));
             return li;
         });
         ui.teams.replaceChildren(...rows);
+        // 위 띠 아래 세력 막대: 참여자 팀마다 남은 체력 합의 비율
+        const hp = B.teams.map(() => 0);
+        for (const u of B.units) hp[u.tm] += u.hp;
+        const tot = B.teams.reduce((a, Tm) => a + (Tm.mon ? 0 : hp[Tm.i]), 0) || 1;
+        ui.power.replaceChildren(...B.teams.filter(Tm => !Tm.mon && hp[Tm.i] > 0).map(Tm => { const i = el('i', Tm.me ? 'is-me' : ''); i.style.width = (hp[Tm.i] / tot * 100) + '%'; i.style.background = Tm.col; return i; }));
     }
 
     // ───── 돌리기 ─────
@@ -396,7 +465,7 @@
         setup(B.opts);
         B.ui.result.hidden = true;
         B.watch = false;
-        say(B.solo ? B.T('주변에 다른 참여자가 없습니다 — 몬스터를 모두 잡으면 끝', 'No rivals nearby — clear every monster') : '');
+        say(B.solo ? B.T('둘레에 다른 참여자가 없어 싸울 상대가 없습니다', 'No rivals around this block') : '');
         drawBar();
     }
     /* o: { map, root(#sm), cells:[{k, stores:[0 일반 · 1 2등 · 2 1등], own:{id, nick, col, n, me}|null}], toLL, R0(km), T, night(), onClose } */
@@ -422,7 +491,7 @@
         const pad = { top: Math.max(16, tr.bottom - mr.top + 8), bottom: mr.width < 900 ? Math.max(16, mr.bottom - br.top + 8) : 16, left: 16 + side, right: 16 };
         if (pad.top + pad.bottom > mr.height - 160) pad.bottom = Math.max(16, mr.height - 160 - pad.top);
         o.map.fitBounds([sw, ne], { padding: pad, pitch: 0, bearing: 0, duration: 700 });
-        say(B.solo ? B.T('주변에 다른 참여자가 없습니다 — 몬스터를 모두 잡으면 끝', 'No rivals nearby — clear every monster') : B.me < 0 ? B.T('내 블록이 없는 곳이라 구경만 합니다', 'You hold no block here — watching only') : '');
+        say(B.solo ? B.T('둘레에 다른 참여자가 없어 싸울 상대가 없습니다', 'No rivals around this block') : B.me < 0 ? B.T('내 블록이 없는 곳이라 구경만 합니다', 'You hold no block here — watching only') : '');
         drawBar();
         last = performance.now();
         raf = requestAnimationFrame(frame);

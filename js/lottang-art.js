@@ -1,55 +1,224 @@
-/* 로땅 게임(전투 · 디펜스) 그림 — 병과 · 몬스터 실루엣과 토큰(2026-12-22 사장님: "공개된 소스 이용해서").
- * 아이콘: game-icons.net(https://game-icons.net) — Lorc, Delapouite 외, CC BY 3.0(https://creativecommons.org/licenses/by/3.0/).
- *   npm @iconify-json/game-icons 1.2.4 의 SVG 그대로(색만 바꿈). 출처는 로땅 게임 화면 아래 한 줄과 README '로땅 전투'에 적는다.
- * 토큰 모양으로도 병과를 나눈다: 전사 둥근 네모 · 궁수 마름모 · 마법사 동그라미(팀 색 + 흰 실루엣), 몬스터는 흰 동그라미 + 갈색 실루엣.
+/* 로땅 게임(전투 · 디펜스) 그림 — 선과 도형으로 직접 그리는 움직이는 사람 · 몬스터 · 성(2026-12-22 사장님:
+ * "아이콘으로 하지 말고, 궁수 아이콘처럼 간단한 사람 형태이되 움직이게"). 바깥 그림 파일 · 아이콘을 쓰지 않는다(출처 표기 없음).
+ *   사람: 팀 색 한 가지로 채운 실루엣(바깥 흰 테두리 — 어느 지도 위에서도 보이게). 걸으면 다리가 번갈아 움직이고 몸이 들썩인다.
+ *     전사 = 머리 위로 든 큰 칼 + 둥근 방패(공격 때 내리친다) · 궁수 = 몸만 한 활 + 걸린 화살(공격 때 시위를 당겼다 놓는다) · 마법사 = 고깔모자 + 긴 옷 + 지팡이 끝 구슬(공격 때 빛난다)
+ *   몬스터(디펜스): 쥐 · 멧돼지 · 도깨비(뿔 · 방망이) · 구미호(꼬리 아홉), 성(본진), 탑 받침
+ * draw(g, kind, x, y, h, col, st): (x, y) = 발 밑, h = 키(px). st = { walk: 걸음 위상, moving, run: 달리기, face: 1 오른쪽 · −1 왼쪽, aim: 표적 쪽 각(화면, 음수 위), atk: 0~1 공격 동작, t: 초 }
+ * kind: 0 전사 · 1 궁수 · 2 마법사 · 3 멧돼지 · 4 도깨비 · 5 쥐 · 6 구미호 · 7 성
  */
 (function () {
     'use strict';
-    const GI = {
-        'broadsword': '<path fill="currentColor" d="m491.844 22.533l-83.42 14.865L196.572 249.25c3.262 4.815 5.37 10.72 5.37 16.932c0 5.863-1.71 11.35-4.643 15.996a53 53 0 0 0-16.027-2.477c-15.724 0-29.904 6.89-39.69 17.796l-9.112-9.113l17.237-17.237a546 546 0 0 1-13.19-17.6l-19.443 19.44l-13.215-13.215l21.828-21.827a548 548 0 0 1-12.792-20.068L72.093 258.68l58.314 58.314a53 53 0 0 0-2.49 16.063a52.9 52.9 0 0 0 4.592 21.564l-72.14 72.14l-14.56-14.56L21.013 437l14.558 14.56l-8.607 8.608l27.246 27.246l8.606-8.61l14.56 14.56l24.798-24.8l-14.557-14.556l72.158-72.16a52.9 52.9 0 0 0 21.498 4.562a53 53 0 0 0 16.063-2.49l58.363 58.363L296.5 401.48a549 549 0 0 1-20.068-12.793l-21.83 21.83L241.39 397.3l19.442-19.44a550 550 0 0 1-17.603-13.194l-17.238 17.238l-9.16-9.16c10.905-9.785 17.795-23.965 17.795-39.69c0-5.346-.806-10.51-2.285-15.39c4.703-3.04 10.288-4.817 16.265-4.816c6.21 0 11.776 1.77 16.52 4.955L476.98 105.95zm-66.227 53.012l13.215 13.215l-191.684 191.68l-13.214-13.213zM181.273 298.39c19.257 0 34.665 15.41 34.665 34.665c0 19.256-15.408 34.666-34.665 34.666s-34.666-15.41-34.666-34.665s15.41-34.666 34.666-34.666"/>',
-        'bow-arrow': '<path fill="currentColor" d="M331.734 20.443a4.4 4.4 0 0 0-1.802.327c-27.736 11.543-47.295 57.495-29.899 76.671c33.52 38.946 72.835 55.573 90.147 128.434c2.607 20.15 1.218 40.094 0 60.25c-17.312 72.861-56.627 89.488-90.147 128.434c-17.396 19.176 2.163 65.128 29.899 76.671c9.038 3.762 28.025-26.165 21.752-25.209c-16.34 2.491-37.8-20.941-28.387-28.93c38.47-32.65 105.49-100.055 100.277-135.552c-2.211-15.057-9.35-30.36-15.574-45.539c6.225-15.18 13.363-30.482 15.574-45.54c5.214-35.496-61.806-102.901-100.277-135.552c-9.412-7.988 12.047-31.42 28.387-28.93c5.881.897-10.44-25.35-19.95-25.535M152 24.23l-21.441 53.602L152 99.273l21.441-21.441zm-9 91.497v296.546l9-9l9 9V115.727l-2.637 2.636l-6.363 6.364zm160 9.847v260.824l18-17.53V143.104zM152 428.727l-23 23v38.546l23-23l23 23v-38.546z"/>',
-        'wizard-face': '<path fill="currentColor" d="M256.3 19.42C204 57.2 177.2 111 152.5 160.7c43.4-24.6 101.7-32.9 126.9-28.7c-63.8 10.6-108 25.8-144.4 64.3c-2.2 4.5-4.1 8.3-6.4 13.1c115.4-27.8 134.4-27 250.9-.7C368 158.6 343 126.6 304 65.83C345.9 118.4 428.1 208.1 424.3 190.6C401.4 85.73 324.2 23.49 256.3 19.42M88 231.3c-31 7.4-53.9 17.5-62.8 26.7c.9 11.7 6.7 22.1 17.5 32c11.8 10.8 29.6 20.4 51.3 28.1q4.035 1.35 8.1 2.7c-8.4-11-11.2-26.3-13-41.1c0-15.4-3-33.5-1.1-48.4m336 0c2.2 16.2.6 34.5-1.1 48.4c-1.8 14.8-4.6 30.1-13 41.1c20.2-7 44.6-17.6 59.4-30.8c10.8-9.9 16.6-20.3 17.5-32c-8.9-9.2-31.7-19.3-62.8-26.7m-274.4.3l-7 14h98.8l-7-14zm128 0l-7 14h98.8l-7-14zM119 241c-4.7 1.3-9.4 2.6-14 4.1c1 19.9.6 47.6 11.6 64.5h2.4zm274 0v68.6h2.4c10.5-20.7 11.3-41.8 11.6-64.5c-4.6-1.5-9.3-2.8-14-4.1m-255.9 22.6c-.3 18.8 2 39.5 6.2 55.7c21.1-14.1 41.9-25.7 64.7-25.7c3.2 0 6.4.2 9.4.4l5.2-15.7c-5.6 5.7-12.9 8.9-23.2 8.5c-25.2-.8-33.9-11.1-37.5-23.2zm109.4 0l-12.4 37.2l21.9 27.4l21.9-27.4l-12.4-37.2zm103.6 0c-3.6 12.1-12.3 22.4-37.5 23.2c-10.3.4-17.6-2.8-23.2-8.5l5.2 15.7c3.1-.3 6.3-.4 9.4-.4c22.8 0 43.6 11.6 64.7 25.7c4.4-20.1 6.8-37.6 6.2-55.7zm-142.1 48c-20 0-43 14.5-68.9 32.4c-19.2 13.3-39.9 28.1-63.3 38.4c28.6 6.1 65.8 4.8 98.2-2.6c21.3-4.8 40.5-12.1 53.7-20.5c8.5-5.5 14.1-11.1 17-16.4l-24.2-30.3c-3.7-.6-7.9-1-12.5-1m96 0c-4.6 0-8.8.4-12.5 1l-24.2 30.3c2.9 5.3 8.5 10.9 17 16.4c13.2 8.4 32.4 15.7 53.7 20.5c32.4 7.4 69.6 8.7 98.2 2.6c-23.4-10.3-44.1-25.1-63.3-38.4c-25.9-17.9-48.9-32.4-68.9-32.4m-48 46.7c-4.6 5.7-10.6 10.8-17.4 15.3h34.8c-6.8-4.5-12.8-9.6-17.4-15.3m-56.7 33.3c-6.9 2.2-14 4.1-21.3 5.8c-9.5 2.2-19.2 3.9-28.9 5.1c6.1 19.6 14.1 39.5 23 58.2l.1.2c4.3-6.7 9.4-13.1 13.5-19.8c-2.4 13.9-3.3 27.9-2.3 41.8c1.7 3.3 3.5 6.5 5.3 9.7h134.6c3.6-6.3 7-12.7 10.3-19.2c5.4-21.9 3.9-42.8 5.4-64.2c3.1 11.5 6.1 23 8.5 34.7c5.8-13.6 11.1-27.6 15.4-41.4c-9.7-1.2-19.4-2.9-28.9-5.1c-7.3-1.7-14.4-3.6-21.3-5.8z"/>',
-        'boar': '<path fill="currentColor" d="m244.3 66.3l11.5 25.2l-36.4-13.9l3.4 21.5l-190.66 122l-10.27 125.1l18.23-1.9C77.07 386.1 47.94 462 47.94 462h32.17l30.79-63.1s-41.49-73.4-7.8-124.9c-3.69 81 43.7 117.1 43.7 117.1l35.3-9.4l-2 17.1l59-16.9s-66.8-57.8-36.5-128.1l15.3-9c-16.2 119 72 114.5 91.6 217.2h26.1l-51.5-223.9l17.7 10s13.1 37.7 23.3 66.9c7 20 26.2 33.2 47.4 32.6l29.3-.9c11.8-8.9 16.4-18 17-26.4c.3-5-.6-9.6-2-13.4c-7.5 10.7-21.3 23.5-44.5 24.3l-.5-16.7c28.4-.9 36.7-27.4 36.7-27.4c.9-2.9 3.3-5 6.3-5.7c2.9-.6 6 .5 8 2.8c0 0 14 16.4 12.6 37.2c-.5 7.7-3 16.1-9.2 24.5l18.9-.6l45-48c-69.5-46.6-55-96.4-43.9-146.8l-63.7-26.6c2.1 20.1 1.9 36.9 1.9 36.9l-16.7-.2s.6-39.5-7.7-68.1c-2.3-7.9-5-15.2-9.1-19.7c-44.2 33.7-31.6 97.8-31.6 97.8l-16.3 3.1s-7.7-41.4 9.7-78.9zm231.7 0l-55.7 46.9l33.6 18.6zM346.4 209.4s9.7.2 19.5 4.8c9.7 4.5 19.6 13.3 19.8 30.3c-53.7 4.1-39.3-35.1-39.3-35.1m10.9 171.1l17.8 81h28.2l-7.6-77.1z"/>',
-        'oni': '<path fill="currentColor" d="M483.1 32.5c-18.8 26.84-35 48.42-53.5 65.9c-24.3 23.1-52.8 38.7-94.5 49.3c-9.3 2.4-13.3 6.8-15 11.6c-1.8 4.9-1.3 10.9 1.7 16.1s7.8 9.4 14.5 10.8c6.8 1.4 15.5.2 26.7-7.1c35.3-23.3 66.8-48.4 88.8-77.3c15.8-20.75 26.8-43.41 31.3-69.3m-454.15.1c4.51 25.85 15.43 48.49 31.22 69.2c21.96 28.9 53.33 54 88.83 77.3c11 7.3 19.9 8.5 26.5 7.1c6.8-1.4 11.6-5.6 14.6-10.8c2.9-5.2 3.5-11.2 1.8-16.1c-1.9-4.8-5.8-9.2-15.1-11.6c-41.7-10.6-70.2-26.2-94.45-49.3c-18.48-17.48-34.65-39.03-53.4-65.84zm227.05 99c-24 0-43.4 2.1-59 6.2c5.5 4.1 9.5 9.4 11.8 15.2c3.8 10.4 2.3 21.9-2.9 31.2c-5.4 9.4-14.6 17.1-26.6 19.6c-11.4 2.4-24.9-.1-38.8-8.7c-2.4 11.2-3.5 24.3-3.5 39.5c0 47.2 6.1 69.5 12.5 86.9c5.1 14.6 11.1 26.9 12.9 45.6l45.2 7.9c-2.1-2-4.1-4-6.1-6l-2.5-2.7v-3.7c0-5.5 1.5-10.8 4.5-14.8c3.3-4 7.5-6.4 11.6-7.7c5.3-1.8 10.5-2.2 15.9-2.4v-16.3c-1.7 1.8-3.6 3.6-5.6 5.2c-4.8 3.8-10.4 7-17.4 7c-19.5 0-31.5-12.9-36.4-24.3c-3.2-7.9-4.2-15.4-4.6-19.4c-3.7-1.7-7.5-3.4-11-5.2l8-16.2c15.5 7.8 34.9 15.4 51 17.2c8 .8 15.1.3 20.5-1.8c5.5-2 9.4-5.2 12.4-11.3l8.1-16.1l8.1 16.1c3 6.1 6.9 9.3 12.2 11.3c5.5 2.1 12.7 2.6 20.7 1.8c16.1-1.8 35.5-9.4 51-17.2l8 16.2c-3.5 1.8-7.4 3.5-11.2 5.2c-.2 4-1.2 11.5-4.5 19.4c-5 11.4-16.8 24.3-36.3 24.3c-7 0-12.7-3.2-17.4-7c-2-1.6-4-3.4-5.6-5.2v16.3c5.3.2 10.6.6 15.8 2.4c4.2 1.3 8.3 3.7 11.5 7.7s4.7 9.3 4.7 14.8v3.7l-2.7 2.7l-6 6l45.3-7.9c1.7-18.7 7.7-31 12.9-45.6c6.3-17.4 12.5-39.7 12.5-86.9c0-15.2-1.2-28.3-3.7-39.5c-13.7 8.6-27.2 11.1-38.7 8.7c-12-2.5-21.3-10.2-26.5-19.6c-5.3-9.3-6.8-20.8-3-31.2c2.2-5.8 6.2-11.1 11.7-15.2c-15.5-4.1-35-6.2-58.8-6.2m-25 21.7l17.9 2.6c-4.6 30.1-16.6 52.9-34.4 66.5c-18 13.5-41 17.2-64.9 10.9l4.7-17.4c19.5 5.1 36.1 2.2 49.2-7.8c13.3-10.1 23.5-28 27.5-54.8m49.8 0c4 26.8 14.3 44.7 27.5 54.8c13.3 10 29.8 12.9 49.3 7.8l4.7 17.4c-23.8 6.3-47 2.6-64.8-10.9c-17.9-13.6-29.9-36.4-34.4-66.5zM88.86 212.7c-.14 12.3-.33 23.9.82 33.6c1.47 12.5 4.79 22.1 12.62 29.9c6.1 6.2 9 14.2 11.7 23s4.7 18.5 6.7 27.4c2 9 4 17.2 6.1 22.4c.9 2.4 1.8 3.8 2.3 4.4c3.8-.3 7.8-1.8 11.3-4.5c-2.1-6.6-4.9-13-7.9-21.2c-6.6-18.1-13.2-43.1-13.6-89.6c-3.2-3.8-6.3-7.6-9.4-11c-6.6-7-12.59-12.2-20.64-14.4m334.24 0c-8.1 2.2-14.1 7.4-20.8 14.4c-3 3.4-6.2 7.2-9.3 11c-.4 46.5-7 71.5-13.5 89.6c-3 8.2-5.9 14.6-7.9 21.2c3.5 2.7 7.5 4.2 11.2 4.5c.5-.6 1.3-2 2.3-4.4c2-5.2 4-13.4 6-22.4c2-8.9 4-18.5 6.7-27.4c2.8-8.8 5.7-16.8 11.8-23c7.9-7.8 11.2-17.4 12.7-29.9c1-9.7.8-21.3.8-33.6M256 291.5c-2.2 2.2-4.5 4.1-7 5.7v58.4h-9c-8 0-15.5.3-19.2 1.5c-1.8.7-2.7 1.3-2.9 1.8c-.1.1-.3.3-.4.5c6.9 6.8 13.6 13.3 19.9 18c7.1 5.4 13.6 8.2 18.6 8.2s11.3-2.8 18.6-8.2c6.2-4.7 13-11.2 19.7-18c0-.2-.2-.4-.2-.5c-.3-.5-1.1-1.1-3-1.8c-3.8-1.2-11.1-1.5-19.1-1.5h-9v-58.4c-2.5-1.6-4.9-3.5-7-5.7m-62 8.2c.3 8.3 3.8 14.9 8 14.9c3.5 0 6.6-4.9 7.6-11.5c-5.1-.8-10.5-1.9-15.6-3.4m124 0c-5.2 1.5-10.5 2.6-15.7 3.4c1 6.6 4 11.5 7.7 11.5c4.1 0 7.6-6.6 8-14.9m-155 76.4v2.5c0 5.9 1.9 12.6 5 19.7c1.9-3.3 3.3-6.5 4.1-9.7l-3.3-4.6zm186 0l-9.2 12.5c.8 3.2 2.3 6.4 4.2 9.7c3.1-7.1 5-13.8 5-19.7zm-151.7 16.5c-2.7.1-5.3.6-7.9 1.4c-4.5 15.3-15.4 28.5-27.9 40c-.1.1-.4.3-.5.4c3.1-1.7 6.4-3.3 9.4-5.2c15.6-9.8 29.1-21.9 37.7-32.5c-3.6-3.2-6.6-3.9-9.7-4.1zm116.3 0c-3.1.2-6.3.9-9.8 4.1c8.7 10.6 22 22.7 37.8 32.5c3 1.9 6.2 3.5 9.2 5.2c0-.1-.2-.3-.5-.4c-12.5-11.5-23.2-24.7-27.7-40c-2.8-.8-5.3-1.3-8-1.4zm-83.2 4.6l-3 4.3c-2.4 3.3-5 6.7-8 10.1h73.2c-3-3.4-5.8-6.8-8-10.1l-3-4.3l-6.3 1.1c-6 3.2-12.3 5.3-19.3 5.3s-13.5-2.1-19.5-5.3zm-28.5 31.4c-2.9 2.4-6 4.9-9.3 7.2c8.4 10.4 16.8 20.3 22.8 29.1l.1.1v.1c5 7.7 22.4 14.4 40.5 14.4s35.5-6.6 40.5-14.1c6.1-9.1 14.5-19.1 22.8-29.6c-3.2-2.3-6.3-4.8-9.2-7.2l-22.3 30l-5.7-1.2s-17-3.3-26.1-3.3c-9.2 0-26.2 3.3-26.2 3.3l-5.7 1.2zm23.1 1l6.9 9.1c5.6-1 14.7-2.6 24.1-2.6c9.3 0 18.5 1.6 24.1 2.6l6.7-9.1z"/>',
-        'rat': '<path fill="currentColor" d="M433.5 31.6c-8.5 0-15.1 6.58-15.1 14.81s6.6 14.81 15.1 14.81s15.1-6.58 15.1-14.81S442 31.6 433.5 31.6M267 59.05c6.6 15.84 17.1 18.03 31.1 24.77c-11.2 20.98-23.2 51.08-43.5 59.28c-64.7 26.1-98.7 58.3-112.3 98.7c-13.1 39-7 87.2 13.3 145.4c61.8 4.9 127.3 9.2 159.4 2.8c-1.3-4.4-5.8-7.5-8.6-9c-28.5-9.8-45.2-10.9-71.5-12l1.1-9.6c2.2-19.6.4-44.3-7.7-61.3c-4.1-8.5-9.5-14.9-16.5-18.8s-15.8-5.7-28.4-3.3l-3.2-17.8c13.5-2.4 29.4-.6 40.4 5.4c10.9 6.1 18.7 15.8 23.9 26.7c9.1 18.9 11.1 41.6 9.9 61.8c10 .6 18.9 1.6 26.8 2.9c19.2-30.7 37-60.4 39.5-90.7c-13.8-4-32.4-10.7-34.3-24.4c-2.7-19.6 3.6-45 19.3-55.5c-1 27.8-4.3 43.9-2.3 49.7c5.8 10.9 30.3 15.2 40.1 17.4v.1c17.4 4.8 31.9 7 34.8 25.6c18.2-29.5-14.4-45-36.2-54.5l-.1-5.8c-.3-23.5 5.5-39.4 13.5-53.1c8-13.6 17.7-25 26.9-43.2v-.1c-9.4-1.3-19.4-.1-27.1 1.3c5.7-19.9 23.2-23.73 38.6-16.1c5.9-8.3 13.4-18.83 24.9-29.96c-12.7-9.39-19.9-20.4-18.1-33.92c-28-3.4-57.4-4.45-78.6 9.84l-4-3.72c-15.7-17.87-60.9-12.3-51.1 11.11m67.9-4.17c4 7.92 14.9 12.95 29.2 13.88c-8 6.49-20.7 11.42-30.3 5.24c-7.3-4.71-3.7-13.07 1.1-19.12M129.4 364.6c-14.6 3.2-38.77 7-49.63 16c-8.5 7.4-15.03 19.8-16.19 31.4c-1.17 11.6 1.99 21.6 12.85 28.8C120 469.7 165 466.4 205.4 454.9c40.4-11.6 75.4-32.6 119.4-22.8c8.4 2.5 15.7 6.5 14.5 15.9c-.4 2.8-1.5 4.8-2.7 6.5c-9.7 10.8-30.9 17.7-33.6 21.5c-6.4 9.2 34.2 2.8 45-7.6c4.2-4.2 8.1-13 8.9-21.3s-1.3-15.3-4.9-18.3c-11.2-9.6-24.1-15.1-39.8-15.1c-15.7-.1-34 1.7-53.5 6.5c-39.1 9.6-83.6 27.5-127.4 18.6c-17-3.4-27.4-6.8-33.77-14.9c-3.22-4-4.39-10.6-2.48-15.4c7.45-15.2 28.15-17.8 40.95-20.5c-2.4-7.2-4.6-16.4-6.6-23.4"/>',
-        'fox-head': '<path fill="currentColor" d="M141.22 16.563c3.515 67.68 1 131.198-4.126 193.78l-23.625-12.312l14.374 41.595L66.5 215.47l53.03 54.093l-41.28 2.78c30.542 19.568 68.55 32.376 90.72 59.532c27.797 39.67 43.262 79.654 44.75 155.625c22.76 10.636 51.078 10.06 71.593 0c4.882-78.093 15.104-113.097 43.03-154.78c.038-.056.09-.102.126-.158c22.083-27.63 60.45-40.486 91.25-60.218l-41.25-2.78l53-54.095l-61.314 24.155l14.375-41.594l-22.25 11.626c-10.843-61.14-19.04-122.3-16.436-183.437c-28.406 44.014-51.705 99.365-63.78 150.5l-18.19-4.282c3.06-12.948 6.76-26.1 11.063-39.25c-17.632-2.987-35.196-3.496-52.812-1.125c4.92 12.803 9.39 26.1 13.28 40l-18 5.03C200.25 115.816 171.18 66.398 141.22 16.564zm46.75 244.375c9.412-.07 19.09 5.25 28.718 15.25c18.017 18.714 14.723 47.67-.907 70.53c2.77-40.466-15.15-63.874-51.905-72.5c7.7-8.95 15.788-13.218 24.094-13.28m126.593 0c7.47.056 14.662 3.535 21.375 10.75l-.688 3.25c-35.184 9.16-53.046 32.384-51.938 71.78c-14.707-22.86-16.835-51.816 1.938-70.53c10.03-10 19.902-15.32 29.313-15.25"/>'
-    };
-    // kind: 0 전사 · 1 궁수 · 2 마법사 · 3 멧돼지 · 4 도깨비 · 5 쥐떼 · 6 구미호
-    const KEY = ['broadsword', 'bow-arrow', 'wizard-face', 'boar', 'oni', 'rat', 'fox-head'];
-    const MON = '#6b4f3a';
-    const CREDIT = { ko: '아이콘: game-icons.net(Lorc, Delapouite 외) · CC BY 3.0', en: 'Icons: game-icons.net (Lorc, Delapouite et al.) · CC BY 3.0', url: 'https://game-icons.net' };
-    const imgs = new Map(), sprites = new Map();
-    let waiting = 0;
-    function icon(k, col) {
-        const id = k + col;
-        if (!imgs.has(id)) {
-            const im = new Image();
-            waiting++;
-            im.onload = im.onerror = () => { waiting--; sprites.clear(); };   // 다 받으면 토큰을 다시 만든다
-            im.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">' + GI[KEY[k]].replace(/currentColor/g, col) + '</svg>');
-            imgs.set(id, im);
+    const TYPE_COL = ['#5b6575', '#3b6fd8', '#f07a1a'];   // 디펜스 탑 색 = 판매점 색(일반 회색 · 2등 파랑 · 1등 주황)
+    const LV_COL = ['#ffffff', '#c7ccd6', '#f5b400'];     // 탑 받침 테두리: 1 흰 · 2 은 · 3 금
+    const WOOD = '#7a4a24', STEEL = '#e3e7ee', OUT = '#ffffff';
+
+    // 사람(12-22 다시 그림 — 사장님 "궁수 아이콘과 비교해 봐": 막대 사람 → 한 색으로 채운 실루엣).
+    // 원칙: 작은 머리 · 긴 다리 · 벌린 다리 · 몸 크기만 한 무기 · 활에는 걸린 화살. 팀 색 한 가지로 칠하고 바깥에만 흰 테두리(한 번에 — 안쪽에 흰 금이 생기지 않게).
+    // 좌표는 키 100 기준(발 밑 0, 위로 −), 그릴 때 h/100 로 줄인다.
+    function render(g, ops, col, u) {
+        const ow = 2.6 / u;   // 바깥 흰 테두리(화면 2.6px)
+        g.lineCap = 'round'; g.lineJoin = 'round';
+        const path = o => { g.beginPath(); if (o.c) g.arc(o.c[0], o.c[1], o.c[2], 0, 6.283); else if (o.q) { g.moveTo(o.q[0], o.q[1]); g.quadraticCurveTo(o.q[2], o.q[3], o.q[4], o.q[5]); } else { const pts = o.l || o.p; g.moveTo(pts[0], pts[1]); for (let i = 2; i < pts.length; i += 2) g.lineTo(pts[i], pts[i + 1]); if (o.p) g.closePath(); } };
+        for (const o of ops) {   // 1) 흰 테두리
+            if (o.nol) continue;
+            path(o); g.strokeStyle = OUT; g.fillStyle = OUT;
+            if (o.c || o.p) { g.lineWidth = ow * 2; g.stroke(); g.fill(); } else { g.lineWidth = o.w + ow * 2; g.stroke(); }
         }
-        return imgs.get(id);
+        for (const o of ops) {   // 2) 색
+            path(o); const c = o.col || col; g.strokeStyle = c; g.fillStyle = c;
+            if (o.c || o.p) g.fill(); else { g.lineWidth = o.w; g.stroke(); }
+        }
     }
-    // 토큰 한 장(캔버스). px = 화면 지름. col = 팀 색(몬스터는 무시). 같은 것은 한 번만 그린다
-    function sprite(k, col, px) {
-        const dpr = window.devicePixelRatio || 1, id = k + '|' + col + '|' + px + '|' + dpr;
-        if (sprites.has(id)) return sprites.get(id);
-        const S = Math.ceil((px + 4) * dpr), c = document.createElement('canvas');
-        c.width = c.height = S;
-        const g = c.getContext('2d'), m = S / 2, r = px / 2 * dpr, mon = k >= 3;
-        g.beginPath();
-        if (k === 0) { const q = r * 0.86, cr = r * 0.3; g.moveTo(m - q + cr, m - q); g.arcTo(m + q, m - q, m + q, m + q, cr); g.arcTo(m + q, m + q, m - q, m + q, cr); g.arcTo(m - q, m + q, m - q, m - q, cr); g.arcTo(m - q, m - q, m + q, m - q, cr); g.closePath(); }
-        else if (k === 1) { const q = r * 1.08; g.moveTo(m, m - q); g.lineTo(m + q, m); g.lineTo(m, m + q); g.lineTo(m - q, m); g.closePath(); }
-        else g.arc(m, m, r, 0, 6.283);
-        g.fillStyle = mon ? '#fffaf0' : col; g.fill();
-        g.lineWidth = Math.max(1.5, 1.5 * dpr); g.strokeStyle = mon ? MON : '#ffffff'; g.stroke();
-        const im = icon(k, mon ? MON : '#ffffff'), z = r * (k === 1 ? 1.2 : 1.36);
-        if (im.complete && im.naturalWidth) g.drawImage(im, m - z / 2, m - z / 2, z, z);
-        if (!waiting) sprites.set(id, c);
-        return c;
+    // ── 관절(12-22 — 사장님 "관절이 너무 없어서 어색"): 팔꿈치 · 무릎은 두 마디 역운동학(IK, 코사인 법칙)으로 손 · 발 자리에서 구한다.
+    // 걷기는 접지 → 내려앉음 → 지나감 → 올라섬 네 자세를 한 위상(walk)으로 돌린다: 다리가 벌어질 때 몸이 가장 낮고 모일 때 가장 높다, 팔은 다리와 엇갈려 흔든다.
+    // 공격은 준비(뒤로 당김) → 타격 → 마무리(되돌아옴) 세 토막(atk 0~1).
+    function ik(a, b, L1, L2, bend) {   // a: 어깨 · 엉덩이, b: 손 · 발 목표 → 팔꿈치 · 무릎
+        const dx = b[0] - a[0], dy = b[1] - a[1], d = Math.max(Math.abs(L1 - L2) + 0.01, Math.min(L1 + L2 - 0.01, Math.hypot(dx, dy)));
+        const base = Math.atan2(dy, dx), off = Math.acos(Math.max(-1, Math.min(1, (L1 * L1 + d * d - L2 * L2) / (2 * L1 * d))));
+        const ang = base + bend * off, j = [a[0] + Math.cos(ang) * L1, a[1] + Math.sin(ang) * L1];
+        const r = Math.hypot(dx, dy) > L1 + L2 ? [a[0] + Math.cos(base) * (L1 + L2), a[1] + Math.sin(base) * (L1 + L2)] : b;   // 닿지 않으면 뻗은 끝
+        const ang2 = Math.atan2(r[1] - j[1], r[0] - j[0]);
+        return [j, [j[0] + Math.cos(ang2) * L2, j[1] + Math.sin(ang2) * L2]];
     }
-    // 크게 보기(설명 줄 · 고른 탑) — <svg> 글
-    const svg = (k, col, size) => '<svg viewBox="0 0 512 512" width="' + (size || 20) + '" height="' + (size || 20) + '" aria-hidden="true" style="vertical-align:-4px">' + GI[KEY[k]].replace(/currentColor/g, col || (k >= 3 ? MON : 'currentColor')) + '</svg>';
-    window.LottangArt = { sprite, svg, CREDIT, MON };
+    const lerp = (p, q, f) => [p[0] + (q[0] - p[0]) * f, p[1] + (q[1] - p[1]) * f];
+    const ease = f => f < 0.5 ? 2 * f * f : 1 - 2 * (1 - f) * (1 - f);
+    // 열쇠 자세 사이를 잇는다: keys = [[시점, 값], …] (값은 [x, y, 덤…])
+    function key(keys, t) {
+        for (let i = 1; i < keys.length; i++) if (t <= keys[i][0]) { const [t0, v0] = keys[i - 1], [t1, v1] = keys[i], f = ease((t - t0) / (t1 - t0 || 1)); return v0.map((v, j) => v + (v1[j] - v) * f); }
+        return keys[keys.length - 1][1];
+    }
+    function person(g, kind, h, col, st) {
+        const u = h / 100, ph = st.walk || 0, atk = st.atk || 0, mv = !!st.moving, t = st.t || 0, run = !!st.run && mv;
+        const aim = Math.max(-1.1, Math.min(1.1, st.aim || 0));   // 표적 쪽 각도(화면, 얼굴 쪽 기준 — 음수 위 · 양수 아래)
+        const rot = (p, c, a) => { const x = p[0] - c[0], y = p[1] - c[1]; return [c[0] + x * Math.cos(a) - y * Math.sin(a), c[1] + x * Math.sin(a) + y * Math.cos(a)]; };
+        g.save(); g.scale(u, u);
+        const ops = [];
+        // 공격 열쇠 자세: [손 x, 손 y, 몸 기울기, 칼 · 지팡이 각]
+        let pose = null;
+        if (kind === 0) pose = key([[0, [12, 14, 0, -1.25]], [0.35, [-6, -24, -5, -2.7]], [0.55, [26, 6, 7, 0.5]], [1, [12, 14, 0, -1.25]]], atk > 0 ? atk : 0);
+        if (kind === 2) pose = key([[0, [14, 18, 0, 0]], [0.4, [8, -8, -4, -0.25]], [0.6, [24, 4, 6, 0.35]], [1, [14, 18, 0, 0]]], atk > 0 ? atk : 0);
+        const lean = (kind === 1 ? -5 - (atk > 0 && atk < 0.7 ? atk / 0.7 * 4 : 0) : pose ? pose[2] : 0) + (run ? 11 : mv ? 3 : 0) + aim * 5;   // 달리면 앞으로 숙이고, 위를 겨누면 뒤로 젖힌다
+        // 걷기: 위상 하나로 두 발. 걷지 않을 때는 벌려 서서 숨쉬기만
+        const breathe = mv ? 0 : Math.sin(t * 2.2) * 0.8;
+        const bob = mv ? -(run ? 4.5 : 2.8) * Math.cos(2 * ph) : breathe;   // 지나갈 때(다리 모임) 높고, 접지(다리 벌어짐) 때 낮다
+        const hip = [0, -44 + bob], chest = [lean * 0.9 + 1, -74 + bob], neck = [lean * 1.1 + 1, -78 + bob], head = [lean * 1.25 + Math.cos(aim) * 1.5 - 1.5, -88 + bob + (mv ? Math.cos(2 * ph) * 0.6 : 0) + Math.sin(aim) * 3];   // 고개도 표적 쪽으로
+        const stance = kind === 0 ? 11 : kind === 1 ? 10 : 7;
+        const foot = i => {
+            if (!mv) return [i ? stance + (kind === 0 && atk > 0.35 && atk < 0.8 ? 6 : 0) : -stance, 0];
+            const p = ph + i * Math.PI;
+            return run ? [hip[0] + 3 + 21 * Math.sin(p), -14 * Math.max(0, Math.cos(p))] : [hip[0] + 15 * Math.sin(p), -8 * Math.max(0, Math.cos(p))];   // 앞으로 나가는 발은 들린다(달리면 보폭 · 들림이 크다)
+        };
+        const leg = i => { const f = foot(i), [k, a] = ik(hip, f, 23, 23, -1); return { k, a }; };   // 무릎은 앞으로
+        const L = [leg(0), leg(1)];
+        const legOps = (l, i) => { ops.push({ l: [hip[0], hip[1], l.k[0], l.k[1]], w: 9.5 }); ops.push({ l: [l.k[0], l.k[1], l.a[0], l.a[1]], w: 8 }); ops.push({ l: [l.a[0], l.a[1], l.a[0] + 7, l.a[1] + (mv && i === 0 ? 0 : 0.5)], w: 6 }); };
+        const sh = chest;
+        // 팔(두 마디): 손 목표에서 팔꿈치를 구한다. 팔꿈치는 아래 · 뒤로 접힌다
+        const arm = (hand, bend) => { const [e, w] = ik(sh, hand, 17, 16, bend == null ? 1 : bend); ops.push({ l: [sh[0], sh[1], e[0], e[1]], w: 7.5 }); ops.push({ l: [e[0], e[1], w[0], w[1]], w: 6.5 }); ops.push({ c: [w[0], w[1], 3.6] }); return w; };
+        const swing = mv ? Math.sin(ph) * (run ? 1.8 : 1) : 0;   // 팔은 다리와 엇갈려(달리면 크게)
+        // 뒤쪽부터: 뒷다리 · 뒷팔 · 몸통 · 앞다리 · 앞팔 · 머리 · 무기
+        if (kind !== 2) legOps(L[1], 1);
+        if (kind === 0) arm([sh[0] + 6 - swing * 6, sh[1] + 18]);   // 방패 팔(앞으로 든다 — 방패는 앞에 그림)
+        else if (kind === 1) { /* 활 팔은 아래 */ }
+        else arm(atk > 0.3 && atk < 0.8 ? [sh[0] + 18, sh[1] + 2] : [sh[0] - 8 - swing * 10, sh[1] + 28], 1);   // 마법사: 걸을 땐 흔들고, 주문 땐 손바닥을 앞으로
+        if (kind === 2) {   // 긴 옷: 자락이 두 발을 따라 흔들리고 조금 늦게 따라온다
+            const f0 = foot(0), f1 = foot(1), lag = mv ? Math.sin(ph - 0.6) * 4 : Math.sin(t * 2) * 1;
+            ops.push({ p: [sh[0] - 8, sh[1] - 1, sh[0] + 8, sh[1] - 1, Math.max(f0[0], f1[0]) + 9 + lag, -3, (f0[0] + f1[0]) / 2 + lag, 0, Math.min(f0[0], f1[0]) - 10 + lag, -3] });
+            ops.push({ l: [f0[0], f0[1] - 2, f0[0] + 6, f0[1] - 1], w: 6 }, { l: [f1[0], f1[1] - 2, f1[0] + 6, f1[1] - 1], w: 6 });
+        } else ops.push({ p: [sh[0] - 7.5, sh[1] - 1, sh[0] + 7.5, sh[1] - 1, hip[0] + 5.5, hip[1] + 2, hip[0] - 5.5, hip[1] + 2] });
+        if (kind !== 2) legOps(L[0], 0);
+        if (kind === 1) {   // 궁수: 활 손은 어깨 높이로 뻗고, 당기는 손은 시위를 뺨까지(0~0.7) → 놓으면 뒤로 튕긴다(0.7~0.85) → 다시 건다
+            const B = [sh[0] + 31, sh[1] - 3 + (atk > 0.7 && atk < 0.85 ? -3 : 0)];
+            const D = atk > 0 ? key([[0, [21, -3]], [0.7, [-1, -7]], [0.8, [-8, -10]], [1, [21, -3]]], atk) : [21 - 3, -3 + swing * 0.5];
+            const draw = rot([sh[0] + D[0], sh[1] + D[1]], sh, aim);
+            const bw = arm(rot(B, sh, aim), 1), dw = arm(draw, 1);   // 표적 쪽으로 팔 · 활을 돌린다(위 · 아래 · 대각선)
+            const T = rot([bw[0] - 12, bw[1] - 40], bw, aim), Bt = rot([bw[0] - 12, bw[1] + 40], bw, aim), C = rot([bw[0] + 12 + (bw[0] - dw[0]) / 34 * 8, bw[1]], bw, aim);
+            ops.push({ q: [T[0], T[1], C[0], C[1], Bt[0], Bt[1]], w: 6 });
+            ops.push({ l: [T[0], T[1], dw[0], dw[1], Bt[0], Bt[1]], w: 1.4, nol: true, col: '#1f2937' });
+            if (atk === 0 || atk < 0.7) { const ad = [Math.cos(aim), Math.sin(aim)], tipA = [bw[0] + ad[0] * 18, bw[1] + ad[1] * 18]; ops.push({ l: [dw[0], dw[1], tipA[0], tipA[1]], w: 3 }); ops.push({ p: [tipA[0] + ad[0] * 9, tipA[1] + ad[1] * 9, tipA[0] - ad[1] * 5, tipA[1] + ad[0] * 5, tipA[0] + ad[1] * 5, tipA[1] - ad[0] * 5] }); }
+        } else if (kind === 0) {   // 전사: 칼 손(앞에 세워 든 칼 → 머리 뒤로 → 앞으로 내리침 → 제자리)
+            const aw = atk > 0.3 ? aim * 0.7 : 0, hand = arm(rot([sh[0] + pose[0] + swing * 3, sh[1] + pose[1]], sh, aw), 1);   // 내리치는 방향도 표적 쪽으로
+            const a = pose[3] + aw, sd = [Math.cos(a), Math.sin(a)];
+            ops.push({ l: [hand[0] - sd[0] * 7, hand[1] - sd[1] * 7, hand[0] + sd[0] * 56, hand[1] + sd[1] * 56], w: 6 });
+            ops.push({ l: [hand[0] + sd[1] * 9, hand[1] - sd[0] * 9, hand[0] - sd[1] * 9, hand[1] + sd[0] * 9], w: 5 });
+            ops.push({ c: [sh[0] + 13 - swing * 5, sh[1] + 16, 14] });   // 방패
+            ops.push({ c: [sh[0] + 13 - swing * 5, sh[1] + 16, 4.5], col: OUT, nol: true });
+            if (atk > 0.4 && atk < 0.62) ops.push({ q: [hand[0] - 20, hand[1] - 50, hand[0] + 40, hand[1] - 30, hand[0] + 50, hand[1] + 20], w: 2.5, nol: true, col: 'rgba(255,255,255,.75)' });   // 칼바람 자국
+        } else {   // 마법사: 지팡이 손(올림 → 앞으로 내밈), 지팡이는 손에서 위아래로
+            const am = atk > 0.3 ? aim * 0.6 : 0, hand = arm(rot([sh[0] + pose[0] + swing * 3, sh[1] + pose[1]], sh, am), 1), a = pose[3] + am;
+            const up = [Math.sin(a), -Math.cos(a)];
+            const top = [hand[0] + up[0] * 52, hand[1] + up[1] * 52], bot = [hand[0] - up[0] * 38, hand[1] - up[1] * 38];
+            ops.push({ l: [bot[0], bot[1], top[0], top[1]], w: 5 });
+            const glow = 1 + (atk > 0.35 && atk < 0.75 ? 1.4 : 0) + Math.sin(t * 4) * 0.1;
+            ops.push({ c: [top[0], top[1] - 4, 9 * glow], col: 'rgba(255,176,46,.35)', nol: true });
+            ops.push({ c: [top[0], top[1] - 4, 6.5], col: '#ffb02e' });
+        }
+        // 목 · 머리(작게) + 머리 장식
+        ops.push({ l: [chest[0], chest[1], neck[0], neck[1]], w: 6 });
+        ops.push({ c: [head[0], head[1], 9] });
+        if (kind === 2) { const sway = mv ? Math.sin(ph - 1) * 3 : Math.sin(t * 2) * 1; ops.push({ p: [head[0] - 16, head[1] - 3, head[0] + 14, head[1] - 3, head[0] - 2 + sway * 0.4, head[1] - 22, head[0] - 12 + sway, head[1] - 34] }); }   // 고깔모자(끝이 늦게 흔들린다)
+        if (kind === 0) ops.push({ p: [head[0] - 10, head[1] - 2, head[0] - 9, head[1] - 10, head[0], head[1] - 13, head[0] + 9, head[1] - 10, head[0] + 10, head[1] - 2, head[0] + 4, head[1] - 4, head[0] - 4, head[1] - 4] });   // 투구
+        render(g, ops, col, u);
+        g.restore();
+    }
+    function legs4(g, cx, cy, w, len, walk, moving, col) {   // 네 발 짐승의 다리
+        g.lineCap = 'round'; g.lineWidth = Math.max(1.4, len * 0.28); g.strokeStyle = col;
+        [-0.38, -0.18, 0.2, 0.4].forEach((p, i) => { const a = moving ? Math.sin(walk + (i % 2 ? Math.PI : 0)) * 0.5 : 0; g.beginPath(); g.moveTo(cx + p * w, cy); g.lineTo(cx + p * w + Math.sin(a) * len, cy + Math.cos(a) * len); g.stroke(); });
+    }
+    function beast(g, kind, h, st) {
+        const s = h / 24, walk = st.walk || 0, moving = st.moving, t = st.t || 0;
+        const bob = moving ? Math.abs(Math.sin(walk)) * 1.2 * s : 0;
+        if (kind === 5) {   // 쥐: 작은 몸 · 긴 꼬리
+            const by = -5 * s - bob;
+            g.lineWidth = 1.6 * s; g.strokeStyle = '#c9a6a0'; g.beginPath(); g.moveTo(-6 * s, by); g.quadraticCurveTo(-12 * s, by - 6 * s + Math.sin(t * 8) * 2 * s, -15 * s, by - 2 * s); g.stroke();
+            legs4(g, 0, by + 2 * s, 10 * s, 3 * s, walk * 1.6, moving, '#6e5b4e');
+            g.beginPath(); g.ellipse(0, by, 7 * s, 4.5 * s, 0, 0, 6.283); g.fillStyle = '#8c7766'; g.fill(); g.lineWidth = 1.5; g.strokeStyle = OUT; g.stroke();
+            g.beginPath(); g.ellipse(7 * s, by - 1 * s, 3.6 * s, 3 * s, -0.3, 0, 6.283); g.fillStyle = '#8c7766'; g.fill(); g.stroke();
+            g.beginPath(); g.arc(6 * s, by - 4 * s, 1.8 * s, 0, 6.283); g.fillStyle = '#e8b4b0'; g.fill();
+            g.beginPath(); g.arc(9 * s, by - 1.6 * s, 0.8 * s, 0, 6.283); g.fillStyle = '#111'; g.fill();
+            return;
+        }
+        if (kind === 3) {   // 멧돼지: 큰 몸 · 엄니 · 갈기
+            const by = -9 * s - bob;
+            legs4(g, 0, by + 4 * s, 18 * s, 5 * s, walk, moving, '#3e271b');
+            g.beginPath(); g.ellipse(0, by, 10 * s, 6.5 * s, 0, 0, 6.283); g.fillStyle = '#5b3a29'; g.fill(); g.lineWidth = 1.5; g.strokeStyle = OUT; g.stroke();
+            g.lineWidth = 1.6 * s; g.strokeStyle = '#2a1a12'; for (let i = -6; i <= 4; i += 2.5) { g.beginPath(); g.moveTo(i * s, by - 6 * s); g.lineTo((i - 1) * s, by - 9 * s); g.stroke(); }
+            g.beginPath(); g.moveTo(8 * s, by - 4 * s); g.lineTo(15 * s, by + 1 * s); g.lineTo(13 * s, by + 4 * s); g.lineTo(7 * s, by + 4 * s); g.closePath(); g.fillStyle = '#5b3a29'; g.fill(); g.lineWidth = 1.5; g.strokeStyle = OUT; g.stroke();
+            g.lineWidth = 1.6 * s; g.strokeStyle = '#fffaf0'; g.beginPath(); g.moveTo(13 * s, by + 3 * s); g.quadraticCurveTo(16 * s, by + 2 * s, 15.5 * s, by - 1 * s); g.stroke();
+            g.beginPath(); g.arc(10.5 * s, by - 1 * s, 0.9 * s, 0, 6.283); g.fillStyle = '#ff5d5d'; g.fill();
+            return;
+        }
+        if (kind === 4) {   // 도깨비: 붉은 덩치(같은 실루엣 방식) · 흰 뿔 · 어깨에 멘 방망이
+            const u = h / 100, sw = moving ? Math.sin(walk) : 0, b = moving ? Math.abs(Math.cos(walk)) * 2.5 : 0, col = '#d6453a';
+            g.save(); g.scale(u, u);
+            const hip = [0, -44 - b], sh = [0, -74 - b], hd = [2, -86 - b], ops = [];
+            const leg = a => [hip[0], hip[1], hip[0] + Math.sin(a) * 22, hip[1] + Math.cos(a) * 22, hip[0] + Math.sin(a) * 44, hip[1] + Math.cos(a) * 44];
+            ops.push({ l: leg(-0.32 - sw * 0.4), w: 12 }, { l: leg(0.32 + sw * 0.4), w: 12 });
+            ops.push({ p: [sh[0] - 13, sh[1] - 2, sh[0] + 13, sh[1] - 2, hip[0] + 9, hip[1] + 2, hip[0] - 9, hip[1] + 2] });
+            const ca = -1.1 + Math.sin(t * 3) * 0.2, hand = [sh[0] + Math.cos(ca) * 20 + 8, sh[1] + Math.sin(ca) * 20 + 6];
+            ops.push({ l: [sh[0] + 6, sh[1], hand[0], hand[1]], w: 9 }, { l: [sh[0] - 6, sh[1] + 2, sh[0] - 14, sh[1] + 26], w: 9 });
+            ops.push({ l: [hand[0], hand[1], hand[0] - 14, hand[1] - 34], w: 11, col: WOOD });
+            ops.push({ c: [hd[0], hd[1], 12] });
+            ops.push({ p: [hd[0] - 9, hd[1] - 6, hd[0] - 15, hd[1] - 24, hd[0] - 4, hd[1] - 10], col: '#fffaf0' }, { p: [hd[0] + 7, hd[1] - 8, hd[0] + 15, hd[1] - 24, hd[0] + 12, hd[1] - 5], col: '#fffaf0' });
+            ops.push({ c: [hd[0] + 5, hd[1] - 1, 2.6], col: '#ffd34d', nol: true });
+            render(g, ops, col, u);
+            g.restore();
+            return;
+        }
+        if (kind === 6) {   // 구미호: 주황 몸 · 꼬리 아홉
+            const by = -9 * s - bob;
+            for (let i = 0; i < 9; i++) {
+                const a = Math.PI + (i - 4) * 0.16 + Math.sin(t * 3 + i) * 0.06, L = 13 * s;
+                const ex = -8 * s + Math.cos(a) * L, ey = by - 2 * s + Math.sin(a) * L - 4 * s;
+                g.lineCap = 'round'; g.lineWidth = 3 * s; g.strokeStyle = '#f08a24'; g.beginPath(); g.moveTo(-7 * s, by); g.quadraticCurveTo(-11 * s, by - 2 * s, ex, ey); g.stroke();
+                g.lineWidth = 3 * s; g.strokeStyle = '#fff6e6'; g.beginPath(); g.moveTo(ex, ey); g.lineTo(ex - Math.cos(a) * -1.5 * s, ey - Math.sin(a) * -1.5 * s); g.stroke();
+            }
+            legs4(g, 0, by + 3 * s, 14 * s, 6 * s, walk, moving, '#b85c12');
+            g.beginPath(); g.ellipse(0, by, 9 * s, 5 * s, 0, 0, 6.283); g.fillStyle = '#f08a24'; g.fill(); g.lineWidth = 1.5; g.strokeStyle = OUT; g.stroke();
+            g.beginPath(); g.moveTo(7 * s, by - 3 * s); g.lineTo(9 * s, by - 10 * s); g.lineTo(11 * s, by - 5 * s); g.lineTo(15 * s, by - 2 * s); g.lineTo(9 * s, by + 2 * s); g.closePath(); g.fillStyle = '#f08a24'; g.fill(); g.stroke();
+            g.beginPath(); g.arc(11 * s, by - 3 * s, 0.9 * s, 0, 6.283); g.fillStyle = '#111'; g.fill();
+        }
+    }
+    function castle(g, h, st) {
+        const s = h / 24, t = st.t || 0;
+        g.lineJoin = 'round';
+        const body = () => { g.beginPath(); g.moveTo(-10 * s, 0); g.lineTo(-10 * s, -14 * s); for (let i = 0; i < 5; i++) { const x = -10 * s + i * 5 * s; g.lineTo(x, -17 * s); g.lineTo(x + 2.5 * s, -17 * s); g.lineTo(x + 2.5 * s, -14 * s); g.lineTo(x + 5 * s, -14 * s); } g.lineTo(10 * s, 0); g.closePath(); };
+        body(); g.lineWidth = 3; g.strokeStyle = OUT; g.stroke(); g.fillStyle = '#4b5563'; g.fill();
+        g.fillStyle = '#374151'; g.fillRect(-3 * s, -14 * s, 6 * s, -6 * s); g.fillRect(-4 * s, -20 * s, 8 * s, 2 * s);
+        g.beginPath(); g.arc(0, -4 * s, 3.2 * s, Math.PI, 0); g.lineTo(3.2 * s, 0); g.lineTo(-3.2 * s, 0); g.closePath(); g.fillStyle = '#1f2937'; g.fill();
+        g.lineWidth = 1.2 * s; g.strokeStyle = '#e5e7eb'; g.beginPath(); g.moveTo(0, -20 * s); g.lineTo(0, -27 * s); g.stroke();
+        g.beginPath(); g.moveTo(0, -27 * s); g.quadraticCurveTo(4 * s, -26 * s + Math.sin(t * 5) * s, 7 * s, -25 * s); g.lineTo(0, -23 * s); g.closePath(); g.fillStyle = '#ff2d3f'; g.fill();
+    }
+    // 디펜스 탑 받침(판매점 색 · 단계 테두리) — 사람은 그 위에 선다
+    function plinth(g, x, y, w, col, lv) {
+        g.save(); g.translate(x, y);
+        g.beginPath(); g.roundRect(-w / 2, -w * 0.22, w, w * 0.44, w * 0.14);
+        g.fillStyle = 'rgba(0,0,0,.25)'; g.fill();
+        g.beginPath(); g.roundRect(-w / 2, -w * 0.3, w, w * 0.4, w * 0.14);
+        g.fillStyle = col; g.fill(); g.lineWidth = lv > 1 ? 3 : 1.5; g.strokeStyle = LV_COL[(lv || 1) - 1]; g.stroke();
+        g.restore();
+    }
+    function draw(g, kind, x, y, h, col, st) {
+        st = st || {};
+        g.save(); g.translate(x, y);
+        if (kind !== 7 && (st.face || 1) < 0) g.scale(-1, 1);
+        if (kind <= 2) person(g, kind, h, col, st);
+        else if (kind === 7) castle(g, h, st);
+        else beast(g, kind, h, st);
+        g.restore();
+    }
+    // 글 속 작은 그림(설명 · 아래 칸): 서 있는 모습 한 장을 <img> 로
+    const imgs = new Map();
+    function html(kind, col, size) {
+        size = size || 24;
+        const id = kind + '|' + col + '|' + size;
+        if (!imgs.has(id)) {
+            const d = 2, c = document.createElement('canvas'); c.width = c.height = size * d;
+            const g = c.getContext('2d'); g.scale(d, d);
+            const h = kind >= 3 && kind !== 4 ? size * 0.95 : size * 0.8;
+            draw(g, kind, size / 2 - (kind === 3 || kind === 6 ? size * 0.05 : 0), size * (kind === 7 ? 0.95 : 0.92), h, col || '#2f6bff', { atk: kind === 1 ? 0.5 : 0 });
+            imgs.set(id, c.toDataURL());
+        }
+        return '<img src="' + imgs.get(id) + '" width="' + size + '" height="' + size + '" alt="" style="vertical-align:-6px">';
+    }
+    window.LottangArt = { draw, plinth, html, TYPE_COL };
 })();
