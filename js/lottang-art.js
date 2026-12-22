@@ -1,7 +1,7 @@
 /* 로땅 전투 그림 — 선과 도형으로 직접 그리는 움직이는 사람 · 몬스터 · 성(2026-12-22 사장님:
  * "아이콘으로 하지 말고, 궁수 아이콘처럼 간단한 사람 형태이되 움직이게"). 바깥 그림 파일 · 아이콘을 쓰지 않는다(출처 표기 없음).
  *   사람: 팀 색 한 가지로 채운 실루엣(바깥 흰 테두리 — 어느 지도 위에서도 보이게). 걸으면 다리가 번갈아 움직이고 몸이 들썩인다.
- *     전사 = 머리 위로 든 큰 칼 + 둥근 방패(공격 때 내리친다) · 궁수 = 몸만 한 활 + 걸린 화살(공격 때 시위를 당겼다 놓는다) · 마법사 = 고깔모자 + 긴 옷 + 지팡이 끝 구슬(공격 때 빛난다)
+ *     전사 = 머리 위로 든 큰 칼 + 둥근 방패(공격 때 내리친다) · 궁수 = 몸만 한 활 + 걸린 화살(공격 때 시위를 당겼다 놓는다) · 마법사 = 고깔모자 + 긴 옷 + 지팡이 끝 푸른 구슬(공격 때 번개를 모은다)
  * draw(g, kind, x, y, h, col, st): (x, y) = 발 밑, h = 키(px). st = { walk: 걸음 위상, moving, run: 달리기, face: 1 오른쪽 · −1 왼쪽, aim: 표적 쪽 각(화면, 음수 위), atk: 0~1 공격 동작, t: 초 }
  * kind: 0 전사 · 1 궁수 · 2 마법사 · 3 멧돼지 · 4 도깨비 · 5 쥐 · 6 구미호 · 7 성
  */
@@ -13,7 +13,7 @@
     // 원칙: 작은 머리 · 긴 다리 · 벌린 다리 · 몸 크기만 한 무기 · 활에는 걸린 화살. 팀 색 한 가지로 칠하고 바깥에만 흰 테두리(한 번에 — 안쪽에 흰 금이 생기지 않게).
     // 좌표는 키 100 기준(발 밑 0, 위로 −), 그릴 때 h/100 로 줄인다.
     function render(g, ops, col, u) {
-        const ow = 2.6 / u;   // 바깥 흰 테두리(화면 2.6px)
+        const ow = Math.min(2.6, 100 * u * 0.05) / u;   // 바깥 흰 테두리(화면 2.6px, 작게 그릴 때는 키의 5%)
         g.lineCap = 'round'; g.lineJoin = 'round';
         const path = o => { g.beginPath(); if (o.c) g.arc(o.c[0], o.c[1], o.c[2], 0, 6.283); else if (o.q) { g.moveTo(o.q[0], o.q[1]); g.quadraticCurveTo(o.q[2], o.q[3], o.q[4], o.q[5]); } else { const pts = o.l || o.p; g.moveTo(pts[0], pts[1]); for (let i = 2; i < pts.length; i += 2) g.lineTo(pts[i], pts[i + 1]); if (o.p) g.closePath(); } };
         for (const o of ops) {   // 1) 흰 테두리
@@ -106,8 +106,9 @@
             const top = [hand[0] + up[0] * 52, hand[1] + up[1] * 52], bot = [hand[0] - up[0] * 38, hand[1] - up[1] * 38];
             ops.push({ l: [bot[0], bot[1], top[0], top[1]], w: 5 });
             const glow = 1 + (atk > 0.35 && atk < 0.75 ? 1.4 : 0) + Math.sin(t * 4) * 0.1;
-            ops.push({ c: [top[0], top[1] - 4, 9 * glow], col: 'rgba(255,176,46,.35)', nol: true });
-            ops.push({ c: [top[0], top[1] - 4, 6.5], col: '#ffb02e' });
+            ops.push({ c: [top[0], top[1] - 4, 9 * glow], col: 'rgba(127,211,255,.4)', nol: true });   // 천둥을 모으는 푸른 구슬
+            ops.push({ c: [top[0], top[1] - 4, 6.5], col: '#7fd3ff' });
+            if (atk > 0.35 && atk < 0.75) ops.push({ l: [top[0] - 6, top[1] - 14, top[0] + 2, top[1] - 8, top[0] - 3, top[1] - 4, top[0] + 6, top[1] + 4], w: 2.2, nol: true, col: '#ffffff' });   // 구슬 둘레 작은 번개
         }
         // 목 · 머리(작게) + 머리 장식
         ops.push({ l: [chest[0], chest[1], neck[0], neck[1]], w: 6 });

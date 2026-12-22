@@ -127,7 +127,7 @@
                         u.cd = ut.cd;
                         u.atk = 0.35; u.face = v.x >= u.x ? 1 : -1;
                         if (u.k === 0) hit(u, v, ut.dmg);   // 전사: 칼을 내리치는 순간
-                        else B.shots.push({ k: u.k, src: u, tm: u.tm, x0: u.x, y0: u.y - 0.25, tg: v, tx: v.x, ty: v.y, p: 0, dur: d / (u.k === 1 ? 6 : 3.5) + 0.05 });   // 궁수 화살 · 마법사 불덩이는 날아가 닿을 때 맞는다
+                        else B.shots.push({ k: u.k, src: u, tm: u.tm, x0: u.x, y0: u.y - 0.25, tg: v, tx: v.x, ty: v.y, p: 0, dur: u.k === 1 ? d / 6 + 0.05 : 0.18 });   // 궁수 화살은 날아가 닿을 때, 마법사 천둥은 0.18초 모았다가 표적 위 하늘에서 내리친다
                     }
                 } else {
                     // 전사는 두 블록(칸 사이 √3 × 2) 안의 적에게는 달려든다
@@ -157,14 +157,14 @@
             }
         }
         B.met = B.met.filter(m => !m.done);
-        // 날아가는 화살 · 불덩이: 표적을 따라가 닿으면 맞는다(표적이 먼저 쓰러지면 그 자리에 떨어진다)
+        // 날아가는 화살 · 모으는 천둥: 표적을 따라가 닿으면(천둥은 0.18초 뒤) 맞는다(표적이 먼저 쓰러지면 그 자리에)
         for (const sh of B.shots) {
             if (sh.tg.hp > 0) { sh.tx = sh.tg.x; sh.ty = sh.tg.y; }
             sh.p += dt / sh.dur;
             if (sh.p >= 1 && !sh.done) {
                 sh.done = 1;
                 const ut = UT[sh.k];
-                if (sh.k === 2) { near(sh.tx, sh.ty, ut.aoe, w => { if (w.tm !== sh.tm && w.hp > 0 && (w.x - sh.tx) ** 2 + (w.y - sh.ty) ** 2 <= ut.aoe ** 2) hit(sh.src, w, ut.dmg); }); B.fx.push({ t: 'boom', x: sh.tx, y: sh.ty, r: ut.aoe, c: '#f07a1a', l: 0.35, L: 0.35 }); }
+                if (sh.k === 2) { near(sh.tx, sh.ty, ut.aoe, w => { if (w.tm !== sh.tm && w.hp > 0 && (w.x - sh.tx) ** 2 + (w.y - sh.ty) ** 2 <= ut.aoe ** 2) hit(sh.src, w, ut.dmg); }); B.fx.push({ t: 'bolt', x: sh.tx, y: sh.ty, r: ut.aoe, c: '#7fd3ff', l: 0.3, L: 0.3, seed: Math.random() * 1e4 | 0 }); }
                 else if (sh.tg.hp > 0) hit(sh.src, sh.tg, ut.dmg);
             }
         }
@@ -288,6 +288,7 @@
 
     // ───── 그리기(지도 위 캔버스) ─────
     const ico = (k, col) => window.LottangArt.html(k, col || '#5b6575', 20);   // 글 속 작은 사람 그림(js/lottang-art.js)
+    const mulb = a => () => { a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };   // 번개 모양을 한 번 정해 깜빡이지 않게
     const alpha = (c, a) => { const n = parseInt(c.slice(1), 16); return 'rgba(' + (n >> 16) + ',' + (n >> 8 & 255) + ',' + (n & 255) + ',' + a + ')'; };
     const HEX = [...Array(6)].map((_, i) => [Math.cos((30 + 60 * i) * Math.PI / 180), Math.sin((30 + 60 * i) * Math.PI / 180)]);
     function draw() {
@@ -320,7 +321,8 @@
         }
         for (const m of B.met) { g.beginPath(); g.arc(X(m.x, m.y), Y(m.x, m.y), 1.2 * unit, 0, 6.283); g.setLineDash([4, 4]); g.strokeStyle = B.teams[m.tm].col; g.lineWidth = 2; g.stroke(); g.setLineDash([]); }
         // 병사: 움직이는 사람 그림(js/lottang-art.js). 화면에서 겹치는 같은 팀 · 같은 병과는 한 명 + 수(×7)로 묶는다. 체력 막대는 절반 밑으로 다친 묶음만
-        const ph = Math.round(Math.max(26, Math.min(46, unit * 0.44))), cell = ph * 1.4, groups = new Map(), now = B.t;
+        // 병사 키는 지도와 같은 비율(12-22 사장님 — "줌아웃한다고 같이 커질 필요 없다"): 칸 크기의 0.44, 아주 작아도 5px
+        const ph = Math.max(5, unit * 0.44), cell = Math.max(6, ph * 1.4), groups = new Map(), now = B.t;
         for (const u of B.units) {
             const x = X(u.x, u.y), y = Y(u.x, u.y), key = u.tm + ':' + u.k + ':' + Math.round(x / cell) + ':' + Math.round(y / cell);
             let gr = groups.get(key);
@@ -332,7 +334,7 @@
         for (const gr of list) {
             const x = gr.x / gr.n, y = gr.y / gr.n + ph * 0.45, u = gr.u;
             window.LottangArt.draw(g, gr.k, x, y, ph, B.teams[gr.tm].col, { walk: u.walk || 0, moving: u.mv > 0, run: u.run, aim: u.aim || 0, face: u.face || 1, atk: u.atk > 0 ? 1 - u.atk / 0.35 : 0, t: now });
-            if (gr.n > 1) {
+            if (gr.n > 1 && ph >= 16) {   // 작게 보일 때는 ×N 을 그리지 않는다
                 const t = '×' + gr.n, bx = x + ph * 0.36, by = y - ph * 0.95;
                 g.font = '800 ' + Math.round(ph * 0.34) + 'px system-ui, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
                 const bw = g.measureText(t).width + 8;
@@ -341,29 +343,41 @@
                 g.fillStyle = '#fff'; g.fillText(t, bx, by + 1);
             }
             const f = gr.hp / gr.max;
-            if (f < 0.5) { const bw = ph * 0.6; g.fillStyle = 'rgba(0,0,0,.55)'; g.fillRect(x - bw / 2, y + 2, bw, 4); g.fillStyle = '#ff4d4d'; g.fillRect(x - bw / 2, y + 2, bw * Math.max(0, f), 4); }
+            if (f < 0.5 && ph >= 12) { const bw = ph * 0.6, bh = Math.max(2, Math.min(4, ph / 8)); g.fillStyle = 'rgba(0,0,0,.55)'; g.fillRect(x - bw / 2, y + 2, bw, bh); g.fillStyle = '#ff4d4d'; g.fillRect(x - bw / 2, y + 2, bw * Math.max(0, f), bh); }
         }
-        // 날아가는 화살 · 불덩이(포물선)
+        // 날아가는 화살(포물선). 마법사 천둥은 모으는 동안 그리지 않고 내리칠 때(fx 'bolt') 그린다
         for (const sh of B.shots) {
+            if (sh.k === 2) continue;
             const p = Math.min(1, sh.p), dist = Math.hypot(sh.tx - sh.x0, sh.ty - sh.y0), arc = Math.min(0.9, dist * 0.22) * 4 * p * (1 - p);
             const wx = sh.x0 + (sh.tx - sh.x0) * p, wy = sh.y0 + (sh.ty - sh.y0) * p + arc;
             const p2 = Math.min(1, p + 0.04), arc2 = Math.min(0.9, dist * 0.22) * 4 * p2 * (1 - p2), wx2 = sh.x0 + (sh.tx - sh.x0) * p2, wy2 = sh.y0 + (sh.ty - sh.y0) * p2 + arc2;
             const sx = X(wx, wy), sy = Y(wx, wy) - ph * 0.5, ang = Math.atan2(Y(wx2, wy2) - Y(wx, wy), X(wx2, wy2) - X(wx, wy));
             if (sh.k === 1) {
-                const L = ph * 0.5;
-                g.save(); g.translate(sx, sy); g.rotate(ang);
+                const k = Math.min(1.6, ph / 26), L = 13;
+                g.save(); g.translate(sx, sy); g.rotate(ang); g.scale(k, k); g.translate(0, 0);
                 g.lineCap = 'round'; g.lineWidth = 3.5; g.strokeStyle = 'rgba(255,255,255,.9)'; g.beginPath(); g.moveTo(-L / 2, 0); g.lineTo(L / 2, 0); g.stroke();
                 g.lineWidth = 1.8; g.strokeStyle = '#7a4a24'; g.beginPath(); g.moveTo(-L / 2, 0); g.lineTo(L / 2, 0); g.stroke();
                 g.fillStyle = '#3a414c'; g.beginPath(); g.moveTo(L / 2 + 4, 0); g.lineTo(L / 2 - 2, -3); g.lineTo(L / 2 - 2, 3); g.closePath(); g.fill();
                 g.strokeStyle = B.teams[sh.tm].col; g.lineWidth = 2; g.beginPath(); g.moveTo(-L / 2, 0); g.lineTo(-L / 2 - 3, -3); g.moveTo(-L / 2, 0); g.lineTo(-L / 2 - 3, 3); g.stroke();
                 g.restore();
-            } else {
-                g.beginPath(); g.arc(sx, sy, ph * 0.22, 0, 6.283); g.fillStyle = 'rgba(255,160,40,.3)'; g.fill();
-                g.beginPath(); g.arc(sx, sy, ph * 0.12, 0, 6.283); g.fillStyle = '#ffb02e'; g.fill(); g.lineWidth = 1.5; g.strokeStyle = '#fff'; g.stroke();
             }
         }
         for (const f of B.fx) {
             const a = f.l / f.L; g.strokeStyle = alpha(f.c, a);
+            if (f.t === 'bolt') {   // 천둥: 표적 위 하늘에서 지그재그로 내리꽂고, 땅에 푸른 고리
+                const bx = X(f.x, f.y), by = Y(f.x, f.y), top = by - Math.max(40, ph * 4), R = mulb(f.seed), pts = [[bx + (R() - 0.5) * ph, top]];
+                for (let i = 1; i < 7; i++) pts.push([bx + (R() - 0.5) * ph * 0.9 * (1 - i / 7), top + (by - top) * i / 7]);
+                pts.push([bx, by - ph * 0.2]);
+                const path = () => { g.beginPath(); pts.forEach((p, i) => (i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1]))); };
+                g.lineCap = 'round'; g.lineJoin = 'round';
+                // 밝은 지도에서도 보이게: 진한 파랑 테두리 → 하늘색 빛 → 흰 심
+                path(); g.lineWidth = Math.max(6, ph * 0.42); g.strokeStyle = 'rgba(29,78,216,' + a * 0.55 + ')'; g.stroke();
+                path(); g.lineWidth = Math.max(4, ph * 0.26); g.strokeStyle = 'rgba(127,211,255,' + a + ')'; g.stroke();
+                path(); g.lineWidth = Math.max(1.8, ph * 0.1); g.strokeStyle = 'rgba(255,255,255,' + a + ')'; g.stroke();
+                g.beginPath(); g.arc(bx, by, f.r * unit * (1.15 - a * 0.25), 0, 6.283); g.fillStyle = 'rgba(59,130,246,' + a * 0.25 + ')'; g.fill(); g.lineWidth = 3; g.strokeStyle = 'rgba(29,78,216,' + a + ')'; g.stroke();
+                g.beginPath(); g.arc(bx, by - ph * 0.2, Math.max(4, ph * 0.3) * (0.6 + a), 0, 6.283); g.fillStyle = 'rgba(255,255,255,' + a * 0.9 + ')'; g.fill();   // 떨어진 자리 섬광
+                continue;
+            }
             if (f.t === 'arrow') { g.lineWidth = 2; g.beginPath(); g.moveTo(X(f.x, f.y), Y(f.x, f.y)); g.lineTo(X(f.x2, f.y2), Y(f.x2, f.y2)); g.stroke(); }
             else { g.lineWidth = f.t === 'meteor' ? 4 : 2; g.beginPath(); g.arc(X(f.x, f.y), Y(f.x, f.y), f.r * unit * (f.t === 'meteor' ? 1 - a * 0.5 : 1), 0, 6.283); if (f.t === 'meteor') { g.fillStyle = alpha('#f07a1a', a * 0.35); g.fill(); } g.stroke(); }
         }
