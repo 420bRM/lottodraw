@@ -3988,6 +3988,7 @@ function storeMapPage(md, variant) {
 <script src="${v('js/license.js')}"></script>
 <script src="${v('js/vendor/maplibre-gl.js')}"></script>
 <script src="${v('js/hexgrid.js')}"></script>
+<script src="${v('js/lottang-battle.js')}"></script>
 <script src="${v('js/store-map.js')}"></script>
 </body>
 </html>

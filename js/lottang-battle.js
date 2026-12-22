@@ -1,0 +1,455 @@
+/* 로땅 전투(시험판, 2026-12-22 사장님) — 로땅 2D 지도 위에서 바로 하는 자동 전투.
+ * js/store-map.js 가 고른 블록 둘레의 블록 · 판매점 · 주인을 넘겨 주면, 지도 위에 캔버스 한 장을 얹어 병사를 그린다(다른 쪽으로 가지 않는다).
+ *   - 병사: 블록 주인이 그 블록에서 다녀온 판매점 수만큼 — 1곳 전사 3 · 2곳 +궁수 1 · 3곳 전사 4 · 궁수 1 · 마법사 1 · 4곳부터 1곳마다 1명(최대 10)
+ *   - 상성: 전사 > 궁수 > 마법사 > 전사(이기는 쪽 1.5배). 마법사는 범위 공격
+ *   - 자원: 일반 판매점 = 식량(지원군) · 2등 판매점 = 철(강화) · 1등 판매점 = 마나(유성)
+ *   - 주인 없는 블록(회색지대)에는 몬스터(멧돼지 · 도깨비)가 산다. 블록을 지키고, 잡으면 자원을 준다. 가끔 새로 나온다
+ *   - 시간 제한 없음. 다른 참여자를 모두 없애면 끝(혼자뿐이면 몬스터를 모두 잡으면 끝)
+ *   - 결과는 실제 블록 주인 · 포인트를 바꾸지 않는다. 계산은 이 기기에서만(서버 없음)
+ * 좌표: 칸 크기를 1 로 한 육각 평면(js/hexgrid.js 와 같은 축, 1 = 0.6km). 화면 좌표는 매 그림마다 map.project 세 점으로 맞춘다.
+ */
+(function () {
+    'use strict';
+    const UT = [   // 0 전사 · 1 궁수 · 2 마법사 · 3 멧돼지 · 4 도깨비
+        { ko: '전사', en: 'Warrior', ico: '🗡️', hp: 110, dmg: 11, rng: 0.45, spd: 0.95, cd: 0.8 },
+        { ko: '궁수', en: 'Archer', ico: '🏹', hp: 65, dmg: 9, rng: 2.6, spd: 0.85, cd: 1 },
+        { ko: '마법사', en: 'Mage', ico: '🧙', hp: 55, dmg: 10, rng: 2, spd: 0.75, cd: 1.7, aoe: 0.75 },
+        { ko: '멧돼지', en: 'Boar', ico: '🐗', hp: 90, dmg: 8, rng: 0.45, spd: 0.9, cd: 1 },
+        { ko: '도깨비', en: 'Dokkaebi', ico: '👹', hp: 300, dmg: 16, rng: 0.55, spd: 0.6, cd: 1.4 },
+    ];
+    const BEAT = [1, 2, 0], COUNTER = [2, 0, 1];
+    const STRAT = {
+        rush: { ko: '돌격', en: 'Charge', aggro: 7 },
+        grow: { ko: '확장', en: 'Expand', aggro: 3.5 },
+        hold: { ko: '수비', en: 'Defend', aggro: 4.5 },
+    };
+    const STORE_COL = ['#7d8799', '#3b6fd8', '#f07a1a'];
+    const MON_COL = '#6b4f3a';
+    const DMG = 0.12, RATE = { food: 0.22, iron: 0.1, mana: 0.07 }, FOOD_COST = 30, MANA_COST = 70, DT = 0.05, CELL = 2;
+    const S3 = Math.sqrt(3);
+    const mul = a => () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+    const hd = (a, b) => (Math.abs(a.q - b.q) + Math.abs(a.r - b.r) + Math.abs(a.q + a.r - b.q - b.r)) / 2;
+    const clock = t => { t = Math.max(0, Math.floor(t)); return Math.floor(t / 60) + ':' + String(t % 60).padStart(2, '0'); };
+
+    let B = null;   // 지금 전투(하나만)
+
+    // ───── 판 만들기 ─────
+    function setup(o) {
+        const R = mul(o.seed);
+        const blocks = o.cells.map(c => { const [q, r] = c.k.split(',').map(Number); return { k: c.k, q, r, x: S3 * (q + r / 2), y: 1.5 * r, st: c.stores, owner: -1, n: c.own ? c.own.n : 0, prog: 0, cap: -1, oid: c.own ? c.own.id : null }; });
+        // 팀: 나 + 블록이 많은 다른 참여자 5명까지. 나머지 참여자의 블록은 이번 판에서 회색지대
+        const cnt = new Map();
+        o.cells.forEach(c => { if (c.own) { const v = cnt.get(c.own.id) || { id: c.own.id, nick: c.own.nick, col: c.own.col, me: c.own.me, b: 0 }; v.b++; cnt.set(c.own.id, v); } });
+        const list = [...cnt.values()].sort((a, b) => (b.me ? 1e9 : 0) + b.b - (a.me ? 1e9 : 0) - a.b).slice(0, 6);
+        const strats = Object.keys(STRAT);
+        const teams = list.map((p, i) => ({ i, id: p.id, name: p.me ? o.T('나', 'Me') : p.nick, col: p.col, me: !!p.me, mon: false, food: 0, iron: 0, mana: 0, lv: 0,
+            strat: p.me ? o.strat : strats[Math.floor(R() * 3)], alive: true, out: 0, kills: 0 }));
+        const mon = { i: teams.length, id: 'mon', name: o.T('몬스터', 'Monsters'), col: MON_COL, mon: true, alive: true, food: 0, iron: 0, mana: 0, lv: 0, strat: 'hold' };
+        teams.push(mon);
+        const byId = new Map(teams.map(t => [t.id, t.i]));
+        blocks.forEach(b => { b.owner = b.oid && byId.has(b.oid) ? byId.get(b.oid) : -1; if (b.owner < 0) b.n = 0; });
+        B = Object.assign(B || {}, { R, blocks, teams, mon: mon.i, units: [], fx: [], met: [], t: 0, run: false, over: false, acc: 0, capT: 0, incT: 0, monT: 0, quietT: 0, uid: 0, me: teams.findIndex(t => t.me), log: '' });
+        blocks.forEach((b, bi) => {
+            if (b.owner < 0) {   // 회색지대: 몬스터 — 1등 판매점이 있으면 도깨비가 지키기도 한다
+                if (R() < 0.75) { const boss = b.st.includes(2) && R() < 0.5; if (boss) spawn(mon.i, 4, bi); const n = boss ? 1 : 1 + Math.floor(R() * 2); for (let i = 0; i < n; i++) spawn(mon.i, 3, bi); }
+                return;
+            }
+            const n = Math.max(1, b.n);
+            const ks = n === 1 ? [0, 0, 0] : n === 2 ? [0, 0, 0, 1] : [0, 0, 0, 0, 1, 2];
+            const ex = [1, 0, 2, 0];
+            for (let i = 3; i < Math.min(n, 7); i++) ks.push(ex[(i - 3) % 4]);
+            ks.slice(0, 10).forEach(k => spawn(b.owner, k, bi));
+        });
+        B.solo = teams.filter(t => !t.mon).length <= 1;
+    }
+    function spawn(tm, k, bi) {
+        const b = B.blocks[bi], T = B.teams[tm], a = B.R() * 6.283, d = B.R() * 0.55, u = UT[k], m = 1 + 0.1 * T.lv;
+        B.units.push({ id: B.uid++, tm, k, x: b.x + Math.cos(a) * d, y: b.y + Math.sin(a) * d, hp: u.hp * m, max: u.hp * m, cd: B.R() * u.cd, tg: null, rt: 0, goal: -1, home: bi, ox: (B.R() - 0.5) * 0.7, oy: (B.R() - 0.5) * 0.7 });
+    }
+
+    // ───── 계산 ─────
+    const grid = new Map();
+    const key = (x, y) => (Math.floor(x / CELL) + 512) * 2048 + Math.floor(y / CELL) + 512;
+    function buildGrid() { grid.clear(); for (const u of B.units) { const k = key(u.x, u.y); let c = grid.get(k); if (!c) grid.set(k, c = []); c.push(u); } }
+    function near(x, y, r, fn) {
+        const g = Math.ceil(r / CELL), gx = Math.floor(x / CELL) + 512, gy = Math.floor(y / CELL) + 512;
+        for (let i = gx - g; i <= gx + g; i++) for (let j = gy - g; j <= gy + g; j++) { const c = grid.get(i * 2048 + j); if (c) for (const u of c) fn(u); }
+    }
+    function findEnemy(u, r, hx, hy, leash) {
+        let best = null, bd = r * r;
+        near(u.x, u.y, r, v => {
+            if (v.tm === u.tm || v.hp <= 0) return;
+            if (leash && (v.x - hx) ** 2 + (v.y - hy) ** 2 > leash * leash) return;
+            const d = (v.x - u.x) ** 2 + (v.y - u.y) ** 2; if (d < bd) { bd = d; best = v; }
+        });
+        return best;
+    }
+    function pickGoal(u) {
+        const T = B.teams[u.tm], st = T.strat, enemyBlocks = B.blocks.some(c => c.owner >= 0 && c.owner !== u.tm);
+        let best = -1, bv = 1e9;
+        B.blocks.forEach((b, i) => {
+            if (b.owner === u.tm) return;
+            if (st === 'rush' && b.owner < 0 && enemyBlocks) return;
+            const v = Math.hypot(b.x - u.x, b.y - u.y) - (st === 'grow' ? 0.6 * b.st.length : 0) + B.R() * 0.8;
+            if (v < bv) { bv = v; best = i; }
+        });
+        return best;
+    }
+    function moveTo(u, x, y, dt) { const dx = x - u.x, dy = y - u.y, d = Math.hypot(dx, dy); if (d < 0.05) return; const s = Math.min(d, UT[u.k].spd * dt); u.x += dx / d * s; u.y += dy / d * s; }
+    function hit(u, v, base) {
+        const T = B.teams[u.tm];
+        v.hp -= base * DMG * (u.k < 3 && BEAT[u.k] === v.k ? 1.5 : 1) * (1 + 0.12 * T.lv);
+        if (!T.mon && !B.teams[v.tm].mon) B.quietT = 0;
+        if (v.hp <= 0 && !v.dead) { v.dead = 1; killed(u.tm, v); }
+    }
+    function killed(by, v) {
+        const T = B.teams[by];
+        if (T.mon || !B.teams[v.tm].mon) return;
+        if (v.k === 3) T.food += 12; else { T.mana += 25; T.iron += 20; if (by === B.me) say(B.T('도깨비를 잡았습니다 — 마나 +25 · 철 +20', 'Dokkaebi down — mana +25 · iron +20')); }
+    }
+    function step() {
+        const dt = DT, mon = B.mon;
+        B.t += dt; B.quietT += dt;
+        buildGrid();
+        for (const u of B.units) {
+            if (u.hp <= 0) continue;
+            const ut = UT[u.k], T = B.teams[u.tm];
+            u.cd -= dt; u.rt -= dt;
+            if (u.tm === mon) {   // 몬스터: 제 블록 둘레만 지킨다
+                const h = B.blocks[u.home];
+                if (!u.tg || u.tg.hp <= 0 || u.rt <= 0) { u.tg = findEnemy(u, 1.8, h.x, h.y, 2.2); u.rt = 0.4 + B.R() * 0.2; }
+            } else if (!u.tg || u.tg.hp <= 0 || u.rt <= 0) { u.tg = findEnemy(u, STRAT[T.strat].aggro); u.rt = 0.35 + B.R() * 0.2; }
+            const v = u.tg;
+            if (v) {
+                const d = Math.hypot(v.x - u.x, v.y - u.y);
+                if (d <= ut.rng) {
+                    if (u.cd <= 0) {
+                        u.cd = ut.cd;
+                        if (ut.aoe) { near(v.x, v.y, ut.aoe, w => { if (w.tm !== u.tm && w.hp > 0 && (w.x - v.x) ** 2 + (w.y - v.y) ** 2 <= ut.aoe ** 2) hit(u, w, ut.dmg); }); B.fx.push({ t: 'boom', x: v.x, y: v.y, r: ut.aoe, c: T.col, l: 0.3, L: 0.3 }); }
+                        else { hit(u, v, ut.dmg); if (u.k === 1) B.fx.push({ t: 'arrow', x: u.x, y: u.y, x2: v.x, y2: v.y, c: T.col, l: 0.15, L: 0.15 }); }
+                    }
+                } else moveTo(u, v.x, v.y, dt);
+            } else if (u.tm === mon || T.strat === 'hold') {
+                let h = B.blocks[u.home];
+                if (u.tm !== mon && h.owner !== u.tm) { u.home = Math.max(0, B.blocks.findIndex(c => c.owner === u.tm)); h = B.blocks[u.home]; }
+                moveTo(u, h.x + u.ox, h.y + u.oy, dt);
+            } else {
+                if (u.goal < 0 || B.blocks[u.goal].owner === u.tm || B.R() < 0.004) u.goal = pickGoal(u);
+                if (u.goal >= 0) { const b = B.blocks[u.goal]; moveTo(u, b.x + u.ox * 0.6, b.y + u.oy * 0.6, dt); }
+            }
+            let px = 0, py = 0;
+            near(u.x, u.y, 0.3, w => { if (w === u || w.tm !== u.tm) return; const dx = u.x - w.x, dy = u.y - w.y, d2 = dx * dx + dy * dy; if (d2 < 0.07 && d2 > 1e-6) { const d = Math.sqrt(d2); px += dx / d * (0.27 - d); py += dy / d * (0.27 - d); } });
+            u.x += px * 0.5; u.y += py * 0.5;
+        }
+        for (const m of B.met) {
+            m.l -= dt;
+            if (m.l <= 0 && !m.done) {
+                m.done = 1;
+                const T = B.teams[m.tm], src = { tm: m.tm, k: 9 };
+                near(m.x, m.y, 1.2, w => { if (w.tm !== m.tm && w.hp > 0 && (w.x - m.x) ** 2 + (w.y - m.y) ** 2 <= 1.44) hit(src, w, 30 / DMG); });
+                B.fx.push({ t: 'meteor', x: m.x, y: m.y, r: 1.2, c: T.col, l: 0.6, L: 0.6 });
+            }
+        }
+        B.met = B.met.filter(m => !m.done);
+        B.units = B.units.filter(u => u.hp > 0);
+        for (const f of B.fx) f.l -= dt;
+        B.fx = B.fx.filter(f => f.l > 0);
+        B.capT += dt; if (B.capT >= 0.25) { B.capT = 0; capture(); }
+        B.incT += dt; if (B.incT >= 1) { B.incT = 0; income(); }
+        B.monT += dt; if (B.monT >= 30) { B.monT = 0; monsters(); }
+        if (B.quietT > 30 && !B.solo) {   // 싸움이 멎으면 모두 돌격(끝없이 버티는 판을 막는다)
+            B.quietT = -1e9;
+            B.teams.forEach(T => { if (!T.mon && !T.me) T.strat = 'rush'; });
+            say(B.T('전선이 조용해 모두 돌격합니다', 'The front went quiet — everyone charges'));
+        }
+        check();
+    }
+    function capture() {
+        buildGrid();
+        B.blocks.forEach(b => {
+            const p = new Set();
+            near(b.x, b.y, 0.9, u => { if ((u.x - b.x) ** 2 + (u.y - b.y) ** 2 < 0.81) p.add(u.tm); });
+            if (p.size === 1) {
+                const t = [...p][0];
+                if (t !== b.owner && t !== B.mon) {
+                    if (b.cap !== t) { b.cap = t; b.prog = 0; }
+                    b.prog += 0.25;
+                    if (b.prog >= 2.5) {
+                        const was = b.owner; b.owner = t; b.prog = 0; b.cap = -1;
+                        if (t === B.me) say(B.T('블록을 차지했습니다', 'Block taken'));
+                        else if (was === B.me && B.me >= 0) say(B.T(B.teams[t].name + '님이 내 블록을 빼앗았습니다', B.teams[t].name + ' took one of your blocks'));
+                    }
+                    return;
+                }
+            }
+            b.prog = Math.max(0, b.prog - 0.25); if (!b.prog) b.cap = -1;
+        });
+    }
+    function income() {
+        for (const b of B.blocks) {
+            if (b.owner < 0) continue;
+            const T = B.teams[b.owner];
+            for (const s of b.st) { if (s === 0) T.food += RATE.food * (T.strat === 'hold' ? 1.3 : 1); else if (s === 1) T.iron += RATE.iron; else T.mana += RATE.mana; }
+        }
+        const comp = B.teams.map(() => [0, 0, 0]);
+        for (const u of B.units) if (u.k < 3) comp[u.tm][u.k]++;
+        for (const T of B.teams) {
+            if (!T.alive || T.mon) continue;
+            const own = B.blocks.map((b, i) => (b.owner === T.i ? i : -1)).filter(i => i >= 0);
+            const en = [0, 0, 0];
+            comp.forEach((c, i) => { if (i !== T.i) c.forEach((n, k) => { en[k] += n; }); });
+            const top = en.indexOf(Math.max(...en));
+            while (T.food >= FOOD_COST && own.length) { T.food -= FOOD_COST; spawn(T.i, B.R() < 0.6 ? COUNTER[top] : Math.floor(B.R() * 3), own[Math.floor(B.R() * own.length)]); }
+            if (T.lv < 5 && T.iron >= 50 * (T.lv + 1)) {
+                T.iron -= 50 * (T.lv + 1); T.lv++;
+                for (const u of B.units) if (u.tm === T.i) { u.max *= 1.1; u.hp *= 1.1; }
+                if (T.i === B.me) say(B.T('철로 강화 ' + T.lv + '단계', 'Iron upgrade, level ' + T.lv));
+            }
+            if (T.mana >= MANA_COST) {
+                const foes = B.units.filter(u => u.tm !== T.i);
+                if (foes.length) {
+                    T.mana -= MANA_COST;
+                    buildGrid();
+                    let best = foes[0], bn = -1;
+                    for (let i = 0; i < 40; i++) { const f = foes[Math.floor(B.R() * foes.length)]; let n = 0; near(f.x, f.y, 1.2, w => { if (w.tm !== T.i && (w.x - f.x) ** 2 + (w.y - f.y) ** 2 < 1.44) n++; }); if (n > bn) { bn = n; best = f; } }
+                    B.met.push({ x: best.x, y: best.y, tm: T.i, l: 0.9, L: 0.9 });
+                    if (T.i === B.me) say(B.T('마나로 유성 — 적 ' + bn + '명 범위', 'Meteor from mana — ' + bn + ' in range'));
+                    else if (best.tm === B.me) say(B.T(T.name + '님의 유성이 떨어집니다', 'Meteor incoming from ' + T.name));
+                }
+            }
+        }
+    }
+    function monsters() {   // 회색지대에 멧돼지가 새로 나온다(몬스터가 너무 많으면 쉰다)
+        if (B.solo) return;
+        const free = B.blocks.map((b, i) => (b.owner < 0 ? i : -1)).filter(i => i >= 0);
+        const live = B.units.filter(u => u.tm === B.mon).length;
+        if (!free.length || live > free.length * 1.5) return;
+        const bi = free[Math.floor(B.R() * free.length)], b = B.blocks[bi];
+        let busy = false; near(b.x, b.y, 1.2, () => { busy = true; });
+        if (!busy) { spawn(B.mon, B.R() < 0.15 && b.st.includes(2) ? 4 : 3, bi); spawn(B.mon, 3, bi); }
+    }
+    function check() {
+        const cnt = B.teams.map(() => 0);
+        for (const u of B.units) cnt[u.tm]++;
+        for (const T of B.teams) if (!T.mon && T.alive && !cnt[T.i]) {
+            T.alive = false; T.out = B.t;
+            for (const b of B.blocks) if (b.owner === T.i) b.owner = -1;
+            say(T.me ? B.T('내 병사가 모두 쓰러졌습니다', 'All your units fell') : B.T(T.name + '님이 섬멸되었습니다', T.name + ' was wiped out'));
+            if (T.me && !B.watch) { finish(cnt); return; }
+        }
+        const alive = B.teams.filter(T => !T.mon && T.alive);
+        if (B.solo ? !cnt[B.mon] || !alive.length : alive.length <= 1) finish(cnt);
+    }
+    function finish(cnt) {
+        if (B.over) return;
+        B.run = false; B.over = true;
+        const me = B.me >= 0 ? B.teams[B.me] : null;
+        const left = B.teams.filter(T => !T.mon && T.alive);
+        const won = me && me.alive && left.length === 1;
+        const title = !me ? (left[0] ? B.T(left[0].name + ' 승리', left[0].name + ' wins') : B.T('끝', 'Over')) : won ? B.T('승리', 'Victory') : me.alive ? B.T('끝', 'Over') : B.T('패배', 'Defeat');
+        const sub = B.solo ? B.T('몬스터를 모두 잡았습니다 · ' + clock(B.t), 'All monsters cleared · ' + clock(B.t))
+            : won ? B.T('다른 참여자를 모두 물리쳤습니다 · ' + clock(B.t), 'Every rival defeated · ' + clock(B.t))
+            : me && !me.alive ? B.T(clock(B.t) + '에 섬멸되었습니다', 'Wiped out at ' + clock(B.t)) : clock(B.t);
+        const rank = B.teams.filter(T => !T.mon).sort((a, b) => (b.alive ? 1e9 + cnt[b.i] : b.out) - (a.alive ? 1e9 + cnt[a.i] : a.out));
+        const box = B.ui.result;
+        box.querySelector('h3').textContent = title;
+        box.querySelector('p').textContent = sub;
+        const ol = box.querySelector('ol'); ol.textContent = '';
+        rank.forEach(T => { const li = document.createElement('li'); li.textContent = T.name + ' — ' + (T.alive ? B.T('병사 ' + cnt[T.i] + '명', cnt[T.i] + ' units') : B.T(clock(T.out) + ' 섬멸', 'out at ' + clock(T.out))); ol.append(li); });
+        box.querySelector('[data-lb=watch]').hidden = !(me && !me.alive && left.length > 1);
+        box.hidden = false;
+        drawBar();
+    }
+    function say(s) { B.log = s; B.logT = 4; if (B.ui) B.ui.toast.textContent = s; }
+
+    // ───── 그리기(지도 위 캔버스) ─────
+    const sprites = new Map();
+    function sprite(col, k, px) {
+        const dpr = window.devicePixelRatio || 1, id = col + k + px + '|' + dpr;
+        if (sprites.has(id)) return sprites.get(id);
+        const S = Math.ceil((px + 4) * dpr), c = document.createElement('canvas');
+        c.width = c.height = S;
+        const g = c.getContext('2d'), m = S / 2, r = px / 2 * dpr;
+        // 모양으로도 나눈다(그림 글자가 흐린 기기에서도): 전사 네모 · 궁수 마름모 · 마법사 동그라미 · 몬스터 흰 동그라미
+        g.beginPath();
+        if (k === 0) { const q = r * 0.86, c = r * 0.3; g.moveTo(m - q + c, m - q); g.arcTo(m + q, m - q, m + q, m + q, c); g.arcTo(m + q, m + q, m - q, m + q, c); g.arcTo(m - q, m + q, m - q, m - q, c); g.arcTo(m - q, m - q, m + q, m - q, c); g.closePath(); }
+        else if (k === 1) { const q = r * 1.08; g.moveTo(m, m - q); g.lineTo(m + q, m); g.lineTo(m, m + q); g.lineTo(m - q, m); g.closePath(); }
+        else g.arc(m, m, r, 0, 6.283);
+        g.fillStyle = k >= 3 ? '#fffaf0' : col; g.fill();
+        g.lineWidth = Math.max(1.5, dpr * 1.5); g.strokeStyle = k >= 3 ? MON_COL : '#ffffff'; g.stroke();
+        g.font = Math.round(r * (k === 1 ? 1.05 : 1.2)) + 'px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif';
+        g.textAlign = 'center'; g.textBaseline = 'middle';
+        g.fillText(UT[k].ico, m, m + r * 0.08);
+        sprites.set(id, c);
+        return c;
+    }
+    const alpha = (c, a) => { const n = parseInt(c.slice(1), 16); return 'rgba(' + (n >> 16) + ',' + (n >> 8 & 255) + ',' + (n & 255) + ',' + a + ')'; };
+    const HEX = [...Array(6)].map((_, i) => [Math.cos((30 + 60 * i) * Math.PI / 180), Math.sin((30 + 60 * i) * Math.PI / 180)]);
+    function draw() {
+        const cv = B.cv, g = B.g, map = B.map, w = cv.clientWidth, h = cv.clientHeight, dpr = window.devicePixelRatio || 1;
+        if (cv.width !== Math.round(w * dpr) || cv.height !== Math.round(h * dpr)) { cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); }
+        g.setTransform(dpr, 0, 0, dpr, 0, 0);
+        g.clearRect(0, 0, w, h);
+        // 육각 평면 → 화면: 가운데 · x 로 1 · y 로 1 세 점을 지도에 비춰 1차식으로(위에서 본 2D 면 정확하다)
+        const ll = (x, y) => B.toLL(x * B.R0, y * B.R0);
+        const o = map.project(ll(B.cx, B.cy)), ex = map.project(ll(B.cx + 1, B.cy)), ey = map.project(ll(B.cx, B.cy + 1));
+        const ax = ex.x - o.x, ay = ex.y - o.y, bx = ey.x - o.x, by = ey.y - o.y;
+        const X = (x, y) => o.x + ax * (x - B.cx) + bx * (y - B.cy), Y = (x, y) => o.y + ay * (x - B.cx) + by * (y - B.cy);
+        const unit = Math.hypot(ax, ay);   // 1 칸 크기(px)
+        const night = B.night();
+        // 전장 밖은 어둡게, 전장 블록은 전투 속 주인 색으로
+        g.beginPath(); g.rect(0, 0, w, h);
+        const hexPath = (b, s) => { HEX.forEach(([a, c], i) => { const px = X(b.x + a * s, b.y + c * s), py = Y(b.x + a * s, b.y + c * s); if (i) g.lineTo(px, py); else g.moveTo(px, py); }); g.closePath(); };
+        B.blocks.forEach(b => hexPath(b, 1));
+        g.fillStyle = night ? 'rgba(0,0,0,.45)' : 'rgba(20,24,32,.28)'; g.fill('evenodd');
+        for (const b of B.blocks) {
+            g.beginPath(); hexPath(b, 0.97);
+            g.fillStyle = b.owner >= 0 ? alpha(B.teams[b.owner].col, night ? 0.42 : 0.34) : night ? 'rgba(40,46,56,.7)' : 'rgba(246,246,243,.78)';
+            g.fill();
+            if (b.prog > 0 && b.cap >= 0) { g.fillStyle = alpha(B.teams[b.cap].col, 0.4 * b.prog / 2.5); g.fill(); }
+            g.lineWidth = b.owner === B.me && B.me >= 0 ? 2.5 : 1;
+            g.strokeStyle = b.owner >= 0 ? alpha(B.teams[b.owner].col, 0.9) : night ? '#4a5260' : '#c2c7cf';
+            g.stroke();
+            const n = b.st.length, rr = n > 1 ? 0.5 : 0, sr = Math.max(2.5, unit * 0.08);
+            b.st.forEach((t, i) => { const a = i / n * 6.283 - 1.57; g.beginPath(); g.arc(X(b.x + Math.cos(a) * rr, b.y + Math.sin(a) * rr), Y(b.x + Math.cos(a) * rr, b.y + Math.sin(a) * rr), sr, 0, 6.283); g.lineWidth = Math.max(1.5, unit * 0.03); g.strokeStyle = STORE_COL[t]; g.stroke(); });
+        }
+        for (const m of B.met) { g.beginPath(); g.arc(X(m.x, m.y), Y(m.x, m.y), 1.2 * unit, 0, 6.283); g.setLineDash([4, 4]); g.strokeStyle = B.teams[m.tm].col; g.lineWidth = 2; g.stroke(); g.setLineDash([]); }
+        const px = Math.round(Math.max(20, Math.min(34, unit * 0.32)));
+        for (const u of B.units) {
+            const s = sprite(B.teams[u.tm].col, u.k, u.k === 4 ? Math.round(px * 1.35) : px), x = X(u.x, u.y), y = Y(u.x, u.y), d = s.width / dpr;
+            g.drawImage(s, x - d / 2, y - d / 2, d, d);
+            if (u.hp < u.max) { const bw = d * 0.8; g.fillStyle = 'rgba(0,0,0,.5)'; g.fillRect(x - bw / 2, y + d / 2 - 2, bw, 3); g.fillStyle = u.hp / u.max > 0.4 ? '#2fbf71' : '#ff4d4d'; g.fillRect(x - bw / 2, y + d / 2 - 2, bw * Math.max(0, u.hp / u.max), 3); }
+        }
+        for (const f of B.fx) {
+            const a = f.l / f.L; g.strokeStyle = alpha(f.c, a);
+            if (f.t === 'arrow') { g.lineWidth = 2; g.beginPath(); g.moveTo(X(f.x, f.y), Y(f.x, f.y)); g.lineTo(X(f.x2, f.y2), Y(f.x2, f.y2)); g.stroke(); }
+            else { g.lineWidth = f.t === 'meteor' ? 4 : 2; g.beginPath(); g.arc(X(f.x, f.y), Y(f.x, f.y), f.r * unit * (f.t === 'meteor' ? 1 - a * 0.5 : 1), 0, 6.283); if (f.t === 'meteor') { g.fillStyle = alpha('#f07a1a', a * 0.35); g.fill(); } g.stroke(); }
+        }
+    }
+
+    // ───── 화면 글(지도 위 띠) ─────
+    function el(tag, cls, txt) { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; }
+    function buildUi(root) {
+        const T = B.T, ui = {};
+        const wrap = el('div', 'lb-ui');
+        const top = el('div', 'lb-top');
+        ui.exit = el('button', 'lb-exit', T('나가기', 'Leave')); ui.exit.type = 'button';
+        const ttl = el('div', 'lb-ttl'); ttl.append(el('b', '', T('로땅 전투', 'LottoHex battle')), ui.time = el('span', 'lb-time', '0:00'));
+        ui.go = el('button', 'lb-go', T('시작', 'Start')); ui.go.type = 'button';
+        ui.speed = el('div', 'lb-seg'); ui.speed.setAttribute('role', 'group'); ui.speed.setAttribute('aria-label', T('속도', 'Speed'));
+        [1, 2, 4].forEach(s => { const b = el('button', '', '×' + s); b.type = 'button'; b.dataset.sp = s; b.setAttribute('aria-pressed', String(s === 1)); ui.speed.append(b); });
+        top.append(ui.exit, ttl, ui.speed, ui.go);
+        ui.toast = el('p', 'lb-toast'); ui.toast.setAttribute('role', 'status');
+        const bottom = el('div', 'lb-bot');
+        ui.strat = el('div', 'lb-seg lb-strat'); ui.strat.setAttribute('role', 'group'); ui.strat.setAttribute('aria-label', T('내 전략', 'My plan'));
+        Object.keys(STRAT).forEach(k => { const b = el('button', '', T(STRAT[k].ko, STRAT[k].en)); b.type = 'button'; b.dataset.st = k; b.setAttribute('aria-pressed', String(k === B.strat)); ui.strat.append(b); });
+        if (B.me < 0) ui.strat.hidden = true;
+        ui.teams = el('ul', 'lb-teams');
+        ui.legend = el('p', 'lb-legend');
+        ui.legend.innerHTML = '<span><b>' + UT.slice(0, 3).map(u => u.ico + ' ' + T(u.ko, u.en)).join(' &gt; ') + ' &gt; ' + UT[0].ico + '</b> ' + T('(이기는 쪽 1.5배)', '(×1.5 vs the next)') + '</span>' +
+            '<span>🐗 👹 ' + T('몬스터 — 회색지대를 지킴', 'monsters guard grey blocks') + '</span>' +
+            '<span><i style="border-color:' + STORE_COL[0] + '"></i>' + T('식량', 'food') + ' <i style="border-color:' + STORE_COL[1] + '"></i>' + T('철(2등)', 'iron (2nd)') + ' <i style="border-color:' + STORE_COL[2] + '"></i>' + T('마나(1등)', 'mana (1st)') + '</span>';
+        bottom.append(ui.strat, ui.teams, ui.legend);
+        ui.result = el('div', 'lb-result'); ui.result.hidden = true;
+        const rb = el('div', 'lb-result-in');
+        rb.append(el('h3'), el('p'), el('ol'));
+        const row = el('div', 'lb-row');
+        const again = el('button', 'lb-go', T('새 판', 'New battle')); again.type = 'button'; again.dataset.lb = 'again';
+        const watch = el('button', '', T('계속 보기', 'Keep watching')); watch.type = 'button'; watch.dataset.lb = 'watch';
+        const leave = el('button', '', T('나가기', 'Leave')); leave.type = 'button'; leave.dataset.lb = 'leave';
+        row.append(again, watch, leave); rb.append(row); ui.result.append(rb);
+        wrap.append(top, ui.toast, bottom, ui.result);
+        root.append(wrap);
+        ui.wrap = wrap;
+        ui.exit.addEventListener('click', close);
+        ui.go.addEventListener('click', () => { if (B.over) return; B.run = !B.run; drawBar(); if (B.run && B.t === 0) say(B.T('전투 시작', 'Battle on')); });
+        ui.speed.addEventListener('click', e => { const b = e.target.closest('[data-sp]'); if (!b) return; B.speed = +b.dataset.sp; ui.speed.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', String(x === b))); });
+        ui.strat.addEventListener('click', e => {
+            const b = e.target.closest('[data-st]'); if (!b) return;
+            B.strat = b.dataset.st; try { localStorage.setItem('lt-battle-st', B.strat); } catch (x) { /* 저장 못 해도 이번 판은 된다 */ }
+            ui.strat.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', String(x === b)));
+            if (B.me >= 0) { B.teams[B.me].strat = B.strat; B.units.forEach(u => { if (u.tm === B.me) u.goal = -1; }); }
+        });
+        ui.result.addEventListener('click', e => {
+            const b = e.target.closest('[data-lb]'); if (!b) return;
+            if (b.dataset.lb === 'leave') close();
+            else if (b.dataset.lb === 'watch') { B.watch = true; B.over = false; B.run = true; ui.result.hidden = true; drawBar(); }
+            else restart();
+        });
+        return ui;
+    }
+    function drawBar() {
+        const ui = B.ui, T = B.T;
+        ui.go.textContent = B.over ? T('끝', 'Over') : B.run ? T('멈춤', 'Pause') : B.t ? T('계속', 'Resume') : T('시작', 'Start');
+        ui.go.disabled = B.over;
+        ui.time.textContent = clock(B.t);
+        const cnt = B.teams.map(() => [0, 0, 0, 0, 0]);
+        for (const u of B.units) cnt[u.tm][u.k]++;
+        const rows = B.teams.map(Tm => {
+            const c = cnt[Tm.i], li = el('li', Tm.alive ? (Tm.me ? 'is-me' : '') : 'is-out');
+            const sw = el('i'); sw.style.background = Tm.mon ? MON_COL : Tm.col;
+            const nm = el('b', '', Tm.name + (Tm.mon ? '' : ' · ' + T(STRAT[Tm.strat].ko, STRAT[Tm.strat].en)));
+            const n = el('span', 'lb-n', Tm.mon ? '🐗 ' + c[3] + ' 👹 ' + c[4] : Tm.alive ? '🗡️ ' + c[0] + ' 🏹 ' + c[1] + ' 🧙 ' + c[2] : T('섬멸', 'out'));
+            li.append(sw, nm, n);
+            if (Tm.me && Tm.alive) li.append(el('small', '', T('식량 ' + (Tm.food | 0) + ' · 철 ' + (Tm.iron | 0) + ' · 마나 ' + (Tm.mana | 0) + ' · 강화 ' + Tm.lv + '단계', 'Food ' + (Tm.food | 0) + ' · Iron ' + (Tm.iron | 0) + ' · Mana ' + (Tm.mana | 0) + ' · Lv ' + Tm.lv)));
+            return li;
+        });
+        ui.teams.replaceChildren(...rows);
+    }
+
+    // ───── 돌리기 ─────
+    let raf = 0, last = 0, barT = 0;
+    function frame(now) {
+        if (!B || !B.open) return;
+        const el2 = Math.min(0.25, (now - last) / 1000); last = now;
+        if (B.run) { B.acc += el2 * B.speed; let n = 0; while (B.acc >= DT && n < 12 && B.run) { step(); B.acc -= DT; n++; } if (n >= 12) B.acc = 0; }
+        draw();
+        barT += el2; if (barT >= 0.25) { barT = 0; drawBar(); }
+        if (B.logT > 0) { B.logT -= el2; if (B.logT <= 0) B.ui.toast.textContent = ''; }
+        raf = requestAnimationFrame(frame);
+    }
+    function restart() {
+        setup(B.opts);
+        B.ui.result.hidden = true;
+        B.watch = false;
+        say(B.solo ? B.T('주변에 다른 참여자가 없습니다 — 몬스터를 모두 잡으면 끝', 'No rivals nearby — clear every monster') : '');
+        drawBar();
+    }
+    /* o: { map, root(#sm), cells:[{k, stores:[0 일반 · 1 2등 · 2 1등], own:{id, nick, col, n, me}|null}], toLL, R0(km), T, night(), onClose } */
+    function open(o) {
+        if (B && B.open) close();
+        let st = 'grow'; try { st = localStorage.getItem('lt-battle-st') || st; } catch (e) { /* 기본 전략 */ }
+        B = { open: true, map: o.map, T: o.T, toLL: o.toLL, R0: o.R0, night: o.night || (() => false), speed: 1, strat: STRAT[st] ? st : 'grow', onClose: o.onClose };
+        B.opts = { cells: o.cells, seed: (Math.random() * 1e9) | 0, T: o.T, get strat() { return B.strat; } };
+        setup(B.opts);
+        let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9;
+        B.blocks.forEach(b => { x0 = Math.min(x0, b.x); x1 = Math.max(x1, b.x); y0 = Math.min(y0, b.y); y1 = Math.max(y1, b.y); });
+        B.cx = (x0 + x1) / 2; B.cy = (y0 + y1) / 2;
+        const cont = o.map.getContainer();
+        B.cv = document.createElement('canvas'); B.cv.className = 'lb-cv'; B.cv.setAttribute('aria-hidden', 'true');
+        cont.append(B.cv);
+        B.g = B.cv.getContext('2d');
+        o.root.classList.add('is-battle');
+        B.root = o.root;
+        B.ui = buildUi(o.root);
+        const sw = o.toLL((x0 - 1) * B.R0, (y0 - 1) * B.R0), ne = o.toLL((x1 + 1) * B.R0, (y1 + 1) * B.R0);
+        const mr = cont.getBoundingClientRect(), tr = B.ui.wrap.querySelector('.lb-top').getBoundingClientRect(), br = B.ui.wrap.querySelector('.lb-bot').getBoundingClientRect();
+        const side = br.left - mr.left > 200 || mr.width < 900 ? 0 : br.right - mr.left;   // PC: 아래 띠가 왼쪽 칸이면 그만큼 비킨다
+        const pad = { top: Math.max(16, tr.bottom - mr.top + 8), bottom: mr.width < 900 ? Math.max(16, mr.bottom - br.top + 8) : 16, left: 16 + side, right: 16 };
+        if (pad.top + pad.bottom > mr.height - 160) pad.bottom = Math.max(16, mr.height - 160 - pad.top);
+        o.map.fitBounds([sw, ne], { padding: pad, pitch: 0, bearing: 0, duration: 700 });
+        say(B.solo ? B.T('주변에 다른 참여자가 없습니다 — 몬스터를 모두 잡으면 끝', 'No rivals nearby — clear every monster') : B.me < 0 ? B.T('내 블록이 없는 곳이라 구경만 합니다', 'You hold no block here — watching only') : '');
+        drawBar();
+        last = performance.now();
+        raf = requestAnimationFrame(frame);
+    }
+    function close() {
+        if (!B || !B.open) return;
+        B.open = false; B.run = false;
+        cancelAnimationFrame(raf);
+        B.cv.remove(); B.ui.wrap.remove();
+        B.root.classList.remove('is-battle');
+        if (B.onClose) B.onClose();
+    }
+    window.LottangBattle = { open, close, isOpen: () => !!(B && B.open) };
+})();
