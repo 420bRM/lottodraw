@@ -263,26 +263,8 @@
     function say(s) { B.log = s; B.logT = 4; if (B.ui) B.ui.toast.textContent = s; }
 
     // ───── 그리기(지도 위 캔버스) ─────
-    const sprites = new Map();
-    function sprite(col, k, px) {
-        const dpr = window.devicePixelRatio || 1, id = col + k + px + '|' + dpr;
-        if (sprites.has(id)) return sprites.get(id);
-        const S = Math.ceil((px + 4) * dpr), c = document.createElement('canvas');
-        c.width = c.height = S;
-        const g = c.getContext('2d'), m = S / 2, r = px / 2 * dpr;
-        // 모양으로도 나눈다(그림 글자가 흐린 기기에서도): 전사 네모 · 궁수 마름모 · 마법사 동그라미 · 몬스터 흰 동그라미
-        g.beginPath();
-        if (k === 0) { const q = r * 0.86, c = r * 0.3; g.moveTo(m - q + c, m - q); g.arcTo(m + q, m - q, m + q, m + q, c); g.arcTo(m + q, m + q, m - q, m + q, c); g.arcTo(m - q, m + q, m - q, m - q, c); g.arcTo(m - q, m - q, m + q, m - q, c); g.closePath(); }
-        else if (k === 1) { const q = r * 1.08; g.moveTo(m, m - q); g.lineTo(m + q, m); g.lineTo(m, m + q); g.lineTo(m - q, m); g.closePath(); }
-        else g.arc(m, m, r, 0, 6.283);
-        g.fillStyle = k >= 3 ? '#fffaf0' : col; g.fill();
-        g.lineWidth = Math.max(1.5, dpr * 1.5); g.strokeStyle = k >= 3 ? MON_COL : '#ffffff'; g.stroke();
-        g.font = Math.round(r * (k === 1 ? 1.05 : 1.2)) + 'px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif';
-        g.textAlign = 'center'; g.textBaseline = 'middle';
-        g.fillText(UT[k].ico, m, m + r * 0.08);
-        sprites.set(id, c);
-        return c;
-    }
+    const sprite = (col, k, px) => window.LottangArt.sprite(k, col, px);   // 그림은 js/lottang-art.js(game-icons.net, CC BY 3.0)
+    const ico = (k, col) => window.LottangArt.svg(k, col || 'currentColor', 16);
     const alpha = (c, a) => { const n = parseInt(c.slice(1), 16); return 'rgba(' + (n >> 16) + ',' + (n >> 8 & 255) + ',' + (n & 255) + ',' + a + ')'; };
     const HEX = [...Array(6)].map((_, i) => [Math.cos((30 + 60 * i) * Math.PI / 180), Math.sin((30 + 60 * i) * Math.PI / 180)]);
     function draw() {
@@ -346,9 +328,10 @@
         if (B.me < 0) ui.strat.hidden = true;
         ui.teams = el('ul', 'lb-teams');
         ui.legend = el('p', 'lb-legend');
-        ui.legend.innerHTML = '<span><b>' + UT.slice(0, 3).map(u => u.ico + ' ' + T(u.ko, u.en)).join(' &gt; ') + ' &gt; ' + UT[0].ico + '</b> ' + T('(이기는 쪽 1.5배)', '(×1.5 vs the next)') + '</span>' +
-            '<span>🐗 👹 ' + T('몬스터 — 회색지대를 지킴', 'monsters guard grey blocks') + '</span>' +
-            '<span><i style="border-color:' + STORE_COL[0] + '"></i>' + T('식량', 'food') + ' <i style="border-color:' + STORE_COL[1] + '"></i>' + T('철(2등)', 'iron (2nd)') + ' <i style="border-color:' + STORE_COL[2] + '"></i>' + T('마나(1등)', 'mana (1st)') + '</span>';
+        ui.legend.innerHTML = '<span><b>' + [0, 1, 2, 0].map(k => ico(k) + ' ' + T(UT[k].ko, UT[k].en)).join(' &gt; ') + '</b> ' + T('(이기는 쪽 1.5배)', '(×1.5 vs the next)') + '</span>' +
+            '<span>' + ico(3) + ico(4) + ' ' + T('몬스터 — 회색지대를 지킴', 'monsters guard grey blocks') + '</span>' +
+            '<span><i style="border-color:' + STORE_COL[0] + '"></i>' + T('식량', 'food') + ' <i style="border-color:' + STORE_COL[1] + '"></i>' + T('철(2등)', 'iron (2nd)') + ' <i style="border-color:' + STORE_COL[2] + '"></i>' + T('마나(1등)', 'mana (1st)') + '</span>' +
+            '<span class="lb-credit"><a href="' + window.LottangArt.CREDIT.url + '" target="_blank" rel="noopener">' + T(window.LottangArt.CREDIT.ko, window.LottangArt.CREDIT.en) + '</a></span>';
         bottom.append(ui.strat, ui.teams, ui.legend);
         ui.result = el('div', 'lb-result'); ui.result.hidden = true;
         const rb = el('div', 'lb-result-in');
@@ -389,7 +372,8 @@
             const c = cnt[Tm.i], li = el('li', Tm.alive ? (Tm.me ? 'is-me' : '') : 'is-out');
             const sw = el('i'); sw.style.background = Tm.mon ? MON_COL : Tm.col;
             const nm = el('b', '', Tm.name + (Tm.mon ? '' : ' · ' + T(STRAT[Tm.strat].ko, STRAT[Tm.strat].en)));
-            const n = el('span', 'lb-n', Tm.mon ? '🐗 ' + c[3] + ' 👹 ' + c[4] : Tm.alive ? '🗡️ ' + c[0] + ' 🏹 ' + c[1] + ' 🧙 ' + c[2] : T('섬멸', 'out'));
+            const n = el('span', 'lb-n');
+            n.innerHTML = Tm.mon ? ico(3) + ' ' + c[3] + ' ' + ico(4) + ' ' + c[4] : Tm.alive ? ico(0) + ' ' + c[0] + ' ' + ico(1) + ' ' + c[1] + ' ' + ico(2) + ' ' + c[2] : T('섬멸', 'out');
             li.append(sw, nm, n);
             if (Tm.me && Tm.alive) li.append(el('small', '', T('식량 ' + (Tm.food | 0) + ' · 철 ' + (Tm.iron | 0) + ' · 마나 ' + (Tm.mana | 0) + ' · 강화 ' + Tm.lv + '단계', 'Food ' + (Tm.food | 0) + ' · Iron ' + (Tm.iron | 0) + ' · Mana ' + (Tm.mana | 0) + ' · Lv ' + Tm.lv)));
             return li;

@@ -955,5 +955,16 @@ html.sm-embed body > :not(main):not(script) { display: none !important; }
 .lb-ui button { white-space: nowrap; }
 @media (max-width: 420px) {
     .lb-ttl b { display: none; }
-    .lb-top { gap: 4px; }
+    .lb-top { flex-wrap: wrap; gap: 4px; }
+    .lb-def .lb-ttl { order: 9; flex-basis: 100%; padding: 0 4px; font-size: var(--fs-4); }
+    .lb-def .lb-exit { margin-right: auto; }
 }
+/* 로땅 디펜스(js/lottang-defense.js) — 전투와 같은 띠, 아래에 고른 탑 */
+.sm-battle-go.sm-def-go { background: #2f6bff; }
+.lb-sel { display: grid; gap: 4px; }
+.lb-sel p { margin: 0; }
+.lb-sel-t { font-size: var(--fs-4); line-height: var(--lh-tight); }
+.lb-sel-s { color: var(--muted, #555); font-size: var(--fs-5); line-height: var(--lh-tight); }
+.lb-sel .lb-go { justify-self: start; }
+.lb-credit a { color: var(--muted, #555); }
+.lb-n svg, .lb-legend svg { color: var(--fg, #1f2937); }

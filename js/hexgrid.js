@@ -46,7 +46,7 @@
         }
         return ring;
     }
-    const api = { R, cellOf, centerOf, ringOf, toLL };   // toLL: 로땅 전투(js/lottang-battle.js)가 칸 평면(km) → 지도에
+    const api = { R, cellOf, centerOf, ringOf, toLL, toXY };   // toLL · toXY: 로땅 전투 · 디펜스(js/lottang-battle.js · lottang-defense.js)가 칸 평면(km) ↔ 지도
     if (typeof module === 'object' && module.exports) module.exports = api;
     else root.LottoHex = api;
 })(typeof window !== 'undefined' ? window : this);
