@@ -1,8 +1,8 @@
 /* 로땅 전투 그림 — 선과 도형으로 직접 그리는 움직이는 사람 · 몬스터 · 성(2026-12-22 사장님:
  * "아이콘으로 하지 말고, 궁수 아이콘처럼 간단한 사람 형태이되 움직이게"). 바깥 그림 파일 · 아이콘을 쓰지 않는다(출처 표기 없음).
  *   사람: 팀 색 한 가지로 채운 실루엣(바깥 흰 테두리 — 어느 지도 위에서도 보이게). 걸으면 다리가 번갈아 움직이고 몸이 들썩인다.
- *     전사 = 머리 위로 든 큰 칼 + 둥근 방패(공격 때 내리친다) · 궁수 = 몸만 한 활 + 걸린 화살(공격 때 시위를 당겼다 놓는다) · 마법사 = 고깔모자 + 긴 옷 + 지팡이 끝 푸른 구슬(공격 때 번개를 모은다)
- * draw(g, kind, x, y, h, col, st): (x, y) = 발 밑, h = 키(px). st = { walk: 걸음 위상, moving, run: 달리기, face: 1 오른쪽 · −1 왼쪽, aim: 표적 쪽 각(화면, 음수 위), atk: 0~1 공격 동작, t: 초 }
+ *     전사 = 머리 위로 든 큰 칼 + 둥근 방패(공격 때 내리친다) · 궁수 = 몸만 한 활 + 걸린 화살(공격 때 시위를 당겼다 놓는다) · 마법사 = 고깔모자 + 긴 옷 + 지팡이 끝 구슬 — 번개(푸른 구슬, 공격 때 번개를 모은다) · 불꽃(주황 구슬, 공격 때 불길이 인다) 두 종류
+ * draw(g, kind, x, y, h, col, st): (x, y) = 발 밑, h = 키(px). st = { walk: 걸음 위상, moving, run: 달리기, face: 1 오른쪽 · −1 왼쪽, aim: 표적 쪽 각(화면, 음수 위), atk: 0~1 공격 동작, el: 마법사 종류 'bolt' · 'fire', t: 초 }
  * kind: 0 전사 · 1 궁수 · 2 마법사 · 3 멧돼지 · 4 도깨비 · 5 쥐 · 6 구미호 · 7 성
  */
 (function () {
@@ -106,9 +106,13 @@
             const top = [hand[0] + up[0] * 52, hand[1] + up[1] * 52], bot = [hand[0] - up[0] * 38, hand[1] - up[1] * 38];
             ops.push({ l: [bot[0], bot[1], top[0], top[1]], w: 5 });
             const glow = 1 + (atk > 0.35 && atk < 0.75 ? 1.4 : 0) + Math.sin(t * 4) * 0.1;
-            ops.push({ c: [top[0], top[1] - 4, 9 * glow], col: 'rgba(127,211,255,.4)', nol: true });   // 천둥을 모으는 푸른 구슬
-            ops.push({ c: [top[0], top[1] - 4, 6.5], col: '#7fd3ff' });
-            if (atk > 0.35 && atk < 0.75) ops.push({ l: [top[0] - 6, top[1] - 14, top[0] + 2, top[1] - 8, top[0] - 3, top[1] - 4, top[0] + 6, top[1] + 4], w: 2.2, nol: true, col: '#ffffff' });   // 구슬 둘레 작은 번개
+            const fire = st.el === 'fire';   // 마법사 두 종류: 번개(푸른 구슬) · 불꽃(주황 구슬)
+            ops.push({ c: [top[0], top[1] - 4, 9 * glow], col: fire ? 'rgba(255,140,40,.4)' : 'rgba(127,211,255,.4)', nol: true });
+            ops.push({ c: [top[0], top[1] - 4, 6.5], col: fire ? '#ff7a1a' : '#7fd3ff' });
+            if (atk > 0.35 && atk < 0.75) {
+                if (fire) ops.push({ p: [top[0] - 5, top[1] - 6, top[0] - 2, top[1] - 20 - Math.sin(t * 20) * 3, top[0] + 1, top[1] - 12, top[0] + 4, top[1] - 22 + Math.cos(t * 17) * 3, top[0] + 6, top[1] - 6], nol: true, col: '#ffb02e' });   // 구슬 위 불길
+                else ops.push({ l: [top[0] - 6, top[1] - 14, top[0] + 2, top[1] - 8, top[0] - 3, top[1] - 4, top[0] + 6, top[1] + 4], w: 2.2, nol: true, col: '#ffffff' });   // 구슬 둘레 작은 번개
+            }
         }
         // 목 · 머리(작게) + 머리 장식
         ops.push({ l: [chest[0], chest[1], neck[0], neck[1]], w: 6 });
