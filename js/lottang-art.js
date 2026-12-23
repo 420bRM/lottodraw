@@ -2,7 +2,7 @@
  * "아이콘으로 하지 말고, 궁수 아이콘처럼 간단한 사람 형태이되 움직이게"). 바깥 그림 파일 · 아이콘을 쓰지 않는다(출처 표기 없음).
  *   사람: 팀 색 한 가지로 채운 실루엣(바깥 흰 테두리 — 어느 지도 위에서도 보이게). 걸으면 다리가 번갈아 움직이고 몸이 들썩인다.
  *     전사 = 머리 위로 든 큰 칼 + 둥근 방패(공격 때 내리친다) · 궁수 = 몸만 한 활 + 걸린 화살(공격 때 시위를 당겼다 놓는다) · 마법사 = 고깔모자 + 긴 옷 + 지팡이 끝 구슬 — 번개(푸른 구슬, 공격 때 번개를 모은다) · 불꽃(주황 구슬, 공격 때 불길이 인다) 두 종류
- * draw(g, kind, x, y, h, col, st): (x, y) = 발 밑, h = 키(px). st = { walk: 걸음 위상, moving, run: 달리기, face: 1 오른쪽 · −1 왼쪽, aim: 표적 쪽 각(화면, 음수 위), atk: 0~1 공격 동작, el: 마법사 종류 'bolt' · 'fire', t: 초 }
+ * draw(g, kind, x, y, h, col, st): (x, y) = 발 밑, h = 키(px). st = { walk: 걸음 위상, moving, run: 달리기, face: 1 오른쪽 · −1 왼쪽, aim: 표적 쪽 각(화면, 음수 위), atk: 0~1 공격 동작, el: 마법사 종류 'bolt' · 'fire', t: 초, flash: 0~1 맞은 번쩍임, fall: 0~1 쓰러짐 }
  * kind: 0 전사 · 1 궁수 · 2 마법사 · 7 성 · 8 망루 · 9 큰 성 · 3 멧돼지 · 4 도깨비 · 5 쥐 · 6 구미호 · 7 성
  */
 (function () {
@@ -122,10 +122,14 @@
         render(g, ops, col, u);
         g.restore();
     }
+    // 흰색 쪽으로 섞기(맞은 순간 번쩍임)
+    const toWhite = (c, a) => { const n = parseInt(c.slice(1), 16), m = v => Math.round(v + (255 - v) * a); return 'rgb(' + m(n >> 16) + ',' + m(n >> 8 & 255) + ',' + m(n & 255) + ')'; };
     function draw(g, kind, x, y, h, col, st) {
         st = st || {};
         g.save(); g.translate(x, y);
         if (kind >= 7) { fort(g, kind, h, col, st); g.restore(); return; }
+        if (st.flash > 0 && col[0] === '#') col = toWhite(col, Math.min(1, st.flash) * 0.8);   // 맞음: 몸이 잠깐 하얗게
+        if (st.fall > 0) { const f = Math.min(1, st.fall), e = 1 - (1 - f) * (1 - f); g.rotate(-(st.face || 1) * e * 1.45); }   // 쓰러짐: 발을 축으로 뒤로 넘어간다(빨리 시작해 바닥에서 멎는다)
         if ((st.face || 1) < 0) g.scale(-1, 1);
         person(g, kind, h, col, st);
         g.restore();

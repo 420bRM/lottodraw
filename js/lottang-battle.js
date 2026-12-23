@@ -29,7 +29,7 @@
     };
     const STORE_COL = ['#7d8799', '#3b6fd8', '#f07a1a'];
     const MON_COL = '#6b4f3a';
-    const DMG = 0.12, HOME = 0.85, CASTLE_IN = 0.7, UNDER_CAP = 1.25, RATE = { food: 0.22, iron: 0.1, mana: 0.07 }, FOOD_COST = 30, MANA_COST = 70, DT = 0.05, CELL = 2;
+    const DMG = 0.12, HOME = 0.85, CASTLE_IN = 0.7, UNDER_CAP = 1.25, RATE = { food: 0.22, iron: 0.1, mana: 0.07 }, FOOD_COST = 30, MANA_COST = 70, DT = 0.05, DEAD_T = 1.4, CELL = 2;   // DEAD_T: 쓰러진 병사가 보이는 초(넘어짐 0.35 · 누움 · 흐려짐 0.5)
     const S3 = Math.sqrt(3);
     const mul = a => () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
     const hd = (a, b) => (Math.abs(a.q - b.q) + Math.abs(a.r - b.r) + Math.abs(a.q + a.r - b.q - b.r)) / 2;
@@ -52,7 +52,7 @@
         teams.push(mon);
         const byId = new Map(teams.map(t => [t.id, t.i]));
         blocks.forEach(b => { b.owner = b.oid && byId.has(b.oid) ? byId.get(b.oid) : -1; if (b.owner < 0) b.n = 0; });
-        B = Object.assign(B || {}, { R, blocks, teams, mon: mon.i, units: [], fx: [], met: [], shots: [], t: 0, run: false, over: false, acc: 0, capT: 0, incT: 0, monT: 0, quietT: 0, uid: 0, me: teams.findIndex(t => t.me), log: '' });
+        B = Object.assign(B || {}, { R, blocks, teams, mon: mon.i, units: [], dead: [], fx: [], met: [], shots: [], t: 0, run: false, over: false, acc: 0, capT: 0, incT: 0, monT: 0, quietT: 0, uid: 0, me: teams.findIndex(t => t.me), log: '' });
         blocks.forEach((b, bi) => {
             if (b.owner < 0) {   // 회색지대: 몬스터 — 1등 판매점이 있으면 도깨비가 지키기도 한다
                 // 회색지대는 빈 땅(중립 몬스터는 12-22 사장님 결정으로 뺌) — 먼저 가서 차지하면 된다
@@ -141,7 +141,15 @@
         v.hp -= base * DMG * (u.k < 3 && BEAT[u.k] === v.k ? 1.5 : 1) * (1 + 0.12 * T.lv) * m;
         if (v.st && v.hp <= 0 && !v.dead) { B.fx.push({ t: 'ruin', x: v.x, y: v.y, r: 0.6, c: '#6b7280', l: 0.8, L: 0.8 }); if (v.tm === B.me || u.tm === B.me) say(B.T((v.tm === B.me ? '내 ' : B.teams[v.tm].name + '의 ') + UT[v.k].ko + '이(가) 무너졌습니다', (v.tm === B.me ? 'Your ' : B.teams[v.tm].name + '\'s ') + UT[v.k].en.toLowerCase() + ' fell')); }
         if (!T.mon && !B.teams[v.tm].mon) B.quietT = 0;
-        if (v.hp <= 0 && !v.dead) { v.dead = 1; killed(u.tm, v); }
+        if (!v.st) {   // 맞음(12-23): 몸이 잠깐 하얗게 번쩍이고 맞은 쪽으로 살짝 밀린다(그림만 — 자리 · 균형은 그대로), 체력 막대는 1.5초 보인다
+            v.hf = 0.16; v.hbT = 1.5;
+            if (u.x != null) { const dx = v.x - u.x, dy = v.y - u.y, d = Math.hypot(dx, dy) || 1, kb = u.k === 0 ? 0.14 : 0.08; v.kx = dx / d * kb; v.ky = dy / d * kb; }
+            if (u.k === 0 || u.k === 1) B.fx.push({ t: 'spark', x: v.x, y: v.y, l: 0.18, L: 0.18, c: '#ffffff', a: Math.random() * 6.283, big: u.k === 0 });   // 칼 · 화살이 닿은 자리에 짧은 불꽃
+        }
+        if (v.hp <= 0 && !v.dead) {
+            v.dead = 1; killed(u.tm, v);
+            if (!v.st) { B.dead.push({ k: v.k, tm: v.tm, x: v.x + (v.kx || 0), y: v.y + (v.ky || 0), face: v.face || 1, el: v.el, t: 0 }); if (B.dead.length > 80) B.dead.shift(); }   // 쓰러짐: 넘어져 잠깐 누웠다가 흐려진다
+        }
     }
     function blockAt(x, y) { let best = null, bd = 1; for (const b of B.blocks) { const d = (b.x - x) ** 2 + (b.y - y) ** 2; if (d < bd) { bd = d; best = b; } } return best; }
     function killed(by, v) {
@@ -156,6 +164,7 @@
         for (const u of B.units) {
             if (u.hp <= 0) continue;
             const ut = UT[u.k], T = B.teams[u.tm];
+            if (u.hf > 0) u.hf -= dt; if (u.hbT > 0) u.hbT -= dt; if (u.kx) { u.kx *= 0.8; u.ky *= 0.8; if (Math.abs(u.kx) + Math.abs(u.ky) < 0.004) u.kx = u.ky = 0; }
             u.cd -= dt; u.rt -= dt; if (u.atk > 0) u.atk -= dt; if (u.mv > 0) u.mv -= dt; u.run = false; u.aim = 0;
             if (u.st) {   // 성 · 망루: 움직이지 않고 성벽 위 궁수가 쏜다(성은 두 발). 큰 성은 15초마다 전사 한 명
                 if (u.cd <= 0) { const v = findEnemy(u, ut.rng); if (v) { u.cd = ut.cd; u.atk = 0.35; u.face = v.x >= u.x ? 1 : -1; u.aim = Math.atan2(-(v.y - u.y), Math.abs(v.x - u.x) + 1e-6); u.lastAim = u.aim; const d = Math.hypot(v.x - u.x, v.y - u.y); for (let i = 0; i < (u.st === 'tower' ? 1 : 2); i++) B.shots.push({ k: 1, src: u, tm: u.tm, x0: u.x + (i ? 0.3 : -0.3) * (u.st === 'tower' ? 0 : 1), y0: u.y + 0.5, tg: v, tx: v.x, ty: v.y, p: 0, dur: d / 6 + 0.05 + i * 0.08 }); } }
@@ -217,6 +226,8 @@
         }
         B.shots = B.shots.filter(sh => !sh.done);
         B.units = B.units.filter(u => u.hp > 0);
+        for (const d of B.dead) d.t += dt;
+        B.dead = B.dead.filter(d => d.t < DEAD_T);
         for (const f of B.fx) f.l -= dt;
         B.fx = B.fx.filter(f => f.l > 0);
         B.capT += dt; if (B.capT >= 0.25) { B.capT = 0; capture(); }
@@ -375,7 +386,14 @@
         // 병사: 움직이는 사람 그림(js/lottang-art.js), 한 명씩 모두(×N 묶음은 12-22 사장님 결정으로 뺌). 화면 위(먼 쪽)부터 그려 앞사람이 위에. 체력 막대는 절반 밑으로 다친 병사만
         // 병사 키는 지도와 같은 비율(12-22 사장님 — "줌아웃한다고 같이 커질 필요 없다"): 칸 크기의 0.44, 아주 작아도 5px
         const ph = Math.max(5, unit * 0.44), now = B.t;
-        const list = B.units.map(u => ({ u, x: X(u.x, u.y), y: Y(u.x, u.y) })).sort((p, q) => p.y - q.y);
+        // 쓰러진 병사: 0.35초 동안 넘어지고, 누웠다가 마지막 0.5초에 흐려진다. 산 병사보다 먼저(밑에) 그린다
+        for (const d of B.dead) {
+            const x = X(d.x, d.y), y = Y(d.x, d.y) + ph * 0.45;
+            g.save(); g.globalAlpha = Math.max(0, Math.min(1, (DEAD_T - d.t) / 0.5)) * 0.85;
+            window.LottangArt.draw(g, d.k, x, y, ph, B.teams[d.tm].col, { face: d.face, el: d.el, t: 0, fall: d.t / 0.35, flash: d.t < 0.12 ? 1 - d.t / 0.12 : 0 });
+            g.restore();
+        }
+        const list = B.units.map(u => ({ u, x: X(u.x + (u.kx || 0), u.y + (u.ky || 0)), y: Y(u.x + (u.kx || 0), u.y + (u.ky || 0)) })).sort((p, q) => p.y - q.y);
         for (const { u, x, y: y0 } of list) {
             const y = y0 + ph * 0.45;
             if (u.st) {   // 성 · 망루(js/lottang-art.js) + 다치면 체력 막대
@@ -384,9 +402,9 @@
                 if (u.hp < u.max && ph >= 8) { const bw = sh * 0.7, bh = Math.max(3, Math.min(5, ph / 6)); g.fillStyle = 'rgba(0,0,0,.55)'; g.fillRect(x - bw / 2, sy + 3, bw, bh); g.fillStyle = B.teams[u.tm].col; g.fillRect(x - bw / 2, sy + 3, bw * Math.max(0, u.hp / u.max), bh); }
                 continue;
             }
-            window.LottangArt.draw(g, u.k, x, y, ph, B.teams[u.tm].col, { walk: u.walk || 0, moving: u.mv > 0, run: u.run, aim: u.aim || 0, face: u.face || 1, atk: u.atk > 0 ? 1 - u.atk / 0.35 : 0, el: u.el, t: now });
+            window.LottangArt.draw(g, u.k, x, y, ph, B.teams[u.tm].col, { walk: u.walk || 0, moving: u.mv > 0, run: u.run, aim: u.aim || 0, face: u.face || 1, atk: u.atk > 0 ? 1 - u.atk / 0.35 : 0, el: u.el, t: now, flash: u.hf > 0 ? u.hf / 0.16 : 0 });
             const f = u.hp / u.max;
-            if (f < 0.5 && ph >= 12) { const bw = ph * 0.6, bh = Math.max(2, Math.min(4, ph / 8)); g.fillStyle = 'rgba(0,0,0,.55)'; g.fillRect(x - bw / 2, y + 2, bw, bh); g.fillStyle = '#ff4d4d'; g.fillRect(x - bw / 2, y + 2, bw * Math.max(0, f), bh); }
+            if ((f < 0.5 || u.hbT > 0) && f < 1 && ph >= 12) { const bw = ph * 0.6, bh = Math.max(2, Math.min(4, ph / 8)); g.fillStyle = 'rgba(0,0,0,.55)'; g.fillRect(x - bw / 2, y + 2, bw, bh); g.fillStyle = '#ff4d4d'; g.fillRect(x - bw / 2, y + 2, bw * Math.max(0, f), bh); }
         }
         // 날아가는 화살 · 불덩이(포물선). 번개 마법사는 모으는 동안 그리지 않고 내리칠 때(fx 'bolt') 그린다
         for (const sh of B.shots) {
@@ -412,6 +430,16 @@
         }
         for (const f of B.fx) {
             const a = f.l / f.L; g.strokeStyle = alpha(f.c, a);
+            if (f.t === 'spark') {   // 칼 · 화살이 닿은 자리: 흰 빛살이 퍼졌다 사라진다(밝은 지도에서도 보이게 진한 테두리)
+                const bx = X(f.x, f.y), by = Y(f.x, f.y) - ph * 0.55, n = f.big ? 6 : 4, r0 = ph * 0.12, r1 = ph * (f.big ? 0.5 : 0.36) * (1.2 - a * 0.5);
+                g.lineCap = 'round';
+                for (const [lw, col] of [[Math.max(3, ph * 0.12), 'rgba(31,41,55,' + a * 0.6 + ')'], [Math.max(1.5, ph * 0.06), 'rgba(255,255,255,' + a + ')']]) {
+                    g.lineWidth = lw; g.strokeStyle = col; g.beginPath();
+                    for (let i = 0; i < n; i++) { const an = f.a + i / n * 6.283; g.moveTo(bx + Math.cos(an) * r0, by + Math.sin(an) * r0); g.lineTo(bx + Math.cos(an) * r1, by + Math.sin(an) * r1); }
+                    g.stroke();
+                }
+                continue;
+            }
             if (f.t === 'ruin') {   // 무너짐: 먼지 구름
                 const bx = X(f.x, f.y), by = Y(f.x, f.y), g2 = 1 - a;
                 for (let i = 0; i < 6; i++) { const an = i / 6 * 6.283; g.beginPath(); g.arc(bx + Math.cos(an) * unit * 0.4 * g2, by + Math.sin(an) * unit * 0.15 * g2 - unit * 0.2 * g2, unit * (0.18 + g2 * 0.2), 0, 6.283); g.fillStyle = 'rgba(120,113,108,' + a * 0.5 + ')'; g.fill(); }
