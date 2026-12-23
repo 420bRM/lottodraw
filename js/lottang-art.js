@@ -2,7 +2,7 @@
  * "아이콘으로 하지 말고, 궁수 아이콘처럼 간단한 사람 형태이되 움직이게"). 바깥 그림 파일 · 아이콘을 쓰지 않는다(출처 표기 없음).
  *   사람: 팀 색 한 가지로 채운 실루엣(바깥 흰 테두리 — 어느 지도 위에서도 보이게). 걸으면 다리가 번갈아 움직이고 몸이 들썩인다.
  *     전사 = 머리 위로 든 큰 칼 + 둥근 방패(공격 때 내리친다) · 궁수 = 몸만 한 활 + 걸린 화살(공격 때 시위를 당겼다 놓는다) · 마법사 = 고깔모자 + 긴 옷 + 지팡이 끝 구슬 — 번개(푸른 구슬, 공격 때 번개를 모은다) · 불꽃(주황 구슬, 공격 때 불길이 인다) 두 종류
- * draw(g, kind, x, y, h, col, st): (x, y) = 발 밑, h = 키(px). st = { walk: 걸음 위상, moving, run: 달리기, face: 1 오른쪽 · −1 왼쪽, aim: 표적 쪽 각(화면, 음수 위), atk: 0~1 공격 동작, el: 마법사 종류 'bolt' · 'fire', t: 초, flash: 0~1 맞은 번쩍임, fall: 0~1 쓰러짐 }
+ * draw(g, kind, x, y, h, col, st): (x, y) = 발 밑, h = 키(px). st = { walk: 걸음 위상, moving, run: 달리기, face: 1 오른쪽 · −1 왼쪽, aim: 표적 쪽 각(화면, 음수 위), atk: 0~1 공격 동작, el: 마법사 종류 'bolt' · 'fire', t: 초, flash: 0~1 맞은 번쩍임, fall: 0~1 쓰러짐, dmg: 0~1 성 · 망루가 깎인 몫(금) }
  * kind: 0 전사 · 1 궁수 · 2 마법사 · 7 성 · 8 망루 · 9 큰 성 · 3 멧돼지 · 4 도깨비 · 5 쥐 · 6 구미호 · 7 성
  */
 (function () {
@@ -162,6 +162,14 @@
             g.beginPath(); g.arc(0, -12, 8, Math.PI, 0); g.lineTo(8, 0); g.lineTo(-8, 0); g.closePath(); g.fillStyle = '#1f2937'; g.fill();   // 문
             if (big) { archer(-W + 5, -76, 0.9); archer(W - 5, -76, 0.9); flag(-W + 5, -70 - 26, 0.8); flag(W - 5, -70 - 26, 0.8); flag(0, -52, 1); }
             else { archer(-W + 8, -52, 0.85); archer(W - 8, -52, 0.85); flag(0, -70, 1); }
+        }
+        // 금(12-23): 체력이 40% 깎이면 한 줄, 70% 깎이면 두 줄 더 — 무너지기 전에 얼마나 남았는지 보인다
+        const dmg = st.dmg || 0, cw = kind === 8 ? 11 : kind === 9 ? 40 : 30, ch = kind === 8 ? 58 : 42;
+        if (dmg > 0.4) {
+            g.lineWidth = 2.2; g.strokeStyle = '#111827'; g.lineCap = 'round';
+            const cr = (x, y, s) => { g.beginPath(); g.moveTo(x, y); g.lineTo(x + 4 * s, y + 8); g.lineTo(x - 2 * s, y + 15); g.lineTo(x + 5 * s, y + 24); g.stroke(); };
+            cr(-cw * 0.45, -ch, 1);
+            if (dmg > 0.7) { cr(cw * 0.4, -ch + 4, -1); cr(cw * 0.05, -ch * 0.55, 1); }
         }
         g.restore();
     }

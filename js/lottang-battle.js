@@ -29,7 +29,7 @@
     };
     const STORE_COL = ['#7d8799', '#3b6fd8', '#f07a1a'];
     const MON_COL = '#6b4f3a';
-    const DMG = 0.12, HOME = 0.85, CASTLE_IN = 0.7, UNDER_CAP = 1.25, RATE = { food: 0.22, iron: 0.1, mana: 0.07 }, FOOD_COST = 30, MANA_COST = 70, DT = 0.05, DEAD_T = 1.4, CELL = 2;   // DEAD_T: 쓰러진 병사가 보이는 초(넘어짐 0.35 · 누움 · 흐려짐 0.5)
+    const DMG = 0.12, HOME = 0.85, CASTLE_IN = 0.7, UNDER_CAP = 1.25, RATE = { food: 0.22, iron: 0.1, mana: 0.07 }, FOOD_COST = 30, MANA_COST = 70, DT = 0.05, DEAD_T = 1.4, OUTRO = 2.4, CELL = 2;   // DEAD_T: 쓰러진 병사가 보이는 초(넘어짐 0.35 · 누움 · 흐려짐 0.5), OUTRO: 끝난 뒤 결과 창까지 마무리 연출 초
     const S3 = Math.sqrt(3);
     const mul = a => () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
     const hd = (a, b) => (Math.abs(a.q - b.q) + Math.abs(a.r - b.r) + Math.abs(a.q + a.r - b.q - b.r)) / 2;
@@ -52,7 +52,7 @@
         teams.push(mon);
         const byId = new Map(teams.map(t => [t.id, t.i]));
         blocks.forEach(b => { b.owner = b.oid && byId.has(b.oid) ? byId.get(b.oid) : -1; if (b.owner < 0) b.n = 0; });
-        B = Object.assign(B || {}, { R, blocks, teams, mon: mon.i, units: [], dead: [], fx: [], met: [], shots: [], t: 0, run: false, over: false, acc: 0, capT: 0, incT: 0, monT: 0, quietT: 0, uid: 0, me: teams.findIndex(t => t.me), log: '' });
+        B = Object.assign(B || {}, { R, blocks, teams, mon: mon.i, units: [], dead: [], marks: [], fx: [], met: [], shake: 0, outro: -1, win: -1, shots: [], t: 0, run: false, over: false, acc: 0, capT: 0, incT: 0, monT: 0, quietT: 0, uid: 0, me: teams.findIndex(t => t.me), log: '' });
         blocks.forEach((b, bi) => {
             if (b.owner < 0) {   // 회색지대: 몬스터 — 1등 판매점이 있으면 도깨비가 지키기도 한다
                 // 회색지대는 빈 땅(중립 몬스터는 12-22 사장님 결정으로 뺌) — 먼저 가서 차지하면 된다
@@ -100,6 +100,7 @@
     function spawn(tm, k, bi) {
         const b = B.blocks[bi], T = B.teams[tm], a = B.R() * 6.283, d = B.R() * 0.55, u = UT[k], m = 1 + 0.1 * T.lv;
         B.units.push({ id: B.uid++, tm, k, x: b.x + Math.cos(a) * d, y: b.y + Math.sin(a) * d, hp: u.hp * m, max: u.hp * m, cd: B.R() * u.cd, tg: null, rt: 0, goal: -1, home: bi, ox: (B.R() - 0.5) * 0.7, oy: (B.R() - 0.5) * 0.7, el: k === 2 ? (B.R() < 0.5 ? 'fire' : 'bolt') : null });   // 마법사는 반씩 번개 · 불꽃
+        if (B.t > 0) { const n = B.units[B.units.length - 1]; n.born = 0.45; B.fx.push({ t: 'spawn', x: n.x, y: n.y, c: T.col, l: 0.55, L: 0.55 }); snd('spawn'); }   // 판 가운데 새로 나온 병사: 팀 색 빛기둥에서 서서히 나타난다
     }
 
     // ───── 계산 ─────
@@ -139,23 +140,36 @@
         if (bb && bb.owner === v.tm) m *= HOME;
         if (bb && bb.castle && bb.castle.hp > 0 && bb.castle.tm === v.tm && !v.st) m *= CASTLE_IN;
         v.hp -= base * DMG * (u.k < 3 && BEAT[u.k] === v.k ? 1.5 : 1) * (1 + 0.12 * T.lv) * m;
-        if (v.st && v.hp <= 0 && !v.dead) { B.fx.push({ t: 'ruin', x: v.x, y: v.y, r: 0.6, c: '#6b7280', l: 0.8, L: 0.8 }); if (v.tm === B.me || u.tm === B.me) say(B.T((v.tm === B.me ? '내 ' : B.teams[v.tm].name + '의 ') + UT[v.k].ko + '이(가) 무너졌습니다', (v.tm === B.me ? 'Your ' : B.teams[v.tm].name + '\'s ') + UT[v.k].en.toLowerCase() + ' fell')); }
+        if (v.st) { v.shk = 0.22; if (u.k === 0 || u.k === 1) chips(v.x, v.y, 3, '#9ca3af', 0.5); }   // 성 · 망루가 맞으면 흔들리고 돌 조각이 튄다(금은 lottang-art.js 가 체력으로 긋는다)
+        if (v.st && v.hp <= 0 && !v.dead) {
+            B.fx.push({ t: 'ruin', x: v.x, y: v.y, r: 0.6, c: '#6b7280', l: 1.2, L: 1.2 }); chips(v.x, v.y, 14, '#9ca3af', 1); B.marks.push({ t: 'rubble', x: v.x, y: v.y, big: v.st !== 'tower', seed: v.id * 7919 + 1, l: 1e9, L: 1e9 });
+            B.shake = Math.max(B.shake, v.st === 'tower' ? 0.2 : 0.35); snd('crash'); if (v.tm === B.me || u.tm === B.me) say(B.T((v.tm === B.me ? '내 ' : B.teams[v.tm].name + '의 ') + UT[v.k].ko + '이(가) 무너졌습니다', (v.tm === B.me ? 'Your ' : B.teams[v.tm].name + '\'s ') + UT[v.k].en.toLowerCase() + ' fell')); }
         if (!T.mon && !B.teams[v.tm].mon) B.quietT = 0;
         if (!v.st) {   // 맞음(12-23): 몸이 잠깐 하얗게 번쩍이고 맞은 쪽으로 살짝 밀린다(그림만 — 자리 · 균형은 그대로), 체력 막대는 1.5초 보인다
             v.hf = 0.16; v.hbT = 1.5;
             if (u.x != null) { const dx = v.x - u.x, dy = v.y - u.y, d = Math.hypot(dx, dy) || 1, kb = u.k === 0 ? 0.14 : 0.08; v.kx = dx / d * kb; v.ky = dy / d * kb; }
+            if (u.k === 0) snd('clink'); else if (u.k === 1) snd('thud');
             if (u.k === 0 || u.k === 1) B.fx.push({ t: 'spark', x: v.x, y: v.y, l: 0.18, L: 0.18, c: '#ffffff', a: Math.random() * 6.283, big: u.k === 0 });   // 칼 · 화살이 닿은 자리에 짧은 불꽃
         }
         if (v.hp <= 0 && !v.dead) {
-            v.dead = 1; killed(u.tm, v);
+            v.dead = 1;
             if (!v.st) { B.dead.push({ k: v.k, tm: v.tm, x: v.x + (v.kx || 0), y: v.y + (v.ky || 0), face: v.face || 1, el: v.el, t: 0 }); if (B.dead.length > 80) B.dead.shift(); }   // 쓰러짐: 넘어져 잠깐 누웠다가 흐려진다
         }
     }
     function blockAt(x, y) { let best = null, bd = 1; for (const b of B.blocks) { const d = (b.x - x) ** 2 + (b.y - y) ** 2; if (d < bd) { bd = d; best = b; } } return best; }
-    function killed(by, v) {
-        const T = B.teams[by];
-        if (T.mon || !B.teams[v.tm].mon) return;
-        if (v.k === 3) T.food += 12; else { T.mana += 25; T.iron += 20; if (by === B.me) say(B.T('도깨비를 잡았습니다 — 마나 +25 · 철 +20', 'Dokkaebi down — mana +25 · iron +20')); }
+    // 돌 조각 n개를 한 묶음으로(그릴 때 seed 로 흩뿌린다). pow: 1 = 무너짐 · 운석처럼 크게
+    function chips(x, y, n, c, pow) { B.fx.push({ t: 'chip', x, y, n, c, pow, seed: (Math.random() * 1e9) | 0, l: 0.5 + pow * 0.3, L: 0.5 + pow * 0.3 }); }
+    // 연출 시간만 흘린다(싸움 계산 밖 — 끝난 뒤 마무리 동안에도)
+    // 땅 자국은 종류마다 최근 몇 개만(전선에 그을음이 쌓여 지저분해지지 않게)
+    function addMark(m) { B.marks.push(m); const same = B.marks.filter(x => x.t === m.t); if (same.length > (m.t === 'scorch' ? 8 : 6)) B.marks.splice(B.marks.indexOf(same[0]), 1); }
+    function fxTick(dt) {
+        for (const d of B.dead) d.t += dt;
+        B.dead = B.dead.filter(d => d.t < DEAD_T);
+        for (const f of B.fx) f.l -= dt;
+        B.fx = B.fx.filter(f => f.l > 0);
+        for (const m of B.marks) m.l -= dt;
+        B.marks = B.marks.filter(m => m.l > 0);
+        if (B.shake > 0) B.shake -= dt;
     }
     function step() {
         const dt = DT, mon = B.mon;
@@ -164,10 +178,10 @@
         for (const u of B.units) {
             if (u.hp <= 0) continue;
             const ut = UT[u.k], T = B.teams[u.tm];
-            if (u.hf > 0) u.hf -= dt; if (u.hbT > 0) u.hbT -= dt; if (u.kx) { u.kx *= 0.8; u.ky *= 0.8; if (Math.abs(u.kx) + Math.abs(u.ky) < 0.004) u.kx = u.ky = 0; }
+            if (u.hf > 0) u.hf -= dt; if (u.hbT > 0) u.hbT -= dt; if (u.shk > 0) u.shk -= dt; if (u.born > 0) u.born -= dt; if (u.kx) { u.kx *= 0.8; u.ky *= 0.8; if (Math.abs(u.kx) + Math.abs(u.ky) < 0.004) u.kx = u.ky = 0; }
             u.cd -= dt; u.rt -= dt; if (u.atk > 0) u.atk -= dt; if (u.mv > 0) u.mv -= dt; u.run = false; u.aim = 0;
             if (u.st) {   // 성 · 망루: 움직이지 않고 성벽 위 궁수가 쏜다(성은 두 발). 큰 성은 15초마다 전사 한 명
-                if (u.cd <= 0) { const v = findEnemy(u, ut.rng); if (v) { u.cd = ut.cd; u.atk = 0.35; u.face = v.x >= u.x ? 1 : -1; u.aim = Math.atan2(-(v.y - u.y), Math.abs(v.x - u.x) + 1e-6); u.lastAim = u.aim; const d = Math.hypot(v.x - u.x, v.y - u.y); for (let i = 0; i < (u.st === 'tower' ? 1 : 2); i++) B.shots.push({ k: 1, src: u, tm: u.tm, x0: u.x + (i ? 0.3 : -0.3) * (u.st === 'tower' ? 0 : 1), y0: u.y + 0.5, tg: v, tx: v.x, ty: v.y, p: 0, dur: d / 6 + 0.05 + i * 0.08 }); } }
+                if (u.cd <= 0) { const v = findEnemy(u, ut.rng); if (v) { u.cd = ut.cd; u.atk = 0.35; u.face = v.x >= u.x ? 1 : -1; u.aim = Math.atan2(-(v.y - u.y), Math.abs(v.x - u.x) + 1e-6); u.lastAim = u.aim; const d = Math.hypot(v.x - u.x, v.y - u.y); snd('twang'); for (let i = 0; i < (u.st === 'tower' ? 1 : 2); i++) B.shots.push({ k: 1, src: u, tm: u.tm, x0: u.x + (i ? 0.3 : -0.3) * (u.st === 'tower' ? 0 : 1), y0: u.y + 0.5, tg: v, tx: v.x, ty: v.y, p: 0, dur: d / 6 + 0.05 + i * 0.08 }); } }
                 if (u.st === 'big') { u.sp += dt; if (u.sp >= 15) { u.sp = 0; spawn(u.tm, 0, u.home); } }
                 continue;
             }
@@ -182,6 +196,7 @@
                     if (u.cd <= 0) {
                         u.cd = ut.cd;
                         u.atk = 0.35; u.face = v.x >= u.x ? 1 : -1;
+                        if (u.k === 1) snd('twang');
                         if (u.k === 0) hit(u, v, ut.dmg);   // 전사: 칼을 내리치는 순간
                         else B.shots.push({ k: u.k, src: u, tm: u.tm, x0: u.x, y0: u.y - 0.25, tg: v, tx: v.x, ty: v.y, p: 0, el: u.el, dur: u.k === 1 ? d / 6 + 0.05 : u.el === 'fire' ? d / 4 + 0.08 : 0.18 });   // 궁수 화살 · 불꽃 마법사 불덩이는 날아가 닿을 때, 번개 마법사는 0.18초 모았다가 표적 위 하늘에서 내리친다
                     }
@@ -209,7 +224,8 @@
                 m.done = 1;
                 const T = B.teams[m.tm], src = { tm: m.tm, k: 9 };
                 near(m.x, m.y, 1.2, w => { if (w.tm !== m.tm && w.hp > 0 && (w.x - m.x) ** 2 + (w.y - m.y) ** 2 <= 1.44) hit(src, w, 30 / DMG); });
-                B.fx.push({ t: 'meteor', x: m.x, y: m.y, r: 1.2, c: T.col, l: 0.6, L: 0.6 });
+                B.fx.push({ t: 'meteor', x: m.x, y: m.y, r: 1.2, c: T.col, l: 0.7, L: 0.7 }); chips(m.x, m.y, 16, '#7c5a3a', 1.2);
+                addMark({ t: 'crater', x: m.x, y: m.y, r: 1.2, seed: (Math.random() * 1e9) | 0, l: 10, L: 10 }); B.shake = Math.max(B.shake, 0.4); snd('boom');   // 운석: 충격파 · 흙 조각 · 화면 흔들림, 자리에 10초 동안 패인 자국
             }
         }
         B.met = B.met.filter(m => !m.done);
@@ -220,16 +236,13 @@
             if (sh.p >= 1 && !sh.done) {
                 sh.done = 1;
                 const ut = UT[sh.k];
-                if (sh.k === 2) { near(sh.tx, sh.ty, ut.aoe, w => { if (w.tm !== sh.tm && w.hp > 0 && (w.x - sh.tx) ** 2 + (w.y - sh.ty) ** 2 <= ut.aoe ** 2) hit(sh.src, w, ut.dmg); }); B.fx.push(sh.el === 'fire' ? { t: 'flame', x: sh.tx, y: sh.ty, r: ut.aoe, c: '#f07a1a', l: 0.55, L: 0.55, seed: Math.random() * 1e4 | 0 } : { t: 'bolt', x: sh.tx, y: sh.ty, r: ut.aoe, c: '#7fd3ff', l: 0.3, L: 0.3, seed: Math.random() * 1e4 | 0 }); }
+                if (sh.k === 2) { near(sh.tx, sh.ty, ut.aoe, w => { if (w.tm !== sh.tm && w.hp > 0 && (w.x - sh.tx) ** 2 + (w.y - sh.ty) ** 2 <= ut.aoe ** 2) hit(sh.src, w, ut.dmg); }); if (sh.el === 'fire') { addMark({ t: 'scorch', x: sh.tx, y: sh.ty, r: ut.aoe, seed: (Math.random() * 1e9) | 0, l: 4, L: 4 }); snd('fire'); } else snd('thunder'); B.fx.push(sh.el === 'fire' ? { t: 'flame', x: sh.tx, y: sh.ty, r: ut.aoe, c: '#f07a1a', l: 0.55, L: 0.55, seed: Math.random() * 1e4 | 0 } : { t: 'bolt', x: sh.tx, y: sh.ty, r: ut.aoe, c: '#7fd3ff', l: 0.3, L: 0.3, seed: Math.random() * 1e4 | 0 }); }
                 else if (sh.tg.hp > 0) hit(sh.src, sh.tg, ut.dmg);
             }
         }
         B.shots = B.shots.filter(sh => !sh.done);
         B.units = B.units.filter(u => u.hp > 0);
-        for (const d of B.dead) d.t += dt;
-        B.dead = B.dead.filter(d => d.t < DEAD_T);
-        for (const f of B.fx) f.l -= dt;
-        B.fx = B.fx.filter(f => f.l > 0);
+        fxTick(dt);
         B.capT += dt; if (B.capT >= 0.25) { B.capT = 0; capture(); }
         B.incT += dt; if (B.incT >= 1) { B.incT = 0; income(); }
         if (B.quietT > 30 && !B.solo) {   // 싸움이 멎으면 모두 돌격(끝없이 버티는 판을 막는다)
@@ -251,6 +264,7 @@
                     b.prog += 0.25;
                     if (b.prog >= 2.5) {
                         const was = b.owner; b.owner = t; b.prog = 0; b.cap = -1;
+                        B.fx.push({ t: 'claim', b, c: B.teams[t].col, l: 1.3, L: 1.3 }); snd('claim');   // 빼앗은 순간: 칸 테두리가 번쩍 퍼지고 가운데 깃발이 꽂힌다
                         if (t === B.me) say(B.T('블록을 차지했습니다', 'Block taken'));
                         else if (was === B.me && B.me >= 0) say(B.T(B.teams[t].name + '님이 내 블록을 빼앗았습니다', B.teams[t].name + ' took one of your blocks'));
                     }
@@ -299,15 +313,6 @@
             }
         }
     }
-    function monsters() {   // 회색지대에 멧돼지가 새로 나온다(몬스터가 너무 많으면 쉰다)
-        if (B.solo) return;
-        const free = B.blocks.map((b, i) => (b.owner < 0 ? i : -1)).filter(i => i >= 0);
-        const live = B.units.filter(u => u.tm === B.mon).length;
-        if (!free.length || live > free.length * 1.5) return;
-        const bi = free[Math.floor(B.R() * free.length)], b = B.blocks[bi];
-        let busy = false; near(b.x, b.y, 1.2, () => { busy = true; });
-        if (!busy) { spawn(B.mon, B.R() < 0.15 && b.st.includes(2) ? 4 : 3, bi); spawn(B.mon, 3, bi); }
-    }
     function check() {
         const cnt = B.teams.map(() => 0);
         for (const u of B.units) cnt[u.tm]++;
@@ -336,7 +341,10 @@
         const ol = box.querySelector('ol'); ol.textContent = '';
         rank.forEach(T => { const li = document.createElement('li'); li.textContent = T.name + ' — ' + (T.alive ? B.T('병사 ' + cnt[T.i] + '명', cnt[T.i] + ' units') : B.T(clock(T.out) + ' 섬멸', 'out at ' + clock(T.out))); ol.append(li); });
         box.querySelector('[data-lb=watch]').hidden = !(me && !me.alive && left.length > 1);
-        box.hidden = false;
+        // 결과 창은 마무리 연출(OUTRO 초) 뒤에: 이긴 쪽 병사가 무기를 들고 뛰며 환호, 가운데 큰 글
+        B.win = left.length === 1 ? left[0].i : -1; B.outro = 0;
+        banner(title, '');
+        snd(won || (!me && left.length === 1) ? 'win' : 'lose');
         drawBar();
     }
     function say(s) { B.log = s; B.logT = 4; if (B.ui) B.ui.toast.textContent = s; }
@@ -349,6 +357,46 @@
         b.classList.remove('is-on'); void b.offsetWidth; b.classList.add('is-on');
     }
 
+    // ───── 소리(12-23): 파일 없이 Web Audio 로 짧게 만든다. 기본은 꺼짐 — 위 띠의 스피커 단추로 켠다(localStorage lt-battle-snd)
+    //   같은 소리는 GAP 초 안에 한 번만(병사가 많아도 시끄럽게 겹치지 않게)
+    let AC = null, MASTER = null, NOISE = null, sndOn = false;
+    const sndLast = {}, GAP = { clink: 0.07, thud: 0.07, twang: 0.09, thunder: 0.25, fire: 0.2, boom: 0.1, crash: 0.2, claim: 0.1, spawn: 0.15, win: 1, lose: 1 };
+    function audio() {
+        if (AC) { if (AC.state === 'suspended') AC.resume(); return AC; }
+        const C = window.AudioContext || window.webkitAudioContext; if (!C) return null;
+        AC = new C(); MASTER = AC.createGain(); MASTER.gain.value = 0.5; MASTER.connect(AC.destination);
+        NOISE = AC.createBuffer(1, AC.sampleRate, AC.sampleRate); const d = NOISE.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+        return AC;
+    }
+    function tone(f0, f1, dur, type, vol, at) {
+        const t = AC.currentTime + (at || 0), o = AC.createOscillator(), gn = AC.createGain();
+        o.type = type; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f1, t + dur);
+        gn.gain.setValueAtTime(vol, t); gn.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+        o.connect(gn); gn.connect(MASTER); o.start(t); o.stop(t + dur + 0.02);
+    }
+    function nz(dur, ft, f, vol, at) {
+        const t = AC.currentTime + (at || 0), src = AC.createBufferSource(), fl = AC.createBiquadFilter(), gn = AC.createGain();
+        src.buffer = NOISE; fl.type = ft; fl.frequency.value = f;
+        gn.gain.setValueAtTime(vol, t); gn.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+        src.connect(fl); fl.connect(gn); gn.connect(MASTER); src.start(t, Math.random() * 0.5); src.stop(t + dur + 0.02);
+    }
+    function snd(k) {
+        if (!sndOn || !AC || AC.state !== 'running') return;
+        const now = AC.currentTime; if (now - (sndLast[k] || -9) < GAP[k]) return; sndLast[k] = now;
+        if (k === 'clink') { tone(1900, 1300, 0.06, 'square', 0.03); nz(0.05, 'highpass', 3000, 0.05); }
+        else if (k === 'thud') nz(0.06, 'lowpass', 900, 0.08);
+        else if (k === 'twang') tone(260, 150, 0.12, 'triangle', 0.06);
+        else if (k === 'thunder') { nz(0.08, 'highpass', 2000, 0.12); nz(0.7, 'lowpass', 380, 0.3); }
+        else if (k === 'fire') nz(0.4, 'bandpass', 900, 0.15);
+        else if (k === 'boom') { tone(130, 38, 0.6, 'sine', 0.35); nz(0.6, 'lowpass', 300, 0.35); }
+        else if (k === 'crash') { nz(0.9, 'lowpass', 600, 0.3); nz(0.25, 'bandpass', 1500, 0.1, 0.1); }
+        else if (k === 'claim') { tone(660, 660, 0.12, 'sine', 0.08); tone(990, 990, 0.18, 'sine', 0.08, 0.1); }
+        else if (k === 'spawn') tone(440, 700, 0.14, 'sine', 0.04);
+        else if (k === 'win') [523, 659, 784, 1046].forEach((f, i) => tone(f, f, i === 3 ? 0.5 : 0.16, 'triangle', 0.1, i * 0.14));
+        else if (k === 'lose') [392, 330, 262].forEach((f, i) => tone(f, f * 0.98, i === 2 ? 0.6 : 0.22, 'triangle', 0.09, i * 0.22));
+    }
+    const SPK = on => '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9v6h4l5 4V5L8 9z" fill="currentColor"/>' + (on ? '<path d="M16 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11"/>' : '<path d="M17 9l5 6M22 9l-5 6"/>') + '</svg>';
+
     // ───── 그리기(지도 위 캔버스) ─────
     const ico = (k, col) => window.LottangArt.html(k, col || '#5b6575', 20);   // 글 속 작은 사람 그림(js/lottang-art.js)
     const mulb = a => () => { a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };   // 번개 모양을 한 번 정해 깜빡이지 않게
@@ -359,6 +407,7 @@
         if (cv.width !== Math.round(w * dpr) || cv.height !== Math.round(h * dpr)) { cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); }
         g.setTransform(dpr, 0, 0, dpr, 0, 0);
         g.clearRect(0, 0, w, h);
+        if (B.shake > 0) { const k = Math.min(1, B.shake / 0.4) * 5; g.translate((Math.random() - 0.5) * k, (Math.random() - 0.5) * k); }   // 운석 · 성 무너짐: 잠깐 흔들림
         // 육각 평면 → 화면: 가운데 · x 로 1 · y 로 1 세 점을 지도에 비춰 1차식으로(위에서 본 2D 면 정확하다)
         const ll = (x, y) => B.toLL(x * B.R0, y * B.R0);
         const o = map.project(ll(B.cx, B.cy)), ex = map.project(ll(B.cx + 1, B.cy)), ey = map.project(ll(B.cx, B.cy + 1));
@@ -382,7 +431,35 @@
             const n = b.st.length, rr = n > 1 ? 0.5 : 0, sr = Math.max(2.5, unit * 0.08);
             b.st.forEach((t, i) => { const a = i / n * 6.283 - 1.57; g.beginPath(); g.arc(X(b.x + Math.cos(a) * rr, b.y + Math.sin(a) * rr), Y(b.x + Math.cos(a) * rr, b.y + Math.sin(a) * rr), sr, 0, 6.283); g.lineWidth = Math.max(1.5, unit * 0.025); g.strokeStyle = alpha(STORE_COL[t], 0.55); g.stroke(); });
         }
-        for (const m of B.met) { g.beginPath(); g.arc(X(m.x, m.y), Y(m.x, m.y), 1.2 * unit, 0, 6.283); g.setLineDash([4, 4]); g.strokeStyle = B.teams[m.tm].col; g.lineWidth = 2; g.stroke(); g.setLineDash([]); }
+        // 땅에 남는 자국: 불꽃 그을음(4초) · 운석 구덩이(10초) · 무너진 성 잔해(판 끝까지). 병사 밑에 그린다
+        for (const m of B.marks) {
+            const bx = X(m.x, m.y), by = Y(m.x, m.y), a = Math.min(1, m.l / 1.5), R = mulb(m.seed);
+            if (m.t === 'scorch') {
+                const rr = m.r * unit * 0.9;
+                for (let i = 0; i < 3; i++) { g.beginPath(); g.ellipse(bx + (R() - 0.5) * rr * 0.6, by + (R() - 0.5) * rr * 0.25, rr * (0.35 + R() * 0.35), rr * 0.18 * (1 + R()), 0, 0, 6.283); g.fillStyle = 'rgba(40,30,25,' + a * 0.12 + ')'; g.fill(); }
+                if (m.l > m.L - 1.2) for (let i = 0; i < 3; i++) { const ex = bx + (R() - 0.5) * rr, ey = by + (R() - 0.5) * rr * 0.3, fl = Math.sin(B.t * 14 + i * 2) * 0.5 + 0.5; g.beginPath(); g.arc(ex, ey, Math.max(1.5, unit * 0.04) * (0.6 + fl), 0, 6.283); g.fillStyle = 'rgba(255,' + (120 + fl * 80 | 0) + ',40,' + (m.l - (m.L - 1.2)) / 1.2 + ')'; g.fill(); }   // 처음 1.2초는 남은 불씨
+            } else if (m.t === 'crater') {
+                const rr = m.r * unit * 0.55;
+                g.beginPath(); g.ellipse(bx, by, rr * 1.25, rr * 0.55, 0, 0, 6.283); g.fillStyle = 'rgba(120,90,60,' + a * 0.35 + ')'; g.fill();
+                g.beginPath(); g.ellipse(bx, by + rr * 0.05, rr * 0.8, rr * 0.33, 0, 0, 6.283); g.fillStyle = 'rgba(45,32,22,' + a * 0.55 + ')'; g.fill();
+                for (let i = 0; i < 7; i++) { const an = R() * 6.283, d = rr * (1.1 + R() * 0.4); g.beginPath(); g.arc(bx + Math.cos(an) * d, by + Math.sin(an) * d * 0.45, Math.max(1.5, unit * 0.035), 0, 6.283); g.fillStyle = 'rgba(90,65,45,' + a * 0.6 + ')'; g.fill(); }
+            } else if (m.t === 'rubble') {   // 무너진 돌무더기
+                const rr = unit * (m.big ? 0.42 : 0.26);
+                g.beginPath(); g.ellipse(bx, by, rr * 1.2, rr * 0.45, 0, 0, 6.283); g.fillStyle = 'rgba(55,65,81,.25)'; g.fill();
+                for (let i = 0; i < (m.big ? 11 : 6); i++) {
+                    const sx = bx + (R() - 0.5) * rr * 1.8, sy = by - R() * rr * 0.5, sz = rr * (0.18 + R() * 0.2);
+                    g.beginPath(); g.moveTo(sx - sz, sy); g.lineTo(sx - sz * 0.5, sy - sz * 0.8); g.lineTo(sx + sz * 0.6, sy - sz * 0.7); g.lineTo(sx + sz, sy); g.closePath();
+                    g.fillStyle = i % 3 ? '#6b7280' : '#4b5563'; g.fill(); g.lineWidth = 1; g.strokeStyle = 'rgba(255,255,255,.7)'; g.stroke();
+                }
+            }
+        }
+        // 유성: 떨어질 자리에 팀 색 점선, 하늘에서 불붙은 돌이 꼬리를 끌며 내려온다
+        for (const m of B.met) {
+            const bx = X(m.x, m.y), by = Y(m.x, m.y), p = 1 - m.l / m.L, col = B.teams[m.tm].col;
+            g.beginPath(); g.arc(bx, by, 1.2 * unit, 0, 6.283); g.setLineDash([4, 4]); g.strokeStyle = col; g.lineWidth = 2; g.stroke(); g.setLineDash([]);
+            const dx = unit * 2.2, dy = -unit * 4.5, rr = Math.max(4, unit * 0.16);
+            for (let i = 6; i >= 0; i--) { const q = Math.max(0, p - i * 0.05), sx = bx + dx * (1 - q), sy = by + dy * (1 - q); g.beginPath(); g.arc(sx, sy, rr * (1 - i * 0.1), 0, 6.283); g.fillStyle = i ? 'rgba(255,' + (100 + i * 20) + ',30,' + (0.55 - i * 0.07) + ')' : '#5b3a24'; g.fill(); if (!i) { g.lineWidth = 2; g.strokeStyle = '#ffb02e'; g.stroke(); } }
+        }
         // 병사: 움직이는 사람 그림(js/lottang-art.js), 한 명씩 모두(×N 묶음은 12-22 사장님 결정으로 뺌). 화면 위(먼 쪽)부터 그려 앞사람이 위에. 체력 막대는 절반 밑으로 다친 병사만
         // 병사 키는 지도와 같은 비율(12-22 사장님 — "줌아웃한다고 같이 커질 필요 없다"): 칸 크기의 0.44, 아주 작아도 5px
         const ph = Math.max(5, unit * 0.44), now = B.t;
@@ -398,11 +475,15 @@
             const y = y0 + ph * 0.45;
             if (u.st) {   // 성 · 망루(js/lottang-art.js) + 다치면 체력 막대
                 const sh = ph * (u.st === 'big' ? 2.6 : u.st === 'castle' ? 2.1 : 1.8), sy = y0 + (u.st === 'tower' ? ph * 0.3 : ph * 0.5);
-                window.LottangArt.draw(g, u.k, x, sy, sh, B.teams[u.tm].col, { t: now, aim: u.lastAim || 0, face: u.face || 1, atk: u.atk > 0 ? 1 - u.atk / 0.35 : 0 });
+                const qx = u.shk > 0 ? Math.sin(B.t * 90 + u.id) * ph * 0.1 * u.shk / 0.22 : 0;   // 맞으면 잠깐 흔들린다
+                window.LottangArt.draw(g, u.k, x + qx, sy, sh, B.teams[u.tm].col, { t: now, aim: u.lastAim || 0, face: u.face || 1, atk: u.atk > 0 ? 1 - u.atk / 0.35 : 0, dmg: 1 - u.hp / u.max });
                 if (u.hp < u.max && ph >= 8) { const bw = sh * 0.7, bh = Math.max(3, Math.min(5, ph / 6)); g.fillStyle = 'rgba(0,0,0,.55)'; g.fillRect(x - bw / 2, sy + 3, bw, bh); g.fillStyle = B.teams[u.tm].col; g.fillRect(x - bw / 2, sy + 3, bw * Math.max(0, u.hp / u.max), bh); }
                 continue;
             }
-            window.LottangArt.draw(g, u.k, x, y, ph, B.teams[u.tm].col, { walk: u.walk || 0, moving: u.mv > 0, run: u.run, aim: u.aim || 0, face: u.face || 1, atk: u.atk > 0 ? 1 - u.atk / 0.35 : 0, el: u.el, t: now, flash: u.hf > 0 ? u.hf / 0.16 : 0 });
+            const cheer = B.outro >= 0 && u.tm === B.win, jy = cheer ? Math.abs(Math.sin(B.outro * 7 + u.id)) * ph * 0.35 : 0;   // 끝: 이긴 쪽은 무기를 들고 제자리에서 뛴다
+            if (u.born > 0) { g.save(); g.globalAlpha = 1 - u.born / 0.45; }
+            window.LottangArt.draw(g, u.k, x, y - jy, ph, B.teams[u.tm].col, { walk: u.walk || 0, moving: u.mv > 0, run: u.run, aim: cheer ? 1.2 : u.aim || 0, face: u.face || 1, atk: cheer ? 0.25 : u.atk > 0 ? 1 - u.atk / 0.35 : 0, el: u.el, t: now, flash: u.hf > 0 ? u.hf / 0.16 : 0 });
+            if (u.born > 0) g.restore();
             const f = u.hp / u.max;
             if ((f < 0.5 || u.hbT > 0) && f < 1 && ph >= 12) { const bw = ph * 0.6, bh = Math.max(2, Math.min(4, ph / 8)); g.fillStyle = 'rgba(0,0,0,.55)'; g.fillRect(x - bw / 2, y + 2, bw, bh); g.fillStyle = '#ff4d4d'; g.fillRect(x - bw / 2, y + 2, bw * Math.max(0, f), bh); }
         }
@@ -430,6 +511,33 @@
         }
         for (const f of B.fx) {
             const a = f.l / f.L; g.strokeStyle = alpha(f.c, a);
+            if (f.t === 'chip') {   // 돌 · 흙 조각: 위로 튀었다가 떨어진다
+                const bx = X(f.x, f.y), by = Y(f.x, f.y) - ph * 0.6, R = mulb(f.seed), tt = (f.L - f.l), sz = Math.max(2, ph * 0.09);
+                for (let i = 0; i < f.n; i++) {
+                    const an = R() * 6.283, sp = ph * (1.2 + R() * 2) * f.pow, vx = Math.cos(an) * sp, vy = -Math.abs(Math.sin(an)) * sp * 1.4 - ph * f.pow;
+                    const px = bx + vx * tt, py = by + vy * tt + ph * 9 * tt * tt;
+                    g.save(); g.translate(px, py); g.rotate(tt * 12 + i); g.fillStyle = f.c; g.globalAlpha = Math.min(1, a * 2); g.fillRect(-sz / 2, -sz / 2, sz, sz * 0.7); g.restore();
+                }
+                continue;
+            }
+            if (f.t === 'spawn') {   // 나타남: 팀 색 빛기둥 + 땅의 고리
+                const bx = X(f.x, f.y), by = Y(f.x, f.y) + ph * 0.45, hh = ph * 1.6;
+                const gr = g.createLinearGradient(0, by - hh, 0, by); gr.addColorStop(0, alpha(f.c, 0)); gr.addColorStop(1, alpha(f.c, a * 0.55));
+                g.fillStyle = gr; g.fillRect(bx - ph * 0.22, by - hh, ph * 0.44, hh);
+                g.beginPath(); g.ellipse(bx, by, ph * (0.6 - a * 0.25), ph * (0.22 - a * 0.09), 0, 0, 6.283); g.lineWidth = 2; g.strokeStyle = alpha(f.c, a); g.stroke();
+                continue;
+            }
+            if (f.t === 'claim') {   // 빼앗음: 칸 테두리가 팀 색으로 번쩍 퍼지고, 가운데 깃대가 솟아 깃발이 펄럭인 뒤 흐려진다
+                const p = 1 - a, b = f.b;
+                g.beginPath(); hexPath(b, 0.98 + p * 0.25); g.lineWidth = Math.max(3, unit * 0.08) * (1 - p * 0.5); g.strokeStyle = alpha(f.c, Math.max(0, 1 - p * 1.4)); g.stroke();
+                g.beginPath(); hexPath(b, 0.98); g.fillStyle = 'rgba(255,255,255,' + Math.max(0, 0.45 - p * 1.2) + ')'; g.fill();
+                const fx0 = X(b.x, b.y), fy0 = Y(b.x, b.y), ph2 = Math.max(10, unit * 0.5), rise = Math.min(1, p * 4), fa = Math.min(1, a * 2.5);
+                g.globalAlpha = fa; g.lineCap = 'round';
+                g.lineWidth = 2.5; g.strokeStyle = '#374151'; g.beginPath(); g.moveTo(fx0, fy0); g.lineTo(fx0, fy0 - ph2 * rise); g.stroke();
+                if (rise >= 1) { const wv = Math.sin(B.t * 10) * ph2 * 0.06; g.beginPath(); g.moveTo(fx0, fy0 - ph2); g.quadraticCurveTo(fx0 + ph2 * 0.35, fy0 - ph2 * 0.92 + wv, fx0 + ph2 * 0.62, fy0 - ph2 * 0.8); g.lineTo(fx0, fy0 - ph2 * 0.58); g.closePath(); g.fillStyle = f.c; g.fill(); g.lineWidth = 1.5; g.strokeStyle = '#fff'; g.stroke(); }
+                g.globalAlpha = 1;
+                continue;
+            }
             if (f.t === 'spark') {   // 칼 · 화살이 닿은 자리: 흰 빛살이 퍼졌다 사라진다(밝은 지도에서도 보이게 진한 테두리)
                 const bx = X(f.x, f.y), by = Y(f.x, f.y) - ph * 0.55, n = f.big ? 6 : 4, r0 = ph * 0.12, r1 = ph * (f.big ? 0.5 : 0.36) * (1.2 - a * 0.5);
                 g.lineCap = 'round';
@@ -471,7 +579,13 @@
                 continue;
             }
             if (f.t === 'arrow') { g.lineWidth = 2; g.beginPath(); g.moveTo(X(f.x, f.y), Y(f.x, f.y)); g.lineTo(X(f.x2, f.y2), Y(f.x2, f.y2)); g.stroke(); }
-            else { g.lineWidth = f.t === 'meteor' ? 4 : 2; g.beginPath(); g.arc(X(f.x, f.y), Y(f.x, f.y), f.r * unit * (f.t === 'meteor' ? 1 - a * 0.5 : 1), 0, 6.283); if (f.t === 'meteor') { g.fillStyle = alpha('#f07a1a', a * 0.35); g.fill(); } g.stroke(); }
+            else if (f.t === 'meteor') {   // 운석이 떨어진 순간: 흰 섬광 → 불꽃 원 → 바깥으로 퍼지는 충격파 고리
+                const bx = X(f.x, f.y), by = Y(f.x, f.y), p = 1 - a, rr = f.r * unit;
+                if (p < 0.25) { g.beginPath(); g.arc(bx, by - ph * 0.3, rr * (0.4 + p * 2), 0, 6.283); g.fillStyle = 'rgba(255,255,240,' + (1 - p * 4) * 0.9 + ')'; g.fill(); }
+                g.beginPath(); g.ellipse(bx, by, rr * (0.5 + p * 0.5), rr * (0.22 + p * 0.22), 0, 0, 6.283); g.fillStyle = 'rgba(255,120,30,' + a * 0.45 + ')'; g.fill();
+                g.beginPath(); g.ellipse(bx, by, rr * (0.3 + p * 1.3), rr * (0.13 + p * 0.57), 0, 0, 6.283); g.lineWidth = Math.max(2, 6 * a); g.strokeStyle = 'rgba(255,255,255,' + a + ')'; g.stroke(); g.lineWidth = Math.max(1, 3 * a); g.strokeStyle = alpha(f.c, a); g.stroke();
+            }
+            else { g.lineWidth = 2; g.beginPath(); g.arc(X(f.x, f.y), Y(f.x, f.y), f.r * unit, 0, 6.283); g.stroke(); }
         }
     }
 
@@ -488,7 +602,12 @@
         ui.go = el('button', 'lb-go', T('시작', 'Start')); ui.go.type = 'button';
         ui.speed = el('div', 'lb-seg'); ui.speed.setAttribute('role', 'group'); ui.speed.setAttribute('aria-label', T('속도', 'Speed'));
         [1, 2, 4].forEach(s => { const b = el('button', '', '×' + s); b.type = 'button'; b.dataset.sp = s; b.setAttribute('aria-pressed', String(s === 1)); ui.speed.append(b); });
-        top.append(ui.exit, ttl, ui.help, ui.speed, ui.go, ui.power);
+        ui.snd = el('button', 'lb-help-btn lb-snd'); ui.snd.type = 'button'; ui.snd.setAttribute('aria-label', T('소리', 'Sound'));
+        const sndShow = () => { ui.snd.innerHTML = SPK(sndOn); ui.snd.setAttribute('aria-pressed', String(sndOn)); };
+        try { sndOn = localStorage.getItem('lt-battle-snd') === '1'; } catch (e) { /* 기본 꺼짐 */ }
+        sndShow();
+        ui.snd.addEventListener('click', () => { sndOn = !sndOn; if (sndOn) audio(); try { localStorage.setItem('lt-battle-snd', sndOn ? '1' : '0'); } catch (e) { /* 이번 판만 */ } sndShow(); });
+        top.append(ui.exit, ttl, ui.help, ui.snd, ui.speed, ui.go, ui.power);
         ui.banner = el('div', 'lb-banner'); ui.banner.setAttribute('aria-live', 'polite'); ui.banner.append(el('b'), el('small'));
         ui.toast = el('p', 'lb-toast'); ui.toast.setAttribute('role', 'status');
         const bottom = el('div', 'lb-bot');
@@ -517,7 +636,7 @@
         ui.wrap = wrap;
         ui.exit.addEventListener('click', close);
         ui.help.addEventListener('click', () => { ui.legend.hidden = !ui.legend.hidden; ui.help.setAttribute('aria-expanded', String(!ui.legend.hidden)); });
-        ui.go.addEventListener('click', () => { if (B.over) return; B.run = !B.run; drawBar(); if (B.run && B.t === 0) banner(B.T('전투 시작', 'Battle on'), ''); });
+        ui.go.addEventListener('click', () => { if (sndOn) audio(); if (B.over) return; B.run = !B.run; drawBar(); if (B.run && B.t === 0) banner(B.T('전투 시작', 'Battle on'), ''); });
         ui.speed.addEventListener('click', e => { const b = e.target.closest('[data-sp]'); if (!b) return; B.speed = +b.dataset.sp; ui.speed.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', String(x === b))); });
         ui.strat.addEventListener('click', e => {
             const b = e.target.closest('[data-st]'); if (!b) return;
@@ -566,6 +685,8 @@
         if (!B || !B.open) return;
         const el2 = Math.min(0.25, (now - last) / 1000); last = now;
         if (B.run) { B.acc += el2 * B.speed; let n = 0; while (B.acc >= DT && n < 12 && B.run) { step(); B.acc -= DT; n++; } if (n >= 12) B.acc = 0; }
+        if (B.outro >= 0) { B.outro += el2; fxTick(el2); if (B.outro >= OUTRO) { B.outro = -1; B.ui.result.hidden = false; } }
+        else if (!B.run && B.shake > 0) fxTick(el2);
         draw();
         barT += el2; if (barT >= 0.25) { barT = 0; drawBar(); }
         if (B.logT > 0) { B.logT -= el2; if (B.logT <= 0) B.ui.toast.textContent = ''; }
