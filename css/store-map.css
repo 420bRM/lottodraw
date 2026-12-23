@@ -9,6 +9,7 @@ body.sm-full #theme-btn { display: none !important; }
 
 .sm-wrap { position: fixed; inset: 0; }
 .sm-map { position: absolute; inset: 0; background: var(--soft-2, #e9eef3); }
+.sm-snow { position: absolute; inset: 0; z-index: 1; width: 100%; height: 100%; pointer-events: none; }   /* 3D 눈(겨울만, js/store-map.js initSnow) */
 .sm-loading { margin: 0; padding: 140px 16px; color: var(--muted, #666); text-align: center; }
 
 /* ───── 위쪽 떠 있는 도구 (휴대폰: 작은 단추 몇 줄) ───── */
