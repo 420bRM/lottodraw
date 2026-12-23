@@ -10,16 +10,16 @@
  */
 (function () {
     'use strict';
-    const UT = [   // 0 전사 · 1 궁수 · 2 마법사 · 3 멧돼지 · 4 도깨비
-        { ko: '전사', en: 'Warrior', ico: '🗡️', hp: 110, dmg: 11, rng: 0.45, spd: 0.95, cd: 0.8 },
-        { ko: '궁수', en: 'Archer', ico: '🏹', hp: 65, dmg: 9, rng: 2.6, spd: 0.85, cd: 1 },
-        { ko: '마법사', en: 'Mage', ico: '🧙', hp: 55, dmg: 10, rng: 2, spd: 0.75, cd: 1.7, aoe: 0.75 },
+    const UT = [   // 0 전사 · 1 궁수 · 2 마법사 · 3 멧돼지 · 4 도깨비. 체력은 12-23 병사 · 성 · 망루 모두 약 30% 줄임(옛 값은 docs/log/2026-12.md)
+        { ko: '전사', en: 'Warrior', ico: '🗡️', hp: 75, dmg: 11, rng: 0.45, spd: 0.95, cd: 0.8 },
+        { ko: '궁수', en: 'Archer', ico: '🏹', hp: 45, dmg: 9, rng: 2.6, spd: 0.85, cd: 1 },
+        { ko: '마법사', en: 'Mage', ico: '🧙', hp: 40, dmg: 10, rng: 2, spd: 0.75, cd: 1.7, aoe: 0.75 },
         { ko: '멧돼지', en: 'Boar', ico: '🐗', hp: 90, dmg: 8, rng: 0.45, spd: 0.9, cd: 1 },
         { ko: '도깨비', en: 'Dokkaebi', ico: '👹', hp: 300, dmg: 16, rng: 0.55, spd: 0.6, cd: 1.4 },
         null, null,   // 5 · 6 비움(예전 몬스터 자리)
-        { ko: '성', en: 'Castle', hp: 800, rng: 2.6, cd: 1.2 },           // 7 — 둘레 6블록 중 4개 이상이 내 블록
-        { ko: '망루', en: 'Watchtower', hp: 300, rng: 2.3, cd: 1.1 },     // 8 — 서로 맞닿은 내 블록 셋이 만나는 꼭짓점
-        { ko: '큰 성', en: 'Great castle', hp: 1400, rng: 2.8, cd: 1 },   // 9 — 둘레 6블록이 모두 내 블록(벌집)
+        { ko: '성', en: 'Castle', hp: 560, rng: 2.6, cd: 1.2 },           // 7 — 둘레 6블록 중 4개 이상이 내 블록
+        { ko: '망루', en: 'Watchtower', hp: 210, rng: 2.3, cd: 1.1 },     // 8 — 서로 맞닿은 내 블록 셋이 만나는 꼭짓점
+        { ko: '큰 성', en: 'Great castle', hp: 980, rng: 2.8, cd: 1 },   // 9 — 둘레 6블록이 모두 내 블록(벌집)
     ];
     const BEAT = [1, 2, 0], COUNTER = [2, 0, 1];
     const STRAT = {
