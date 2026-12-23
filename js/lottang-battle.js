@@ -20,6 +20,7 @@
         { ko: '성', en: 'Castle', hp: 800, rng: 2.6, cd: 1.2 },           // 7 — 둘레 6블록 중 4개 이상이 내 블록
         { ko: '망루', en: 'Watchtower', hp: 300, rng: 2.3, cd: 1.1 },     // 8 — 서로 맞닿은 내 블록 셋이 만나는 꼭짓점
         { ko: '큰 성', en: 'Great castle', hp: 1400, rng: 2.8, cd: 1 },   // 9 — 둘레 6블록이 모두 내 블록(벌집)
+        { ko: '이무기', en: 'Imugi', hp: 900, dmg: 18, rng: 0.75, spd: 0.8, cd: 1.2, aoe: 0.7 },   // 10 — 블록 12개 지렁이(칭호 '이무기')에서 한 마리
     ];
     const BEAT = [1, 2, 0], COUNTER = [2, 0, 1];
     const STRAT = {
@@ -73,6 +74,17 @@
     const NB = [[1, 0], [1, -1], [0, -1], [-1, 0], [-1, 1], [0, 1]];
     function build() {
         const at = new Map(B.blocks.map((b, i) => [b.q + ',' + b.r, i])), used = new Set();
+        B.at = at; B.roads = [];
+        // 도넛(칭호 '도넛' — 둘레 6블록은 내 것, 가운데는 아님): 포위 — 가운데가 회색지대면 내 블록이 되고, 남의 블록이면 그 안 적 병사는 체력 70%로 시작
+        B.blocks.forEach(c => {
+            const ring = NB.map(([a, d]) => at.get((c.q + a) + ',' + (c.r + d)));
+            if (ring.some(j => j == null)) return;
+            const o = B.blocks[ring[0]].owner;
+            if (o < 0 || c.owner === o || !ring.every(j => B.blocks[j].owner === o)) return;
+            c.siege = o;
+            if (c.owner < 0) c.owner = o;
+            else B.units.forEach(u => { if (u.tm === c.owner && (u.x - c.x) ** 2 + (u.y - c.y) ** 2 < 1) u.hp *= 0.7; });
+        });
         const own = (b, dq, dr) => { const j = at.get((b.q + dq) + ',' + (b.r + dr)); return j != null && B.blocks[j].owner === b.owner ? j : -1; };
         const cand = B.blocks.map((b, i) => ({ i, n: b.owner < 0 ? 0 : NB.filter(([a, c]) => own(b, a, c) >= 0).length })).filter(c => c.n >= 4).sort((a, b) => b.n - a.n);
         for (const c of cand) {
@@ -91,6 +103,48 @@
             addStruct(o, 8, v.x, v.y, v.bl[0]);
             v.bl.forEach(i => used.add(i));
         }
+        // 팀마다 블록 묶음 · 지렁이 · 한 줄
+        B.teams.forEach(T => {
+            if (T.mon) return;
+            const mine = B.blocks.map((b, i) => (b.owner === T.i ? i : -1)).filter(i => i >= 0), set = new Set(mine);
+            const nbr = i => NB.map(([a, d]) => at.get((B.blocks[i].q + a) + ',' + (B.blocks[i].r + d))).filter(j => j != null && set.has(j));
+            const comps = [], seen = new Set();
+            for (const i of mine) { if (seen.has(i)) continue; const st = [i], c = []; seen.add(i); while (st.length) { const x = st.pop(); c.push(x); for (const y of nbr(x)) if (!seen.has(y)) { seen.add(y); st.push(y); } } comps.push(c); }
+            // 지렁이(칭호 꼬마지렁이 4 · 왕지렁이 7 · 이무기 12 — 블록마다 앞뒤 블록하고만 맞닿게 이어짐): 가장 긴 것 하나가 길이 된다
+            let worm = null;
+            for (const L of [12, 7, 4]) { for (const c of comps) { if (c.length < L) continue; const pth = inducedPath(new Set(c), nbr, L); if (pth) { worm = pth; break; } } if (worm) break; }
+            if (worm) {
+                const n = worm.length, f = n >= 12 ? 1.6 : n >= 7 ? 1.5 : 1.3;
+                B.roads.push({ tm: T.i, path: worm, f, kind: 'worm', name: n >= 12 ? '이무기' : n >= 7 ? '왕지렁이' : '꼬마지렁이' });
+                if (n >= 7) T.wormSpawn = worm;   // 왕지렁이부터: 지원군 절반이 길 위에서 나온다
+                if (n >= 12) { const b = B.blocks[worm[0]], c = B.blocks[worm[1]], dx = b.x - c.x, dy = b.y - c.y, dl = Math.hypot(dx, dy) || 1, trail = []; for (let i = 1; i <= 16; i++) trail.push([b.x - dx / dl * i * 0.09, b.y - dy / dl * i * 0.09 + Math.sin(i * 0.9) * 0.06]); B.units.push({ id: B.uid++, tm: T.i, k: 10, x: b.x, y: b.y, hp: UT[10].hp, max: UT[10].hp, cd: 0, tg: null, rt: 0, goal: -1, home: worm[0], ox: 0, oy: 0, trail }); }   // 몸통이 처음부터 보이게 꼬리 자리를 미리 깐다
+            }
+            // 한 줄(칭호 일자 진격 5 · 고속도로 8): 세 축 중 가장 긴 줄
+            let line = null;
+            for (const i of mine) for (const [dq, dr] of NB.slice(0, 3)) {
+                const b = B.blocks[i]; if (set.has(at.get((b.q - dq) + ',' + (b.r - dr)))) continue;
+                const l = [i]; let j; while ((j = at.get((b.q + dq * l.length) + ',' + (b.r + dr * l.length))) != null && set.has(j)) l.push(j);
+                if (l.length >= 5 && (!line || l.length > line.length)) line = l;
+            }
+            if (line) B.roads.push({ tm: T.i, path: line, f: line.length >= 8 ? 1.6 : 1.3, kind: 'line', name: line.length >= 8 ? '고속도로' : '일자 진격' });
+            // 섬나라(묶음 5개 이상): 성 · 망루가 없는 묶음마다 망루 하나
+            if (comps.length >= 5) for (const c of comps) { if (c.some(i => used.has(i) || B.blocks[i].castle)) continue; const b = B.blocks[c[0]]; addStruct(T.i, 8, b.x, b.y - 0.35, c[0]); c.forEach(i => used.add(i)); }
+        });
+        B.blocks.forEach(b => { b.road = {}; });
+        for (const r of B.roads) for (const i of r.path) B.blocks[i].road[r.tm] = Math.max(B.blocks[i].road[r.tm] || 1, r.f);
+    }
+    // 유도 경로(칭호와 같은 셈 — worker/src/titles.js inducedPath): 길이 L 을 찾으면 그 칸 차례를, 못 찾으면 null(계산량 상한)
+    function inducedPath(set, nbr, L, budget = 20000) {
+        let steps = 0; const path = [], inP = new Set();
+        const dfs = () => {
+            if (path.length >= L) return true;
+            if (++steps > budget) return false;
+            const last = path[path.length - 1];
+            for (const x of nbr(last)) { if (inP.has(x) || nbr(x).some(y => y !== last && inP.has(y))) continue; path.push(x); inP.add(x); if (dfs()) return true; path.pop(); inP.delete(x); }
+            return false;
+        };
+        for (const s0 of set) { path.length = 0; inP.clear(); path.push(s0); inP.add(s0); if (dfs()) return path.slice(); if (steps > budget) break; }
+        return null;
     }
     function addStruct(tm, k, x, y, bi) {
         const u = UT[k], S = { id: B.uid++, tm, k, st: k === 8 ? 'tower' : k === 9 ? 'big' : 'castle', x, y, hp: u.hp, max: u.hp, cd: B.R() * u.cd, home: bi, sp: 0 };
@@ -130,7 +184,8 @@
         });
         return best;
     }
-    function moveTo(u, x, y, dt) { const dx = x - u.x, dy = y - u.y, d = Math.hypot(dx, dy); if (d < 0.05) return; const s = Math.min(d, UT[u.k].spd * dt); u.x += dx / d * s; u.y += dy / d * s; u.walk = (u.walk || 0) + s * (u.run ? 10 : 14); u.mv = 0.15; if (Math.abs(dx) > 0.02) u.face = dx > 0 ? 1 : -1; }
+    function moveTo(u, x, y, dt) { const dx = x - u.x, dy = y - u.y, d = Math.hypot(dx, dy); if (d < 0.05) return; const rb = blockAt(u.x, u.y), rf = rb && rb.owner === u.tm && rb.road[u.tm] || 1; const s = Math.min(d, UT[u.k].spd * dt * rf);   // 내 길(지렁이 · 한 줄) 위에서는 빨라진다
+        if (u.trail) { const h = u.trail[0]; if (!h || Math.hypot(h[0] - u.x, h[1] - u.y) > 0.09) { u.trail.unshift([u.x, u.y]); if (u.trail.length > 16) u.trail.pop(); } } u.x += dx / d * s; u.y += dy / d * s; u.walk = (u.walk || 0) + s * (u.run ? 10 : 14); u.mv = 0.15; if (Math.abs(dx) > 0.02) u.face = dx > 0 ? 1 : -1; }
     function hit(u, v, base) {
         const T = B.teams[u.tm];
         // 균형 보정(12-22, 백테스트로 세기를 고름): 자기 블록 안에서 맞으면 15% 덜, 서 있는 성 블록 안의 병사는 30% 더 덜, 약한 팀은 공격력 최대 1.25배(T.um, income 에서 1초마다)
@@ -143,7 +198,12 @@
         if (!T.mon && !B.teams[v.tm].mon) B.quietT = 0;
         if (v.hp <= 0 && !v.dead) { v.dead = 1; killed(u.tm, v); }
     }
-    function blockAt(x, y) { let best = null, bd = 1; for (const b of B.blocks) { const d = (b.x - x) ** 2 + (b.y - y) ** 2; if (d < bd) { bd = d; best = b; } } return best; }
+    function blockAt(x, y) {   // 그 자리의 블록(칸 반올림)
+        const fr = y / 1.5, fq = x / S3 - fr / 2, fs = -fq - fr;
+        let q = Math.round(fq), r = Math.round(fr); const sR = Math.round(fs), dq = Math.abs(q - fq), dr = Math.abs(r - fr), ds = Math.abs(sR - fs);
+        if (dq > dr && dq > ds) q = -r - sR; else if (dr > ds) r = -q - sR;
+        const j = B.at && B.at.get(q + ',' + r); return j == null ? null : B.blocks[j];
+    }
     function killed(by, v) {
         const T = B.teams[by];
         if (T.mon || !B.teams[v.tm].mon) return;
@@ -173,7 +233,8 @@
                     if (u.cd <= 0) {
                         u.cd = ut.cd;
                         u.atk = 0.35; u.face = v.x >= u.x ? 1 : -1;
-                        if (u.k === 0) hit(u, v, ut.dmg);   // 전사: 칼을 내리치는 순간
+                        if (u.k === 10) { near(v.x, v.y, ut.aoe, w => { if (w.tm !== u.tm && w.hp > 0 && (w.x - v.x) ** 2 + (w.y - v.y) ** 2 <= ut.aoe ** 2) hit(u, w, ut.dmg); }); B.fx.push({ t: 'boom', x: v.x, y: v.y, r: ut.aoe, c: B.teams[u.tm].col, l: 0.3, L: 0.3 }); }   // 이무기: 몸으로 휩쓴다
+                        else if (u.k === 0) hit(u, v, ut.dmg);   // 전사: 칼을 내리치는 순간
                         else B.shots.push({ k: u.k, src: u, tm: u.tm, x0: u.x, y0: u.y - 0.25, tg: v, tx: v.x, ty: v.y, p: 0, el: u.el, dur: u.k === 1 ? d / 6 + 0.05 : u.el === 'fire' ? d / 4 + 0.08 : 0.18 });   // 궁수 화살 · 불꽃 마법사 불덩이는 날아가 닿을 때, 번개 마법사는 0.18초 모았다가 표적 위 하늘에서 내리친다
                     }
                 } else {
@@ -268,7 +329,8 @@
             const en = [0, 0, 0];
             comp.forEach((c, i) => { if (i !== T.i) c.forEach((n, k) => { en[k] += n; }); });
             const top = en.indexOf(Math.max(...en));
-            while (T.food >= FOOD_COST && own.length) { T.food -= FOOD_COST; spawn(T.i, B.R() < 0.6 ? COUNTER[top] : Math.floor(B.R() * 3), own[Math.floor(B.R() * own.length)]); }
+            const ws = (T.wormSpawn || []).filter(i => B.blocks[i].owner === T.i);
+            while (T.food >= FOOD_COST && own.length) { T.food -= FOOD_COST; spawn(T.i, B.R() < 0.6 ? COUNTER[top] : Math.floor(B.R() * 3), ws.length && B.R() < 0.5 ? ws[Math.floor(B.R() * ws.length)] : own[Math.floor(B.R() * own.length)]); }
             if (T.lv < 5 && T.iron >= 50 * (T.lv + 1)) {
                 T.iron -= 50 * (T.lv + 1); T.lv++;
                 for (const u of B.units) if (u.tm === T.i) { u.max *= 1.1; u.hp *= 1.1; }
@@ -371,6 +433,17 @@
             const n = b.st.length, rr = n > 1 ? 0.5 : 0, sr = Math.max(2.5, unit * 0.08);
             b.st.forEach((t, i) => { const a = i / n * 6.283 - 1.57; g.beginPath(); g.arc(X(b.x + Math.cos(a) * rr, b.y + Math.sin(a) * rr), Y(b.x + Math.cos(a) * rr, b.y + Math.sin(a) * rr), sr, 0, 6.283); g.lineWidth = Math.max(1.5, unit * 0.025); g.strokeStyle = alpha(STORE_COL[t], 0.55); g.stroke(); });
         }
+        // 길(지렁이 · 한 줄): 블록 가운데를 잇는 흙길 + 팀 색 점선, 지렁이는 구불구불
+        for (const r of B.roads) {
+            const pts = r.path.map(i => [X(B.blocks[i].x, B.blocks[i].y), Y(B.blocks[i].x, B.blocks[i].y)]);
+            const path = () => { g.beginPath(); pts.forEach((p, i) => { if (!i) { g.moveTo(p[0], p[1]); return; } const q = pts[i - 1]; if (r.kind === 'worm') { const mx = (p[0] + q[0]) / 2 + (p[1] - q[1]) * 0.18 * (i % 2 ? 1 : -1), my = (p[1] + q[1]) / 2 - (p[0] - q[0]) * 0.18 * (i % 2 ? 1 : -1); g.quadraticCurveTo(mx, my, p[0], p[1]); } else g.lineTo(p[0], p[1]); }); };
+            g.lineCap = 'round'; g.lineJoin = 'round';
+            path(); g.lineWidth = Math.max(4, unit * 0.22); g.strokeStyle = night ? 'rgba(120,100,70,.55)' : 'rgba(214,190,140,.75)'; g.stroke();
+            path(); g.setLineDash([Math.max(3, unit * 0.12), Math.max(3, unit * 0.12)]); g.lineWidth = Math.max(1.5, unit * 0.05); g.strokeStyle = alpha(B.teams[r.tm].col, 0.9); g.stroke(); g.setLineDash([]);
+        }
+        for (const b of B.blocks) if (b.siege != null && b.siege >= 0) {   // 도넛 포위: 가운데 블록에 팀 색 고리
+            g.beginPath(); g.arc(X(b.x, b.y), Y(b.x, b.y), unit * 0.62, 0, 6.283); g.setLineDash([2, 4]); g.lineWidth = 2.5; g.strokeStyle = alpha(B.teams[b.siege].col, 0.9); g.stroke(); g.setLineDash([]);
+        }
         for (const m of B.met) { g.beginPath(); g.arc(X(m.x, m.y), Y(m.x, m.y), 1.2 * unit, 0, 6.283); g.setLineDash([4, 4]); g.strokeStyle = B.teams[m.tm].col; g.lineWidth = 2; g.stroke(); g.setLineDash([]); }
         // 병사: 움직이는 사람 그림(js/lottang-art.js), 한 명씩 모두(×N 묶음은 12-22 사장님 결정으로 뺌). 화면 위(먼 쪽)부터 그려 앞사람이 위에. 체력 막대는 절반 밑으로 다친 병사만
         // 병사 키는 지도와 같은 비율(12-22 사장님 — "줌아웃한다고 같이 커질 필요 없다"): 칸 크기의 0.44, 아주 작아도 5px
@@ -378,6 +451,12 @@
         const list = B.units.map(u => ({ u, x: X(u.x, u.y), y: Y(u.x, u.y) })).sort((p, q) => p.y - q.y);
         for (const { u, x, y: y0 } of list) {
             const y = y0 + ph * 0.45;
+            if (u.k === 10) {   // 이무기: 지나온 자리를 따라 몸통이 이어진다
+                const pts = [[x, y0], ...(u.trail || []).map(p => [X(p[0], p[1]), Y(p[0], p[1])])];
+                window.LottangArt.serpent(g, pts, ph * 1.9, B.teams[u.tm].col, now, u.face || 1, u.atk > 0);
+                const f = u.hp / u.max; if (f < 1 && ph >= 8) { const bw = ph * 1.2; g.fillStyle = 'rgba(0,0,0,.55)'; g.fillRect(x - bw / 2, y0 + ph * 0.5, bw, 4); g.fillStyle = B.teams[u.tm].col; g.fillRect(x - bw / 2, y0 + ph * 0.5, bw * Math.max(0, f), 4); }
+                continue;
+            }
             if (u.st) {   // 성 · 망루(js/lottang-art.js) + 다치면 체력 막대
                 const sh = ph * (u.st === 'big' ? 2.6 : u.st === 'castle' ? 2.1 : 1.8), sy = y0 + (u.st === 'tower' ? ph * 0.3 : ph * 0.5);
                 window.LottangArt.draw(g, u.k, x, sy, sh, B.teams[u.tm].col, { t: now, aim: u.lastAim || 0, face: u.face || 1, atk: u.atk > 0 ? 1 - u.atk / 0.35 : 0 });
@@ -472,7 +551,9 @@
         ui.legend.innerHTML = '<span><b>' + [0, 1, 2, 0].map(k => ico(k) + ' ' + T(UT[k].ko, UT[k].en)).join(' &gt; ') + '</b> ' + T('(이기는 쪽 1.5배)', '(×1.5 vs the next)') + '</span>' +
             '<span>' + T('회색지대는 빈 땅 — 먼저 가면 차지', 'Grey blocks are free to take') + '</span>' +
             '<span>' + ico(7) + ' ' + T('성: 둘레 6블록 중 4개가 내 블록(6개 모두면 큰 성 — 전사가 나옴). 성이 서 있는 블록은 빼앗기지 않음', 'Castle: 4 of the 6 neighbours are yours (all 6: great castle, makes warriors). Its block can\'t be taken while it stands') + '</span>' +
-            '<span>' + ico(8) + ' ' + T('망루: 내 블록 셋이 만나는 꼭짓점', 'Watchtower: where three of your blocks meet') + '</span>' +
+            '<span>' + ico(8) + ' ' + T('망루: 내 블록 셋이 만나는 꼭짓점 · 섬나라(떨어진 묶음 5개 이상)면 묶음마다', 'Watchtower: where three of your blocks meet; with 5+ separate groups, one per group') + '</span>' +
+            '<span>' + T('길: 지렁이(블록 4 · 7 · 12개가 가지 없이 이어짐)와 한 줄(5 · 8개) 위에서 내 병사가 1.3~1.6배 빠름. 왕지렁이부터 지원군 절반이 길 위에서, 이무기(12개)는 큰 뱀 한 마리', 'Roads: on a worm (4, 7, 12 blocks chained) or a straight line (5, 8) your units move 1.3–1.6× faster; from 7, half the reinforcements appear on it; at 12 an imugi serpent joins') + '</span>' +
+            '<span>' + T('도넛(둘레 6블록이 내 것, 가운데는 아님): 가운데를 포위 — 회색지대면 내 블록, 적 블록이면 그 안 적은 체력 70%로 시작', 'Donut (6 around a block that is not yours): siege — a grey centre becomes yours, enemies inside start at 70%') + '</span>' +
             '<span>' + T('자기 블록 안에서는 피해를 덜 받고, 약한 쪽은 공격력이 조금 오른다', 'Units take less damage on their own blocks; the weaker side hits a little harder') + '</span>' +
             '<span><i style="border-color:' + STORE_COL[0] + '"></i>' + T('식량', 'food') + ' <i style="border-color:' + STORE_COL[1] + '"></i>' + T('철(2등)', 'iron (2nd)') + ' <i style="border-color:' + STORE_COL[2] + '"></i>' + T('마나(1등)', 'mana (1st)') + '</span>';
         bottom.append(ui.strat, ui.teams);
@@ -510,7 +591,7 @@
         ui.go.textContent = B.over ? T('끝', 'Over') : B.run ? T('멈춤', 'Pause') : B.t ? T('계속', 'Resume') : T('시작', 'Start');
         ui.go.disabled = B.over || B.solo;   // 둘레에 상대가 없으면 시작하지 않는다
         ui.time.textContent = clock(B.t);
-        const cnt = B.teams.map(() => Array(10).fill(0));
+        const cnt = B.teams.map(() => Array(11).fill(0));
         for (const u of B.units) cnt[u.tm][u.k]++;
         const rows = B.teams.filter(Tm => !Tm.mon).map(Tm => {
             const c = cnt[Tm.i], li = el('li', Tm.alive ? (Tm.me ? 'is-me' : '') : 'is-out');
@@ -518,8 +599,8 @@
             const nm = el('b', '', Tm.name + (Tm.mon ? '' : ' · ' + T(STRAT[Tm.strat].ko, STRAT[Tm.strat].en)));
             if (Tm.me) nm.style.color = Tm.col;   // 내 이름은 내 팀 색(12-22 점검 — 빨간 글자라 빨간 팀으로 읽혔다)
             const n = el('span', 'lb-n');
-            const fort = (c[7] || 0) + (c[9] || 0), tw = c[8] || 0;
-            n.innerHTML = Tm.alive ? ico(0, Tm.col) + c[0] + ' ' + ico(1, Tm.col) + c[1] + ' ' + ico(2, Tm.col) + c[2] + (fort ? ' ' + ico(7, Tm.col) + fort : '') + (tw ? ' ' + ico(8, Tm.col) + tw : '') : T('섬멸', 'out');
+            const fort = (c[7] || 0) + (c[9] || 0), tw = c[8] || 0, im = c[10] || 0;
+            n.innerHTML = Tm.alive ? ico(0, Tm.col) + c[0] + ' ' + ico(1, Tm.col) + c[1] + ' ' + ico(2, Tm.col) + c[2] + (fort ? ' ' + ico(7, Tm.col) + fort : '') + (tw ? ' ' + ico(8, Tm.col) + tw : '') + (im ? ' ' + ico(10, Tm.col) + im : '') : T('섬멸', 'out');
             li.append(sw, nm, n);
             if (Tm.me && Tm.alive) li.append(el('small', '', T('식량 ' + (Tm.food | 0) + ' · 철 ' + (Tm.iron | 0) + ' · 마나 ' + (Tm.mana | 0) + ' · 강화 ' + Tm.lv + '단계', 'Food ' + (Tm.food | 0) + ' · Iron ' + (Tm.iron | 0) + ' · Mana ' + (Tm.mana | 0) + ' · Lv ' + Tm.lv)));
             return li;
