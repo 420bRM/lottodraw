@@ -3,7 +3,7 @@
  *   사람: 팀 색 한 가지로 채운 실루엣(바깥 흰 테두리 — 어느 지도 위에서도 보이게). 걸으면 다리가 번갈아 움직이고 몸이 들썩인다.
  *     전사 = 머리 위로 든 큰 칼 + 둥근 방패(공격 때 내리친다) · 궁수 = 몸만 한 활 + 걸린 화살(공격 때 시위를 당겼다 놓는다) · 마법사 = 고깔모자 + 긴 옷 + 지팡이 끝 구슬 — 번개(푸른 구슬, 공격 때 번개를 모은다) · 불꽃(주황 구슬, 공격 때 불길이 인다) 두 종류
  * draw(g, kind, x, y, h, col, st): (x, y) = 발 밑, h = 키(px). st = { walk: 걸음 위상, moving, run: 달리기, face: 1 오른쪽 · −1 왼쪽, aim: 표적 쪽 각(화면, 음수 위), atk: 0~1 공격 동작, el: 마법사 종류 'bolt' · 'fire', t: 초 }
- * kind: 0 전사 · 1 궁수 · 2 마법사 · 7 성 · 8 망루 · 9 큰 성 · 10 이무기 · 3 멧돼지 · 4 도깨비 · 5 쥐 · 6 구미호 · 7 성
+ * kind: 0 전사 · 1 궁수 · 2 마법사 · 7 성 · 8 망루 · 9 큰 성 · 3 멧돼지 · 4 도깨비 · 5 쥐 · 6 구미호 · 7 성
  */
 (function () {
     'use strict';
@@ -125,29 +125,11 @@
     function draw(g, kind, x, y, h, col, st) {
         st = st || {};
         g.save(); g.translate(x, y);
-        if (kind === 10) { g.restore(); const pts = []; for (let i = 0; i < 12; i++) pts.push([x + 22 * h / 100 - i * 4 * h / 100, y - 18 * h / 100 + Math.sin(i * 0.8) * 8 * h / 100]); serpent(g, pts, h * 0.9, col, st.t || 0, 1, false); return; }
         if (kind >= 7) { fort(g, kind, h, col, st); g.restore(); return; }
         if ((st.face || 1) < 0) g.scale(-1, 1);
         person(g, kind, h, col, st);
         g.restore();
     }
-    // 이무기(블록 12개 지렁이에서 나옴): pts = 화면 점 [머리, …, 꼬리], h = 머리 크기 기준. 마디마다 팀 색 원 + 흰 테두리, 머리에 뿔 · 눈
-    function serpent(g, pts, h, col, t, face, atk) {
-        if (!pts.length) return;
-        const r0 = h * 0.2, n = pts.length;
-        for (let pass = 0; pass < 2; pass++) for (let i = n - 1; i >= 1; i--) {
-            const r = r0 * (0.45 + 0.55 * (1 - i / n)), [x, y] = pts[i];
-            g.beginPath(); g.arc(x, y - r + Math.sin(t * 6 + i * 0.7) * r * 0.25, pass ? r : r + 1.6, 0, 6.283);
-            g.fillStyle = pass ? (i % 2 ? col : alpha2(col)) : '#ffffff'; g.fill();
-        }
-        const [hx, hy] = pts[0], hr = r0 * 1.15, cy = hy - hr;
-        g.beginPath(); g.ellipse(hx, cy, hr * 1.25 + 1.6, hr + 1.6, 0, 0, 6.283); g.fillStyle = '#ffffff'; g.fill();
-        g.beginPath(); g.ellipse(hx, cy, hr * 1.25, hr, 0, 0, 6.283); g.fillStyle = col; g.fill();
-        g.fillStyle = '#fffaf0'; [-1, 1].forEach(d => { g.beginPath(); g.moveTo(hx + d * hr * 0.4, cy - hr * 0.7); g.lineTo(hx + d * hr * 0.9, cy - hr * 1.9); g.lineTo(hx + d * hr * 0.05, cy - hr * 0.8); g.closePath(); g.fill(); });   // 뿔
-        g.fillStyle = '#ffd34d'; g.beginPath(); g.arc(hx + face * hr * 0.55, cy - hr * 0.15, hr * 0.22, 0, 6.283); g.fill();
-        if (atk) { g.fillStyle = '#ffffff'; g.beginPath(); g.moveTo(hx + face * hr * 1.1, cy + hr * 0.2); g.lineTo(hx + face * hr * 1.9, cy + hr * 0.5); g.lineTo(hx + face * hr * 1.1, cy + hr * 0.6); g.closePath(); g.fill(); }   // 벌린 입
-    }
-    const alpha2 = c => { const n = parseInt(c.slice(1), 16); return 'rgb(' + Math.min(255, (n >> 16) + 40) + ',' + Math.min(255, (n >> 8 & 255) + 40) + ',' + Math.min(255, (n & 255) + 40) + ')'; };   // 마디 줄무늬(밝게)
     // 성 · 망루 · 큰 성(12-22 — 블록 모양으로 생김): 돌 몸통 + 팀 색 깃발 · 띠, 성벽 위 궁수(쏠 때 활을 당긴다). (0, 0) = 바닥 가운데, h = 높이
     function fort(g, kind, h, col, st) {
         const u = h / 100, t = st.t || 0, STONE = '#6b7280', DARK = '#4b5563', LINE = '#ffffff';
@@ -192,5 +174,5 @@
         }
         return '<img src="' + imgs.get(id) + '" width="' + size + '" height="' + size + '" alt="" style="vertical-align:-6px">';
     }
-    window.LottangArt = { draw, html, serpent };
+    window.LottangArt = { draw, html };
 })();
