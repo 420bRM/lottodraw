@@ -4040,6 +4040,57 @@
         map.on('error', e => { if (e && e.error && /style|tiles/i.test(String(e.error.message))) console.warn('map', e.error); });
         initControls();
         initSearch();
+        initSnow();
+    }
+
+    // 3D 로 기울이면 눈이 내린다 — 겨울(12 · 1 · 2월)에만(2026-12-23 사장님). 2D · 작은 창 · 움직임 줄이기에서는 없다.
+    // 지도 위 canvas 한 장, 눈송이 수는 화면 넓이에 맞춰(많아야 180), 창이 숨으면 멈춘다
+    const SNOW_MONTHS = [12, 1, 2];
+    function initSnow() {
+        if (EMBED || REDUCED || !SNOW_MONTHS.includes(new Date().getMonth() + 1)) return;
+        const box = document.getElementById('sm-map');
+        const cv = document.createElement('canvas');
+        cv.className = 'sm-snow';
+        cv.setAttribute('aria-hidden', 'true');
+        box.appendChild(cv);
+        const g = cv.getContext('2d');
+        let w = 0, h = 0, dpr = 1, flakes = [], raf = 0, last = 0, alpha = 0;
+        const make = top => ({ x: Math.random() * w, y: top ? -10 - Math.random() * h * 0.2 : Math.random() * h,
+            r: 1.2 + Math.random() * 2.4, v: 30 + Math.random() * 50, p: Math.random() * 6.3, s: 0.5 + Math.random() });
+        function size() {
+            dpr = Math.min(2, window.devicePixelRatio || 1);
+            w = box.clientWidth; h = box.clientHeight;
+            cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr);
+            const n = Math.min(180, Math.round(w * h / 3500));
+            while (flakes.length < n) flakes.push(make(false));
+            flakes.length = n;
+        }
+        const want = () => map.getPitch() > 5 && !document.hidden;
+        function frame(t) {
+            const dt = Math.min(0.05, (t - (last || t)) / 1000); last = t;
+            alpha += ((want() ? 1 : 0) - alpha) * Math.min(1, dt * 3);   // 기울이면 서서히 나오고, 펴면 서서히 사라진다
+            g.setTransform(dpr, 0, 0, dpr, 0, 0);
+            g.clearRect(0, 0, w, h);
+            if (alpha < 0.02 && !want()) { alpha = 0; raf = 0; last = 0; return; }
+            for (const f of flakes) {
+                f.y += f.v * dt * (0.6 + f.r / 4);
+                f.x += Math.sin(t / 1000 * f.s + f.p) * 12 * dt + 8 * dt;
+                if (f.y > h + 6) Object.assign(f, make(true));
+                if (f.x > w + 6) f.x = -6;
+                g.globalAlpha = alpha * (0.45 + f.r / 6);
+                g.fillStyle = 'rgba(70,90,120,.35)';   // 낮 지도(밝은 바탕)에서도 보이게 옅은 테
+                g.beginPath(); g.arc(f.x, f.y, f.r + 0.8, 0, 6.2832); g.fill();
+                g.fillStyle = '#fff';
+                g.beginPath(); g.arc(f.x, f.y, f.r, 0, 6.2832); g.fill();
+            }
+            raf = requestAnimationFrame(frame);
+        }
+        const wake = () => { if (!raf && want()) raf = requestAnimationFrame(frame); };
+        size();
+        window.addEventListener('resize', size);
+        map.on('pitch', wake);
+        document.addEventListener('visibilitychange', wake);
+        wake();
     }
     start();
 })();
