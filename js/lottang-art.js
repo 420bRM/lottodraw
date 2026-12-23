@@ -3,7 +3,7 @@
  *   사람: 팀 색 한 가지로 채운 실루엣(바깥 흰 테두리 — 어느 지도 위에서도 보이게). 걸으면 다리가 번갈아 움직이고 몸이 들썩인다.
  *     전사 = 머리 위로 든 큰 칼 + 둥근 방패(공격 때 내리친다) · 궁수 = 몸만 한 활 + 걸린 화살(공격 때 시위를 당겼다 놓는다) · 마법사 = 고깔모자 + 긴 옷 + 지팡이 끝 구슬 — 번개(푸른 구슬, 공격 때 번개를 모은다) · 불꽃(주황 구슬, 공격 때 불길이 인다) 두 종류
  * draw(g, kind, x, y, h, col, st): (x, y) = 발 밑, h = 키(px). st = { walk: 걸음 위상, moving, run: 달리기, face: 1 오른쪽 · −1 왼쪽, aim: 표적 쪽 각(화면, 음수 위), atk: 0~1 공격 동작, el: 마법사 종류 'bolt' · 'fire', t: 초 }
- * kind: 0 전사 · 1 궁수 · 2 마법사 · 3 멧돼지 · 4 도깨비 · 5 쥐 · 6 구미호 · 7 성
+ * kind: 0 전사 · 1 궁수 · 2 마법사 · 7 성 · 8 망루 · 9 큰 성 · 3 멧돼지 · 4 도깨비 · 5 쥐 · 6 구미호 · 7 성
  */
 (function () {
     'use strict';
@@ -125,8 +125,40 @@
     function draw(g, kind, x, y, h, col, st) {
         st = st || {};
         g.save(); g.translate(x, y);
+        if (kind >= 7) { fort(g, kind, h, col, st); g.restore(); return; }
         if ((st.face || 1) < 0) g.scale(-1, 1);
         person(g, kind, h, col, st);
+        g.restore();
+    }
+    // 성 · 망루 · 큰 성(12-22 — 블록 모양으로 생김): 돌 몸통 + 팀 색 깃발 · 띠, 성벽 위 궁수(쏠 때 활을 당긴다). (0, 0) = 바닥 가운데, h = 높이
+    function fort(g, kind, h, col, st) {
+        const u = h / 100, t = st.t || 0, STONE = '#6b7280', DARK = '#4b5563', LINE = '#ffffff';
+        g.save(); g.scale(u, u); g.lineJoin = 'round';
+        const wall = (x0, x1, top, merl) => {   // 톱니 성벽 한 덩어리
+            g.beginPath(); g.moveTo(x0, 0); g.lineTo(x0, top);
+            const n = Math.max(2, Math.round((x1 - x0) / 9)), w = (x1 - x0) / (n * 2 - 1);
+            for (let i = 0; i < n * 2 - 1; i++) { const x = x0 + i * w; if (i % 2 === 0) { g.lineTo(x, top - merl); g.lineTo(x + w, top - merl); } g.lineTo(x + w, top); }
+            g.lineTo(x1, 0); g.closePath();
+        };
+        const fill = (path, c) => { path(); g.lineWidth = 5 / u > 6 ? 6 : 5; g.strokeStyle = LINE; g.stroke(); path(); g.fillStyle = c; g.fill(); };
+        const flag = (x, y, s) => { g.lineWidth = 2.5; g.strokeStyle = '#e5e7eb'; g.beginPath(); g.moveTo(x, y); g.lineTo(x, y - 22 * s); g.stroke(); g.beginPath(); g.moveTo(x, y - 22 * s); g.quadraticCurveTo(x + 10 * s, y - 20 * s + Math.sin(t * 5 + x) * 2, x + 18 * s, y - 17 * s); g.lineTo(x, y - 12 * s); g.closePath(); g.fillStyle = col; g.fill(); };
+        const archer = (x, y, s) => { g.save(); g.translate(x, y); if ((st.face || 1) < 0) g.scale(-1, 1); g.scale(1 / u, 1 / u); person(g, 1, 26 * s * u, col, { atk: st.atk || 0, aim: st.aim || 0, t }); g.restore(); };
+        if (kind === 8) {   // 망루: 가는 탑 + 꼭대기 궁수
+            fill(() => wall(-11, 11, -62, 7), STONE);
+            g.fillStyle = col; g.fillRect(-11, -40, 22, 6);
+            g.fillStyle = DARK; g.fillRect(-3, -28, 6, 10);
+            archer(0, -66, 1);
+            flag(8, -62, 0.7);
+        } else {
+            const big = kind === 9, W = big ? 40 : 30;
+            if (big) { fill(() => wall(-W - 4, -W + 14, -70, 8), STONE); fill(() => wall(W - 14, W + 4, -70, 8), STONE); }
+            fill(() => wall(-W, W, -46, 8), STONE);
+            if (!big) fill(() => wall(-12, 12, -64, 7), STONE);   // 가운데 높은 탑
+            g.fillStyle = col; g.fillRect(-W, -30, W * 2, 6);   // 팀 색 띠
+            g.beginPath(); g.arc(0, -12, 8, Math.PI, 0); g.lineTo(8, 0); g.lineTo(-8, 0); g.closePath(); g.fillStyle = '#1f2937'; g.fill();   // 문
+            if (big) { archer(-W + 5, -76, 0.9); archer(W - 5, -76, 0.9); flag(-W + 5, -70 - 26, 0.8); flag(W - 5, -70 - 26, 0.8); flag(0, -52, 1); }
+            else { archer(-W + 8, -52, 0.85); archer(W - 8, -52, 0.85); flag(0, -70, 1); }
+        }
         g.restore();
     }
     // 글 속 작은 그림(설명 · 아래 칸): 서 있는 모습 한 장을 <img> 로
@@ -137,7 +169,7 @@
         if (!imgs.has(id)) {
             const d = 2, c = document.createElement('canvas'); c.width = c.height = size * d;
             const g = c.getContext('2d'); g.scale(d, d);
-            draw(g, kind, size / 2, size * 0.92, size * 0.8, col || '#2f6bff', { atk: kind === 1 ? 0.5 : 0 });
+            draw(g, kind, size / 2, size * 0.92, size * (kind >= 7 ? 0.72 : 0.8), col || '#2f6bff', { atk: kind === 1 ? 0.5 : 0 });
             imgs.set(id, c.toDataURL());
         }
         return '<img src="' + imgs.get(id) + '" width="' + size + '" height="' + size + '" alt="" style="vertical-align:-6px">';
