@@ -906,3 +906,77 @@ html.sm-enter-hex #sm-hexfx .sm-hexfx-ico, html.sm-enter-store #sm-storefx .sm-s
 html.sm-embed .sm-hexfx, html.sm-embed .sm-storefx, html.sm-embed #sm-3d, html.sm-embed .sm-full-btn,
 html.sm-embed body > :not(main):not(script) { display: none !important; }
 .sm-embed-pin { width: 36px; height: 36px; border: 3px solid #e63946; border-radius: 50%; box-sizing: border-box; pointer-events: none; box-shadow: 0 0 0 4px rgba(255, 255, 255, 0.8); }
+
+/* ───── 로땅 전투(시험판, js/lottang-battle.js) — 지도 위 캔버스 + 위 · 아래 띠. 전투 중에는 지도 말고 다른 도구는 감춘다 ───── */
+.sm-battle-p { margin: 8px 0 0; }
+.sm-battle-go { min-height: 36px; padding: 8px 12px; border: 0; border-radius: 8px; background: #ff2d3f; color: #fff; font: bold var(--fs-4)/var(--lh-tight) inherit; cursor: pointer; }
+.is-battle > :not(.sm-map):not(.lb-ui) { display: none !important; }
+.lb-cv { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 1; pointer-events: none; }
+.lb-ui { position: absolute; inset: 0; z-index: 5; pointer-events: none; display: flex; flex-direction: column; justify-content: space-between; padding: calc(8px + env(safe-area-inset-top)) 8px calc(8px + env(safe-area-inset-bottom)); }
+.lb-ui > * { pointer-events: auto; }
+.lb-ui button { min-height: 40px; padding: 8px 12px; border: 1px solid var(--line, #d9dce1); border-radius: 8px; background: var(--surface, #fff); color: var(--fg, #1f2937); font: bold var(--fs-4)/var(--lh-tight) inherit; cursor: pointer; }
+.lb-ui button[aria-pressed="true"] { border-color: var(--fg, #1f2937); background: var(--fg, #1f2937); color: var(--surface, #fff); }
+.lb-ui button:focus-visible { outline: 3px solid #2f6bff; outline-offset: 2px; }
+.lb-ui .lb-go { border-color: #ff2d3f; background: #ff2d3f; color: #fff; }
+.lb-ui .lb-go:disabled { opacity: .5; cursor: default; }
+.lb-top, .lb-bot { border: 1px solid var(--line, #d9dce1); border-radius: 12px; background: var(--surface, #fff); box-shadow: 0 4px 16px rgba(0, 0, 0, .14); }
+.lb-top { display: flex; align-items: center; gap: 8px; padding: 8px; }
+.lb-ttl { flex: 1 1 auto; min-width: 0; display: flex; align-items: baseline; gap: 8px; font-size: var(--fs-3); line-height: var(--lh-tight); white-space: nowrap; overflow: hidden; }
+.lb-time { font-variant-numeric: tabular-nums; }
+.lb-seg { display: flex; gap: 4px; }
+.lb-seg button { padding: 8px; }
+.lb-toast { align-self: center; margin: 8px 0 auto; padding: 4px 12px; border-radius: 999px; background: rgba(17, 24, 39, .82); color: #fff; font-size: var(--fs-4); line-height: var(--lh-tight); pointer-events: none; }
+.lb-toast:empty { display: none; }
+.lb-bot { display: grid; gap: 8px; padding: 12px; max-height: 42vh; overflow: auto; }
+.lb-strat button { flex: 1 1 0; }
+.lb-teams { display: grid; gap: 4px; margin: 0; padding: 0; list-style: none; }
+.lb-teams li { display: grid; grid-template-columns: 12px minmax(0, 1fr) auto; align-items: center; gap: 0 8px; font-size: var(--fs-4); line-height: var(--lh-tight); }
+.lb-teams li > i { width: 12px; height: 12px; border-radius: 4px; }
+.lb-teams li > b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lb-teams li.is-me > b { color: #ff2d3f; }
+.lb-teams li.is-out { opacity: .45; }
+.lb-teams .lb-n { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.lb-teams small { grid-column: 2 / 4; color: var(--muted, #555); font-size: var(--fs-5); font-variant-numeric: tabular-nums; }
+.lb-legend { display: flex; flex-wrap: wrap; gap: 4px 12px; margin: 0; color: var(--muted, #555); font-size: var(--fs-5); line-height: var(--lh-tight); }
+.lb-legend b { color: var(--fg, #1f2937); }
+.lb-legend i { display: inline-block; width: 8px; height: 8px; margin: 0 4px 0 0; border: 2px solid; border-radius: 50%; vertical-align: -1px; }
+.lb-result { position: absolute; inset: 0; display: grid; place-items: center; padding: 16px; background: rgba(17, 24, 39, .35); }
+.lb-result[hidden] { display: none; }
+.lb-result-in { width: min(320px, 100%); padding: 20px; border-radius: 12px; background: var(--surface, #fff); color: var(--fg, #1f2937); text-align: center; box-shadow: 0 8px 32px rgba(0, 0, 0, .25); }
+.lb-result-in h3 { margin: 0 0 4px; font-size: var(--fs-1); line-height: var(--lh-tight); }
+.lb-result-in p { margin: 0; color: var(--muted, #555); font-size: var(--fs-4); }
+.lb-result-in ol { margin: 12px 0; padding-left: 20px; text-align: left; font-size: var(--fs-4); line-height: var(--lh-body); }
+.lb-row { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+.lb-row [hidden] { display: none; }
+@media (min-width: 900px) {
+    .lb-ui { padding: 16px; }
+    .lb-top { align-self: center; width: min(720px, 100%); }
+    .lb-bot { align-self: flex-start; width: 360px; }
+}
+.lb-ui button { white-space: nowrap; }
+@media (max-width: 420px) {
+    .lb-ttl b { display: none; }
+    .lb-top { flex-wrap: wrap; gap: 4px; }
+}
+/* 로땅 전투 화면 다듬기(12-22 점검 뒤): 로땅 빨강 제목 · ? 규칙 · 가운데 큰 글 · 세력 막대 */
+.lb-brand { color: #ff2d3f; font-weight: 800; }
+.lb-ui .lb-go:disabled { opacity: 1; border-color: var(--line, #d9dce1); background: var(--soft, #eef0f3); color: var(--muted, #555); }
+.lb-ui .lb-help-btn { min-width: 40px; padding: 8px; border-radius: 50%; }
+.lb-ui .lb-help-btn[aria-expanded="true"] { border-color: var(--fg, #1f2937); }
+.lb-helpbox { align-self: center; width: min(420px, 100%); margin-top: 8px; padding: 12px 16px; border: 1px solid var(--line, #d9dce1); border-radius: 12px; background: var(--surface, #fff); box-shadow: 0 4px 16px rgba(0, 0, 0, .14); font-size: var(--fs-4); line-height: var(--lh-body); }
+.lb-helpbox[hidden] { display: none; }
+.lb-helpbox p { margin: 0 0 8px; }
+.lb-helpbox > span { display: block; margin: 0 0 4px; }
+.lb-helpbox i { display: inline-block; width: 8px; height: 8px; margin: 0 4px 0 0; border: 2px solid; border-radius: 50%; vertical-align: -1px; }
+.lb-helpbox svg { color: var(--fg, #1f2937); }
+.lb-banner { position: absolute; left: 50%; top: 32%; display: grid; justify-items: center; gap: 4px; padding: 12px 24px; border-radius: 16px; background: rgba(17, 24, 39, .86); color: #fff; text-align: center; transform: translate(-50%, -50%); opacity: 0; pointer-events: none; }
+.lb-banner b { font-size: 32px; /* 예외: 연출 글(침공 · 방어 알림) */ font-weight: 800; line-height: var(--lh-tight); letter-spacing: -.01em; }
+.lb-banner small { color: #ffd76a; font-size: var(--fs-4); line-height: var(--lh-tight); }
+.lb-banner small:empty { display: none; }
+.lb-banner.is-on { animation: lb-banner 1.6s ease-out both; }
+@keyframes lb-banner { 0% { opacity: 0; transform: translate(-50%, -40%) scale(.9); } 15% { opacity: 1; transform: translate(-50%, -50%) scale(1); } 80% { opacity: 1; } 100% { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .lb-banner.is-on { animation: lb-banner-still 1.6s steps(1) both; } @keyframes lb-banner-still { 0% { opacity: 1; } 100% { opacity: 0; } } }
+.lb-power { display: flex; flex-basis: 100%; height: 8px; overflow: hidden; border-radius: 4px; background: var(--line, #d9dce1); }
+.lb-power i { height: 100%; transition: width .4s; }
+.lb-power i + i { border-left: 2px solid var(--surface, #fff); }
+.lb-top { flex-wrap: wrap; }

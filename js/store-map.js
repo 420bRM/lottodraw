@@ -2039,6 +2039,41 @@
         const r = all.rows[x.i];
         return { name: r[2], w1: 0, id: ids && ids.a && ids.a[x.i] };
     }
+    // ───── 로땅 전투(시험판, 2026-12-22 사장님 — "별도 페이지로 가지 않고 로땅 2D 화면에서") ─────
+    // 고른 블록 둘레(BATTLE_RAD 칸)의 블록 · 판매점 · 주인을 js/lottang-battle.js 에 넘긴다. 결과는 실제 블록 · 포인트를 바꾸지 않는다.
+    // 아직 시험이라 ?battle=1 로 한 번 들어온 기기에서만 단추가 보인다(?battle=0 이면 끔)
+    const BATTLE_RAD = 4;
+    const battleOn = (() => { let on = false; try { const u = new URLSearchParams(location.search), q = u.get('battle'); if (q === '1') localStorage.setItem('lt-battle', '1'); if (q === '0') localStorage.removeItem('lt-battle'); on = localStorage.getItem('lt-battle') === '1'; } catch (e) { /* 저장소가 막힌 기기 */ } return () => on && !EMBED && !!window.LottangBattle; })();
+    let battleHid = [];
+    // 판매점 점 · 블록 층은 전투 캔버스가 대신 그린다. 줌을 바꾸면 다른 곳(mineOnly · 말풍선 등)이 다시 켜므로 그릴 때마다(0.25초에 한 번) 다시 끈다.
+    // 'idle' 은 밤 지도 빛 효과가 쉬지 않고 그려서 오지 않는다. 돌려주는 함수가 원래대로 되돌린다
+    function gameLayers() {
+        battleHid = map.getStyle().layers.map(l => l.id).filter(id => /^(st|hx|terr)-/.test(id) && map.getLayoutProperty(id, 'visibility') !== 'none');
+        let hideAt = 0;
+        const hide = () => { const now = Date.now(); if (now - hideAt < 250) return; hideAt = now; map.getStyle().layers.forEach(l => { if (/^(st|hx|terr)-/.test(l.id) && map.getLayoutProperty(l.id, 'visibility') !== 'none') map.setLayoutProperty(l.id, 'visibility', 'none'); }); };
+        hide();
+        map.on('render', hide);
+        if (warPopup) warClose();
+        return () => { map.off('render', hide); battleHid.forEach(id => { if (map.getLayer(id)) map.setLayoutProperty(id, 'visibility', 'visible'); }); battleHid = []; mineOnly(); };
+    }
+    async function startBattle(k) {
+        await needAll();
+        buildCells();
+        if (!terrCells || !window.LottangBattle) return;
+        const [q0, r0] = k.split(',').map(Number), mine = new Set((terr && terr.me && terr.me.cells) || []);
+        const cells = [];
+        terrCells.forEach((list, key) => {
+            const [q, r] = key.split(',').map(Number);
+            if ((Math.abs(q - q0) + Math.abs(r - r0) + Math.abs(q + r - q0 - r0)) / 2 > BATTLE_RAD) return;
+            const stores = list.map(x => (x.t === 'w' ? (props[x.i].w1 > 0 ? 2 : props[x.i].w2 > 0 ? 1 : 0) : 0));
+            const o = terr && terr.cells && terr.cells[key];
+            cells.push({ k: key, stores, own: o ? { id: ownerKey(key), nick: o[0] || T('(별명 없음)', '(no nickname)'), col: parseSkin(o[4]).c, n: o[1], me: mine.has(key) } : null });
+        });
+        if (!cells.length) return;
+        const restore = gameLayers();
+        window.LottangBattle.open({ map, root, cells, toLL: HX.toLL, R0: HX.R, T, night: isNight,
+            onClose: restore });
+    }
     function cellBlock() {
         if (!terrSel || !terrCells) return '';
         const list = (terrCells.get(terrSel) || []).map(x => Object.assign({}, x, terrStoreInfo(x)));
@@ -2055,6 +2090,7 @@
         return '<div class="sm-terr-cell"><h4>' + (code ? '<span class="sm-blk-no">' + esc(code) + '</span>' : T('고른 블록', 'This block')) + (place ? ' · ' + esc(place) : '') +
             ' <small>' + T('판매점 ' + fmt(list.length) + '곳', fmt(list.length) + ' retailers') + '</small>' +
             (code ? ' <button type="button" class="sm-blk-link" data-blk="' + esc(terrSel) + '">' + T('링크 복사', 'Copy link') + '</button>' : '') + '</h4>' +
+            (battleOn() ? '<p class="sm-battle-p"><button type="button" class="sm-battle-go" data-k="' + esc(terrSel) + '">' + T('이 둘레에서 전투', 'Battle around here') + '</button></p>' : '') +
             '<p>' + (own ? T('주인 ', 'Held by ') + swatch(own[4]) + ttBadge(own[5]) + '<b>' + esc(own[0] || T('(별명 없음)', '(no nickname)')) + '</b>' +
                 T(' · ' + own[1] + '곳', ' · ' + own[1]) + (own[2] ? T(' (2위 ' + own[2] + '곳)', ' (runner-up ' + own[2] + ')') : '')
                 : '<span class="sm-skin sm-skin-grey" aria-hidden="true"></span><b>' + T('회색지대', 'Grey zone') + '</b>' + T(' — 아직 주인이 없는 블록입니다. 이 블록 판매점 한 곳만 다녀와도 차지합니다.', ' — no one holds it yet; one visit takes it.')) + '</p>' +
@@ -2612,6 +2648,7 @@
             try { await navigator.clipboard.writeText(url); b.textContent = T('✓ 복사함', '✓ Copied'); }
             catch (e) { window.prompt(T('이 주소를 복사해 보내 주세요', 'Copy this link'), url); }
         }));
+        terrPanel.querySelectorAll('.sm-battle-go').forEach(b => b.addEventListener('click', () => startBattle(b.dataset.k)));
         terrPanel.querySelectorAll('.sm-todo-list button[data-k]').forEach(b => b.addEventListener('click', () => goCell(b.dataset.k)));
         terrPanel.querySelectorAll('.sm-todo-more').forEach(b => b.addEventListener('click', () => { todoOpen[b.dataset.more] = true; drawTerr(); }));
         const nk = terrPanel.querySelector('.sm-news-ok');
