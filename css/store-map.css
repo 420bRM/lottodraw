@@ -9,6 +9,15 @@ body.sm-full #theme-btn { display: none !important; }
 
 .sm-wrap { position: fixed; inset: 0; }
 .sm-map { position: absolute; inset: 0; background: var(--soft-2, #e9eef3); }
+.sm-adtest-bar { position: absolute; left: 50%; top: calc(156px + env(safe-area-inset-top)); transform: translateX(-50%); z-index: 6; display: flex; align-items: center; gap: 4px; padding: 4px 4px 4px 12px; border-radius: 16px; background: rgba(18,24,41,.9); color: #fff; font: var(--fs-5)/var(--lh-tight) var(--font); white-space: nowrap; }   /* 광고 시험(?adtest=) */
+.sm-adtest-bar button { min-height: 28px; padding: 0 8px; border: 0; border-radius: 12px; background: transparent; color: #c6ccdb; font: bold var(--fs-5)/var(--lh-tight) var(--font); cursor: pointer; }
+.sm-adtest-bar button[aria-pressed="true"] { background: #ffd76a; color: #1b1f3a; }
+.sm-adtest-bubble { position: absolute; left: 0; top: 0; z-index: 2; display: flex; align-items: center; gap: 8px; padding: 8px 12px 8px 8px; margin-top: -8px; border-radius: 12px; background: #fff; color: #191c24; box-shadow: 0 4px 16px rgba(0,0,0,.35); pointer-events: none; transition: transform .25s ease; }
+.sm-adtest-bubble i { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 8px; font: 900 var(--fs-5)/1 var(--font); font-style: normal; }
+.sm-adtest-bubble span { display: grid; gap: 0; }
+.sm-adtest-bubble b { font: bold var(--fs-4)/var(--lh-tight) var(--font); }
+.sm-adtest-bubble small { font: var(--fs-5)/var(--lh-tight) var(--font); color: #5b6170; }
+@media (prefers-reduced-motion: reduce) { .sm-adtest-bubble { transition: none; } }
 .sm-snow { position: absolute; inset: 0; z-index: 1; width: 100%; height: 100%; pointer-events: none; }   /* 3D 눈(겨울만, js/store-map.js initSnow) */
 .sm-loading { margin: 0; padding: 140px 16px; color: var(--muted, #666); text-align: center; }
 

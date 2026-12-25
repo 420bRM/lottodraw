@@ -4041,11 +4041,34 @@
         initControls();
         initSearch();
         initSnow();
+        initAdTest();
+    }
+
+    // 블록 광고 시험 화면(2026-12-25 사장님): 주소에 ?adtest=4 · 6 · 10 이 있을 때만 js/lottang-adtest.js 를 불러 가짜 광고를 얹는다
+    function initAdTest() {
+        if (EMBED || !/[?&]adtest=/.test(location.search) || !HX) return;
+        const sc = document.createElement('script');
+        sc.src = 'js/lottang-adtest.js?v=' + ADTEST_V;
+        sc.onload = () => window.LottangAdTest && window.LottangAdTest.start({
+            map, HX,
+            cells: () => terrCells || ownCells(),   // 로땅 칸 목록이 아직 없으면 시험 화면만 쓰는 목록(1 · 2등 판매점) — terrCells 는 건드리지 않는다
+            owner: k => terr && terr.cells && terr.cells[k],
+            storeLL: x => (x.t === 'w' ? data && data.rows[x.i] : all && all.rows[x.i]),
+        });
+        document.head.appendChild(sc);
+        let own = null;
+        function ownCells() {
+            if (own || !data) return own;
+            own = new Map();
+            data.rows.forEach((r, i) => { if (r[7]) return; const k = HX.cellOf(r[0], r[1]); if (!own.has(k)) own.set(k, []); own.get(k).push({ t: 'w', i }); });
+            return own;
+        }
     }
 
     // 3D 로 기울이면 눈이 내린다 — 겨울(12 · 1 · 2월)에만(2026-12-23 사장님). 2D · 작은 창 · 움직임 줄이기에서는 없다.
     // 지도 위 canvas 한 장, 눈송이 수는 화면 넓이에 맞춰(많아야 180), 창이 숨으면 멈춘다
     const SNOW_MONTHS = [12, 1, 2];
+    const ADTEST_V = '20261225a';   // js/lottang-adtest.js 를 고치면 바꾼다(주소 뒤 시험용이라 asset-version 이 세지 않음)
     function initSnow() {
         if (EMBED || REDUCED || !SNOW_MONTHS.includes(new Date().getMonth() + 1)) return;
         const box = document.getElementById('sm-map');
