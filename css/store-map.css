@@ -18,6 +18,14 @@ body.sm-full #theme-btn { display: none !important; }
 .sm-adtest-bubble b { font: bold var(--fs-4)/var(--lh-tight) var(--font); }
 .sm-adtest-bubble small { font: var(--fs-5)/var(--lh-tight) var(--font); color: #5b6170; }
 @media (prefers-reduced-motion: reduce) { .sm-adtest-bubble { transition: none; } }
+.sm-adtest-card { position: absolute; left: 8px; right: 8px; bottom: 8px; z-index: 5; max-width: 460px; margin: 0 auto; display: flex; align-items: center; gap: 12px; padding: 12px; border-radius: 16px; background: #fff; color: #191c24; box-shadow: 0 8px 24px rgba(0,0,0,.3); }   /* 광고 시험: 가운데 블록 광고 정보 */
+.sm-adtest-logo { flex: none; display: grid; place-items: center; width: 48px; height: 48px; border-radius: 12px; background: #e6e8ee; font: 900 var(--fs-4)/1 var(--font); font-style: normal; }
+.sm-adtest-mid { flex: 1; display: grid; gap: 4px; }
+.sm-adtest-top { display: flex; align-items: center; gap: 8px; font: var(--fs-5)/var(--lh-tight) var(--font); color: #5b6170; }
+.sm-adtest-tag { padding: 0 8px; border-radius: 12px; background: #fff1c2; color: #6b4a00; font: bold var(--fs-5)/var(--lh-tight) var(--font); }
+.sm-adtest-mid strong { font: bold var(--fs-4)/var(--lh-tight) var(--font); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sm-adtest-own { font: var(--fs-5)/var(--lh-tight) var(--font); color: #5b6170; }
+.sm-adtest-go { flex: none; display: flex; align-items: center; min-height: 44px; padding: 0 12px; border-radius: 12px; background: #1b1f3a; color: #fff; font: bold var(--fs-4)/var(--lh-tight) var(--font); text-decoration: none; }
 .sm-snow { position: absolute; inset: 0; z-index: 1; width: 100%; height: 100%; pointer-events: none; }   /* 3D 눈(겨울만, js/store-map.js initSnow) */
 .sm-loading { margin: 0; padding: 140px 16px; color: var(--muted, #666); text-align: center; }
 

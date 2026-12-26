@@ -47,6 +47,38 @@
         bubble.hidden = true;
         box.appendChild(bubble);
 
+        // 아래 광고 정보 카드: 화면 가운데 블록의 광고 · 주인(2026-12-26 사장님 — "아래 광고정보까지 뜨게")
+        const card = document.createElement('div');
+        card.className = 'sm-adtest-card';
+        card.hidden = true;
+        box.appendChild(card);
+        const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+        function fillCard(k) {
+            const b = adOf(k), ow = o.owner(k);
+            card.textContent = '';
+            const logo = el('i', 'sm-adtest-logo', b ? b[4] : '');
+            if (b) { logo.style.background = b[2]; logo.style.color = b[3]; }
+            const mid = el('div', 'sm-adtest-mid');
+            const top = el('div', 'sm-adtest-top');
+            if (b) top.append(el('b', 'sm-adtest-tag', '광고'));
+            const bl = o.block ? o.block(k) : ['', ''];
+            top.append(el('span', '', [bl[0] || '블록', bl[1]].filter(Boolean).join(' · ')));
+            mid.append(top, el('strong', '', b ? b[0] + ' — ' + b[1] : '이 블록의 광고 자리가 비어 있습니다'));
+            const own = el('span', 'sm-adtest-own', '주인 · ' + (ow && ow[0] ? ow[0] : '없음'));
+            mid.append(own);
+            const site = b && /blog|story|\./i.test(b[0] + b[1]);
+            const go = el('a', 'sm-adtest-go', b ? (site ? '사이트 보기' : '가게 보기') : '광고 넣기');
+            go.href = '#'; go.addEventListener('click', e => e.preventDefault());
+            card.append(logo, mid, go);
+        }
+        function placeCard() {
+            // 아래쪽 채팅 줄 · 로땅 판에 가리지 않게 그 위에 둔다
+            const br = box.getBoundingClientRect();
+            let bottom = br.bottom;
+            ['#chat-fab', '#sm-terr'].forEach(sel => { const e = document.querySelector(sel); if (!e || e.hidden || !e.offsetParent) return; const r = e.getBoundingClientRect(); if (r.height && r.top > br.top + br.height / 2 && r.top < bottom) bottom = r.top; });
+            card.style.bottom = Math.max(8, br.bottom - bottom + 8) + 'px';
+        }
+        let cardKey = null;
         const ringCache = new Map(), ctrCache = new Map();
         const ring = k => { let r = ringCache.get(k); if (!r) { r = HX.ringOf(k).slice(0, 6); ringCache.set(k, r); } return r; };
         const ctr = k => { let c = ctrCache.get(k); if (!c) { c = HX.centerOf(k); ctrCache.set(k, c); } return c; };
@@ -79,7 +111,7 @@
             g.clearRect(0, 0, w, h);
             const cells = o.cells();
             const z = map.getZoom();
-            if (!cells || z < 11.5) { bubble.hidden = true; return; }
+            if (!cells || z < 11.5) { bubble.hidden = true; card.hidden = true; return; }
             const c0 = map.getCenter(), [fq, fr] = frac(c0.lng, c0.lat);
             const b0 = map.getBounds(), pad = 0.02;
             const W = b0.getWest() - pad, E = b0.getEast() + pad, S = b0.getSouth() - pad, N = b0.getNorth() + pad;
@@ -150,6 +182,7 @@
                 bubble.hidden = false;
                 bubble.style.transform = `translate(${Math.round(bub.x)}px, ${Math.round(bub.y)}px) translate(-50%, -100%)`;
             } else bubble.hidden = true;
+            if (center) { const ck = center + (o.block && o.block(center)[0] ? '' : '?'); if (ck !== cardKey) { cardKey = ck; fillCard(center); } card.hidden = false; placeCard(); } else card.hidden = true;
             if (moving) map.triggerRepaint();
             void pc;
         }
