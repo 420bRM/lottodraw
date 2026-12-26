@@ -123,7 +123,11 @@
             const cells = o.cells();
             const z = map.getZoom();
             if (!cells || z < 11.5) { bubble.hidden = true; card.hidden = true; return; }
-            const c0 = map.getCenter(), [fq, fr] = frac(c0.lng, c0.lat);
+            // 판정 자리 = 보이는 지도의 정가운데(위 도구줄 아래 ~ 아래 카드 · 채팅 줄 · 로땅 판 위). 지도 중심(padding 이 들어감)과 다를 수 있다
+            const br = box.getBoundingClientRect(), topEl = document.querySelector('.sm-top');
+            const yTop = topEl ? Math.max(0, topEl.getBoundingClientRect().bottom - br.top) : 0;
+            const yBot = card.hidden ? (parseFloat(card.style.bottom) ? h - parseFloat(card.style.bottom) : h) : card.getBoundingClientRect().top - br.top;
+            const vc = map.unproject([w / 2, (yTop + Math.max(yTop + 40, yBot)) / 2]), c0 = vc, [fq, fr] = frac(c0.lng, c0.lat);
             const b0 = map.getBounds(), pad = 0.02;
             const W = b0.getWest() - pad, E = b0.getEast() + pad, S = b0.getSouth() - pad, N = b0.getNorth() + pad;
             const pc = map.project([c0.lng, c0.lat]);
@@ -160,20 +164,26 @@
                     if (!isC) { g.globalAlpha = Math.max(0.3, op); g.beginPath(); g.arc(dx, dy, Math.max(3, Math.min(6, rad * 0.06)), 0, 6.2832); g.fillStyle = b[2]; g.fill(); g.lineWidth = 1; g.strokeStyle = '#121829'; g.stroke(); g.globalAlpha = 1; }
                     else { const top = pts.reduce((m, p) => (p.y < m.y ? p : m), pts[0]); bub = { x: p0.x, y: top.y, b }; }
                 } else {
-                    // 대각선(왼쪽 위 꼭짓점 → 오른쪽 아래 꼭짓점) 위 절반만 광고. 가운데 블록은 원색, 나머지는 거리만큼 투명
-                    const tgt = isC ? 1 : op, cur = alpha.has(k) ? alpha.get(k) : tgt, nx = cur + (tgt - cur) * Math.min(1, dt / 90);
-                    if (Math.abs(nx - tgt) > 0.01) moving = true;
-                    alpha.set(k, nx);
+                    // 10번(12/26 다시): 반쪽 광고는 가운데 블록에만(다른 블록까지 깔면 사선 줄무늬로 보였다).
+                    // 가운데 반쪽은 0.9 — 판매점 점이 비친다. 나머지는 블록 위쪽 반에 작은 로고 네모만, 거리만큼 투명
                     const up = [pts[3], pts[2], pts[1], pts[0]];
-                    g.globalAlpha = nx; g.beginPath(); up.forEach((p, i) => (i ? g.lineTo(p.x, p.y) : g.moveTo(p.x, p.y))); g.closePath();
-                    g.fillStyle = b[2]; g.fill();
-                    if (isC) { g.lineWidth = 2.5; g.strokeStyle = '#ffffff'; g.lineJoin = 'round'; g.stroke(); }
                     const cx = (up[0].x + up[1].x + up[2].x + up[3].x) / 4, cy = (up[0].y + up[1].y + up[2].y + up[3].y) / 4;
-                    if (isC || (rad > 44 && nx > 0.2)) {
-                        const fs = Math.max(12, Math.min(isC ? 22 : 15, rad * 0.22));
+                    const tgt = isC ? 0.9 : 0, cur = alpha.get(k) || 0, nx = cur + (tgt - cur) * Math.min(1, dt / 90);
+                    if (Math.abs(nx - tgt) > 0.01) moving = true;
+                    if (nx > 0.01) alpha.set(k, nx); else alpha.delete(k);
+                    if (nx > 0.01) {
+                        g.globalAlpha = nx; g.beginPath(); up.forEach((p, i) => (i ? g.lineTo(p.x, p.y) : g.moveTo(p.x, p.y))); g.closePath();
+                        g.fillStyle = b[2]; g.fill();
+                        g.globalAlpha = Math.min(1, nx / 0.9); g.lineWidth = 2.5; g.strokeStyle = '#ffffff'; g.lineJoin = 'round'; g.stroke();
+                        const fs = Math.max(12, Math.min(22, rad * 0.22));
                         g.fillStyle = b[3]; g.textAlign = 'center'; g.textBaseline = 'middle';
                         g.font = `900 ${fs}px ${FONT}`; g.fillText(b[0], cx + rad * 0.04, cy - fs * 0.1);
-                        if (isC) { g.font = `700 ${Math.max(11, fs * 0.55)}px ${FONT}`; g.fillText(b[1], cx + rad * 0.04, cy + fs * 0.85); }
+                        g.font = `700 ${Math.max(11, fs * 0.55)}px ${FONT}`; g.fillText(b[1], cx + rad * 0.04, cy + fs * 0.85);
+                    }
+                    const sq = Math.max(12, Math.min(24, rad * 0.24)), so = (isC ? 0 : 1) * (1 - nx / 0.9) * Math.max(0.25, op);
+                    if (so > 0.02) {
+                        g.globalAlpha = so; rr(cx - sq / 2, cy - sq / 2, sq, sq, sq * 0.25); g.fillStyle = b[2]; g.fill(); g.lineWidth = 1; g.strokeStyle = '#121829'; g.stroke();
+                        g.fillStyle = b[3]; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = `900 ${Math.max(9, sq * (b[4].length > 1 ? 0.4 : 0.55))}px ${FONT}`; g.fillText(b[4], cx, cy + 0.5);
                     }
                     g.globalAlpha = 1;
                 }
