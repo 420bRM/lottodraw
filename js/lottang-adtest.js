@@ -164,31 +164,24 @@
                     if (!isC) { g.globalAlpha = Math.max(0.3, op); g.beginPath(); g.arc(dx, dy, Math.max(3, Math.min(6, rad * 0.06)), 0, 6.2832); g.fillStyle = b[2]; g.fill(); g.lineWidth = 1; g.strokeStyle = '#121829'; g.stroke(); g.globalAlpha = 1; }
                     else { const top = pts.reduce((m, p) => (p.y < m.y ? p : m), pts[0]); bub = { x: p0.x, y: top.y, b }; }
                 } else {
-                    // 10번(12/26 다시): 반쪽 광고는 가운데 블록에만(다른 블록까지 깔면 사선 줄무늬로 보였다).
-                    // 가운데 반쪽은 0.9 — 판매점 점이 비친다. 나머지는 블록 위쪽 반에 작은 로고 네모만, 거리만큼 투명
-                    const up = [pts[3], pts[2], pts[1], pts[0]];
-                    const cx = (up[0].x + up[1].x + up[2].x + up[3].x) / 4, cy = (up[0].y + up[1].y + up[2].y + up[3].y) / 4;
-                    const tgt = isC ? 0.9 : 0, cur = alpha.get(k) || 0, nx = cur + (tgt - cur) * Math.min(1, dt / 90);
+                    // 10번(12/26 사장님 — "반쪽으로 하지 말고 작은 육각형을 우측 코너에"): 블록 오른쪽 위 꼭짓점 쪽에 작은 육각형 로고.
+                    // 가운데 블록은 크게 · 원색 · 흰 테두리, 나머지는 거리만큼 투명. 점령자 이름은 블록 가운데 그대로
+                    const cr = pts[1], hx = p0.x + (cr.x - p0.x) * 0.58, hy = p0.y + (cr.y - p0.y) * 0.58;
+                    const tgt = isC ? 1 : 0, cur = alpha.get(k) || 0, nx = cur + (tgt - cur) * Math.min(1, dt / 90);
                     if (Math.abs(nx - tgt) > 0.01) moving = true;
                     if (nx > 0.01) alpha.set(k, nx); else alpha.delete(k);
-                    if (nx > 0.01) {
-                        g.globalAlpha = nx; g.beginPath(); up.forEach((p, i) => (i ? g.lineTo(p.x, p.y) : g.moveTo(p.x, p.y))); g.closePath();
-                        g.fillStyle = b[2]; g.fill();
-                        g.globalAlpha = Math.min(1, nx / 0.9); g.lineWidth = 2.5; g.strokeStyle = '#ffffff'; g.lineJoin = 'round'; g.stroke();
-                        const fs = Math.max(12, Math.min(22, rad * 0.22));
-                        g.fillStyle = b[3]; g.textAlign = 'center'; g.textBaseline = 'middle';
-                        g.font = `900 ${fs}px ${FONT}`; g.fillText(b[0], cx + rad * 0.04, cy - fs * 0.1);
-                        g.font = `700 ${Math.max(11, fs * 0.55)}px ${FONT}`; g.fillText(b[1], cx + rad * 0.04, cy + fs * 0.85);
-                    }
-                    const sq = Math.max(12, Math.min(24, rad * 0.24)), so = (isC ? 0 : 1) * (1 - nx / 0.9) * Math.max(0.25, op);
-                    if (so > 0.02) {
-                        g.globalAlpha = so; rr(cx - sq / 2, cy - sq / 2, sq, sq, sq * 0.25); g.fillStyle = b[2]; g.fill(); g.lineWidth = 1; g.strokeStyle = '#121829'; g.stroke();
-                        g.fillStyle = b[3]; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = `900 ${Math.max(9, sq * (b[4].length > 1 ? 0.4 : 0.55))}px ${FONT}`; g.fillText(b[4], cx, cy + 0.5);
-                    }
+                    const r0 = Math.max(8, Math.min(18, rad * 0.2)), hr = r0 * (1 + 0.45 * nx);
+                    g.globalAlpha = Math.max(isC ? 1 : 0, Math.max(0.25, op) + (1 - Math.max(0.25, op)) * nx);
+                    g.beginPath();
+                    for (let i = 0; i < 6; i++) { const a2 = Math.PI / 180 * (60 * i - 90); const x = hx + hr * Math.cos(a2), y = hy + hr * Math.sin(a2); i ? g.lineTo(x, y) : g.moveTo(x, y); }
+                    g.closePath(); g.fillStyle = b[2]; g.fill();
+                    g.lineWidth = 1 + 1.5 * nx; g.strokeStyle = nx > 0.5 ? '#ffffff' : '#121829'; g.lineJoin = 'round'; g.stroke();
+                    g.fillStyle = b[3]; g.textAlign = 'center'; g.textBaseline = 'middle';
+                    g.font = `900 ${Math.max(9, hr * (b[4].length > 1 ? 0.62 : 0.85))}px ${FONT}`; g.fillText(b[4], hx, hy + 0.5);
                     g.globalAlpha = 1;
                 }
             }
-            moveNames(mode === '10');
+            moveNames(false);   // 12/26: 10번도 이름은 블록 가운데 그대로
             if (mode === '6' && bub) {
                 const b = bub.b, key = b[0];
                 if (bubble.dataset.k !== key) {
