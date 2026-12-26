@@ -4042,6 +4042,45 @@
         initSearch();
         initSnow();
         initAdTest();
+        hexSeen();
+    }
+
+    // 로땅 블록 노출 세기(2026-12-26 사장님 — 블록 광고 값을 정하기 전에 블록마다 하루 몇 번 보이는지).
+    // 로땅 화면 · 줌 12 이상에서만. c: 화면 가운데에 2초 넘게 머문 블록, v: 화면에 보인 블록(움직임이 멈출 때 셈).
+    // 같은 브라우저 · 블록 · 종류는 하루 한 번(localStorage lt-hv), 30초마다 · 창을 떠날 때 모아 보낸다(/api/hexview, 블록 이름만)
+    function hexSeen() {
+        if (EMBED || !HX || !navigator.sendBeacon) return;
+        const KEY = 'lt-hv', day = () => new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10);
+        let seen; try { seen = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) { seen = null; }
+        const fresh = () => { if (!seen || seen.d !== day()) seen = { d: day(), c: {}, v: {} }; return seen; };
+        const out = { c: new Set(), v: new Set() };
+        const mark = (t, k) => { const s = fresh(); if (s[t][k]) return; s[t][k] = 1; out[t].add(k); };
+        const on = () => hexMode && terrCells && map.getZoom() >= 12;
+        map.on('moveend', () => {
+            if (!on()) return;
+            const b = map.getBounds();
+            terrCells.forEach((x, k) => { const c = HX.centerOf(k); if (b.contains(c)) mark('v', k); });
+        });
+        let dk = null, dn = 0;
+        setInterval(() => {
+            if (document.hidden || !on()) { dk = null; return; }
+            const c = map.getCenter(), k = HX.cellOf(c.lat, c.lng);
+            if (!terrCells.has(k)) { dk = null; return; }
+            if (k !== dk) { dk = k; dn = 0; return; }
+            if (++dn >= 2) mark('c', k);
+        }, 1000);
+        const send = () => {
+            if (!out.c.size && !out.v.size) return;
+            const c = [...out.c], v = [...out.v];
+            out.c.clear(); out.v.clear();
+            try { localStorage.setItem(KEY, JSON.stringify(seen)); } catch (e) { /* 저장 못 해도 그만 */ }
+            for (let i = 0; i < Math.max(c.length, v.length); i += 300) {   // 서버는 한 번에 300개까지 받는다
+                try { navigator.sendBeacon(apiBase() + '/api/hexview', JSON.stringify({ c: c.slice(i, i + 300), v: v.slice(i, i + 300) })); } catch (e) { /* 못 세도 그만 */ }
+            }
+        };
+        setInterval(send, 30000);
+        document.addEventListener('visibilitychange', () => { if (document.hidden) send(); });
+        window.addEventListener('pagehide', send);
     }
 
     // 블록 광고 시험 화면(2026-12-25 사장님): 주소에 ?adtest=4 · 6 · 10 이 있을 때만 js/lottang-adtest.js 를 불러 가짜 광고를 얹는다
