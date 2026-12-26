@@ -72,17 +72,28 @@
             card.append(logo, mid, go);
         }
         function placeCard() {
-            // 아래쪽 채팅 줄 · 로땅 판에 가리지 않게 그 위에 둔다
+            // 채팅 줄과 같은 너비로 그 바로 위에(12/26 사장님 — 겹쳤다). 로땅 판이 더 높으면 판 위에
             const br = box.getBoundingClientRect();
+            const vis = e => e && !e.hidden && e.getClientRects().length && getComputedStyle(e).visibility !== 'hidden';
+            const chat = document.getElementById('chat-fab'), terrEl = document.getElementById('sm-terr');
             let bottom = br.bottom;
-            ['#chat-fab', '#sm-terr'].forEach(sel => { const e = document.querySelector(sel); if (!e || e.hidden || !e.offsetParent) return; const r = e.getBoundingClientRect(); if (r.height && r.top > br.top + br.height / 2 && r.top < bottom) bottom = r.top; });
+            [chat, terrEl].forEach(e => { if (!vis(e)) return; const r = e.getBoundingClientRect(); if (r.height && r.top > br.top + br.height / 2 && r.top < bottom) bottom = r.top; });
             card.style.bottom = Math.max(8, br.bottom - bottom + 8) + 'px';
+            if (vis(chat)) { const r = chat.getBoundingClientRect(); card.style.left = (r.left - br.left) + 'px'; card.style.right = 'auto'; card.style.width = r.width + 'px'; card.style.maxWidth = 'none'; }
+            else { card.style.left = ''; card.style.right = ''; card.style.width = ''; card.style.maxWidth = ''; }
+        }
+        // 10번: 점령자 이름(지도 글자 층 terr-name)을 블록 아래 왼쪽 반으로 비킨다 — 광고는 대각선 위 절반
+        let nameMoved = null;
+        function moveNames(on) {
+            if (nameMoved === on || !map.getLayer('terr-name')) return;
+            nameMoved = on;
+            map.setPaintProperty('terr-name', 'text-translate', on ? ['interpolate', ['exponential', 2], ['zoom'], 11, ['literal', [-2, 4]], 16, ['literal', [-63, 120]]] : ['literal', [0, 0]]);
         }
         let cardKey = null;
         const ringCache = new Map(), ctrCache = new Map();
         const ring = k => { let r = ringCache.get(k); if (!r) { r = HX.ringOf(k).slice(0, 6); ringCache.set(k, r); } return r; };
         const ctr = k => { let c = ctrCache.get(k); if (!c) { c = HX.centerOf(k); ctrCache.set(k, c); } return c; };
-        let alpha = new Map(), lastCenter = null, lastT = 0;
+        const alpha = new Map(); let lastCenter = null, lastT = 0;
 
         function frac(lng, lat) {
             const x = (lng - LNG0) * KX, y = (lat - LAT0) * KY;
@@ -112,7 +123,11 @@
             const cells = o.cells();
             const z = map.getZoom();
             if (!cells || z < 11.5) { bubble.hidden = true; card.hidden = true; return; }
-            const c0 = map.getCenter(), [fq, fr] = frac(c0.lng, c0.lat);
+            // 판정 자리 = 보이는 지도의 정가운데(위 도구줄 아래 ~ 아래 카드 · 채팅 줄 · 로땅 판 위). 지도 중심(padding 이 들어감)과 다를 수 있다
+            const br = box.getBoundingClientRect(), topEl = document.querySelector('.sm-top');
+            const yTop = topEl ? Math.max(0, topEl.getBoundingClientRect().bottom - br.top) : 0;
+            const yBot = card.hidden ? (parseFloat(card.style.bottom) ? h - parseFloat(card.style.bottom) : h) : card.getBoundingClientRect().top - br.top;
+            const vc = map.unproject([w / 2, (yTop + Math.max(yTop + 40, yBot)) / 2]), c0 = vc, [fq, fr] = frac(c0.lng, c0.lat);
             const b0 = map.getBounds(), pad = 0.02;
             const W = b0.getWest() - pad, E = b0.getEast() + pad, S = b0.getSouth() - pad, N = b0.getNorth() + pad;
             const pc = map.project([c0.lng, c0.lat]);
@@ -149,27 +164,24 @@
                     if (!isC) { g.globalAlpha = Math.max(0.3, op); g.beginPath(); g.arc(dx, dy, Math.max(3, Math.min(6, rad * 0.06)), 0, 6.2832); g.fillStyle = b[2]; g.fill(); g.lineWidth = 1; g.strokeStyle = '#121829'; g.stroke(); g.globalAlpha = 1; }
                     else { const top = pts.reduce((m, p) => (p.y < m.y ? p : m), pts[0]); bub = { x: p0.x, y: top.y, b }; }
                 } else {
+                    // 10번(12/26 사장님 — "반쪽으로 하지 말고 작은 육각형을 우측 코너에"): 블록 오른쪽 위 꼭짓점 쪽에 작은 육각형 로고.
+                    // 가운데 블록은 크게 · 원색 · 흰 테두리, 나머지는 거리만큼 투명. 점령자 이름은 블록 가운데 그대로
+                    const cr = pts[1], hx = p0.x + (cr.x - p0.x) * 0.58, hy = p0.y + (cr.y - p0.y) * 0.58;
                     const tgt = isC ? 1 : 0, cur = alpha.get(k) || 0, nx = cur + (tgt - cur) * Math.min(1, dt / 90);
                     if (Math.abs(nx - tgt) > 0.01) moving = true;
                     if (nx > 0.01) alpha.set(k, nx); else alpha.delete(k);
-                    if (nx > 0.01) {
-                        g.globalAlpha = nx; g.beginPath(); pts.forEach((p, i) => (i ? g.lineTo(p.x, p.y) : g.moveTo(p.x, p.y))); g.closePath();
-                        g.fillStyle = b[2]; g.fill(); g.lineWidth = 2.5; g.strokeStyle = '#ffffff'; g.stroke();
-                        const fs = Math.max(13, Math.min(26, rad * 0.3));
-                        g.fillStyle = b[3]; g.textAlign = 'center'; g.textBaseline = 'middle';
-                        g.font = `900 ${fs}px ${FONT}`; g.fillText(b[0], p0.x, p0.y + fs * 0.2);
-                        g.font = `700 ${Math.max(11, fs * 0.5)}px ${FONT}`; g.fillText(b[1], p0.x, p0.y + fs * 1.05);
-                        const ow = o.owner(k);
-                        if (ow && ow[0]) {
-                            g.font = `700 12px ${FONT}`; const tw = g.measureText(ow[0]).width + 16, ry = p0.y - fs * 1.1;
-                            rr(p0.x - tw / 2, ry - 10, tw, 20, 10); g.fillStyle = '#121829'; g.fill();
-                            g.fillStyle = '#ffffff'; g.fillText(ow[0], p0.x, ry);
-                        }
-                        g.globalAlpha = 1;
-                    }
-                    if (!isC) { g.globalAlpha = Math.max(0.3, op) * (1 - nx); const tr = pts[0]; g.beginPath(); g.arc(p0.x + (tr.x - p0.x) * 0.55, p0.y + (tr.y - p0.y) * 0.55, Math.max(3, Math.min(6, rad * 0.06)), 0, 6.2832); g.fillStyle = b[2]; g.fill(); g.globalAlpha = 1; }
+                    const r0 = Math.max(8, Math.min(18, rad * 0.2)), hr = r0 * (1 + 0.45 * nx);
+                    g.globalAlpha = Math.max(isC ? 1 : 0, Math.max(0.25, op) + (1 - Math.max(0.25, op)) * nx);
+                    g.beginPath();
+                    for (let i = 0; i < 6; i++) { const a2 = Math.PI / 180 * (60 * i - 90); const x = hx + hr * Math.cos(a2), y = hy + hr * Math.sin(a2); i ? g.lineTo(x, y) : g.moveTo(x, y); }
+                    g.closePath(); g.fillStyle = b[2]; g.fill();
+                    g.lineWidth = 1 + 1.5 * nx; g.strokeStyle = nx > 0.5 ? '#ffffff' : '#121829'; g.lineJoin = 'round'; g.stroke();
+                    g.fillStyle = b[3]; g.textAlign = 'center'; g.textBaseline = 'middle';
+                    g.font = `900 ${Math.max(9, hr * (b[4].length > 1 ? 0.62 : 0.85))}px ${FONT}`; g.fillText(b[4], hx, hy + 0.5);
+                    g.globalAlpha = 1;
                 }
             }
+            moveNames(false);   // 12/26: 10번도 이름은 블록 가운데 그대로
             if (mode === '6' && bub) {
                 const b = bub.b, key = b[0];
                 if (bubble.dataset.k !== key) {
