@@ -4109,7 +4109,7 @@
     // 3D 로 기울이면 눈이 내린다 — 겨울(12 · 1 · 2월)에만(2026-12-23 사장님). 2D · 작은 창 · 움직임 줄이기에서는 없다.
     // 지도 위 canvas 한 장, 눈송이 수는 화면 넓이에 맞춰(많아야 120), 창이 숨으면 멈춘다
     const SNOW_MONTHS = [12, 1, 2];
-    const ADTEST_V = '20261226e';   // js/lottang-adtest.js 를 고치면 바꾼다(주소 뒤 시험용이라 asset-version 이 세지 않음)
+    const ADTEST_V = '20261227a';   // js/lottang-adtest.js 를 고치면 바꾼다(주소 뒤 시험용이라 asset-version 이 세지 않음)
     function initSnow() {
         if (EMBED || REDUCED || !SNOW_MONTHS.includes(new Date().getMonth() + 1)) return;
         const box = document.getElementById('sm-map');

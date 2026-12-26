@@ -166,9 +166,13 @@
                     const tgt = isC ? 1 : 0, cur = alpha.get(k) || 0, nx = cur + (tgt - cur) * Math.min(1, dt / 90);
                     if (Math.abs(nx - tgt) > 0.01) moving = true;
                     if (nx > 0.01) alpha.set(k, nx); else alpha.delete(k);
-                    const base = Math.max(10, Math.min(15, rad * 0.13)), fs = base + (Math.max(14, Math.min(24, rad * 0.2)) - base) * nx;
+                    // 글자 로고는 블록 폭 안에 맞춘다(12/26 사장님 — "블록 넘치지 않도록"): 로고 줄 높이에서 블록 폭의 80%
+                    g.font = `800 10px ${FONT}`;
+                    const w10 = b[5].reduce((x, [t]) => x + g.measureText(t).width, 0) / 10;
+                    const fitFs = (rad * 1.732 * 0.8) / Math.max(1, w10);
+                    const fs = Math.min(fitFs, isC || nx > 0.5 ? 26 : 18) * (0.82 + 0.18 * nx);
                     const a1 = Math.max(0.2, op) + (1 - Math.max(0.2, op)) * nx;
-                    if (rad >= 26 || nx > 0.5) {
+                    if (fs >= 8) {
                         g.globalAlpha = a1; g.font = `800 ${fs}px ${FONT}`; g.textBaseline = 'middle'; g.textAlign = 'left';
                         const ws = b[5].map(([t]) => g.measureText(t).width), tw = ws.reduce((x, y) => x + y, 0);
                         let x = p0.x - tw / 2; const y = p0.y - rad * 0.34;
