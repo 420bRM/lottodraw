@@ -990,6 +990,24 @@ test('공유 · 출력 집계: 우리 사이트에서 보낸 종류만 한국 �
     assert.equal((await tap({ k: 'gen-share' })).status, 429);
 });
 
+test('로땅 블록 노출: 블록 이름만 받아 한국 날짜 · 블록별로 가운데 · 보임을 세고, 관리자만 본다', async () => {
+    const env = await fresh();
+    const hv = (body, origin = ORIGIN) => worker.fetch(new Request('https://api.lottodraw.kr/api/hexview', {
+        method: 'POST', headers: Object.assign({ 'Content-Type': 'text/plain;charset=UTF-8' }, origin ? { Origin: origin } : {}), body: JSON.stringify(body),
+    }), env, ctx);
+    assert.equal((await hv({ c: ['12,-3'], v: ['12,-3', '13,-3', '13,-3'] })).status, 204);
+    assert.equal((await hv({ c: ['12,-3', 'evil<script>', 'x'], v: [] })).status, 204);
+    assert.equal((await hv({ c: ['12,-3'] }, null)).status, 403, 'Origin 없음');
+    const today = new Date(Date.now() + 9 * 3600 * 1000).toISOString().slice(0, 10);
+    assert.equal((await call(env, 'GET', '/api/admin/hexviews')).status, 401);
+    const r = await call(env, 'GET', '/api/admin/hexviews', { headers: asAdmin });
+    assert.equal(r.status, 200);
+    assert.deepEqual(r.data.days, [{ day: today, cells: { '12,-3': [2, 1], '13,-3': [0, 1] } }]);
+    assert.ok(![...env.COMMUNITY._m.values()].some(v => JSON.stringify(v).includes('evil')), '블록 이름이 아닌 것은 버린다');
+    env.VIEW_LIMIT = { limit: async () => ({ success: false }) };
+    assert.equal((await hv({ c: ['12,-3'] })).status, 429);
+});
+
 test('블로그 조회수: 우리 사이트에서 연 글만 세고, 누구나 글별 수를 본다', async () => {
     const env = await fresh();
     // 브라우저 fetch(text/plain) 처럼 보낸다(미리 묻기 없음)

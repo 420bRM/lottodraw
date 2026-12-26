@@ -147,6 +147,21 @@
                 </div>
             </section>
 
+            <section class="card" id="hexviews-card" aria-labelledby="hexviews-t" hidden>
+                <h2 class="card-title" id="hexviews-t"><span>로땅 블록 노출</span><small id="hexviews-sum"></small></h2>
+                <div class="card-body">
+                    <p class="members-tools"><button type="button" class="btn btn-secondary btn-mini" id="hexviews-reload">새로고침</button></p>
+                    <p class="license-status" id="hexviews-status" role="status"></p>
+                    <div class="table-wrap"><table class="data-table admin-table" id="hexviews-days"></table></div>
+                    <details class="members-rx" open>
+                        <summary>블록별 (최근 7일, 가운데 많은 순 50개)</summary>
+                        <div class="table-wrap"><table class="data-table admin-table" id="hexviews-top"></table></div>
+                    </details>
+                    <p class="card-note">날짜는 한국 시간. 가운데는 블록이 화면 가운데에 2초 넘게 머문 브라우저 수, 보임은 화면에 들어온 브라우저 수(로땅 화면 · 줌 12 이상, 같은 브라우저 · 블록은 하루 한 번).
+                        블록 광고 최저 입찰가를 정할 때 씁니다. 광고 차단기 · 오래된 브라우저는 빠질 수 있습니다.</p>
+                </div>
+            </section>
+
             <section class="card" id="comments-card" aria-labelledby="cmadm-t" hidden>
                 <h2 class="card-title" id="cmadm-t"><span>블로그 댓글 관리</span><small>최근 300개 · 막기는 채팅 금지와 같음</small></h2>
                 <div class="card-body">
@@ -292,6 +307,6 @@
 </div>
 
 <script src="js/premium-config.js?v=ca702ca6"></script>
-<script src="js/admin.js?v=3eaff2a2"></script>
+<script src="js/admin.js?v=b7aee957"></script>
 </body>
 </html>
