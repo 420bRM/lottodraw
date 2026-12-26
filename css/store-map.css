@@ -24,6 +24,7 @@ body.sm-full #theme-btn { display: none !important; }
 .sm-adtest-top { display: flex; align-items: center; gap: 8px; font: var(--fs-5)/var(--lh-tight) var(--font); color: #5b6170; }
 .sm-adtest-tag { padding: 0 8px; border-radius: 12px; background: #fff1c2; color: #6b4a00; font: bold var(--fs-5)/var(--lh-tight) var(--font); }
 .sm-adtest-mid strong { font: bold var(--fs-4)/var(--lh-tight) var(--font); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sm-adtest-mid .sm-adtest-word { font: 800 var(--fs-2)/var(--lh-tight) var(--font); letter-spacing: 0; }   /* 광고 시험: 글자 로고(배경 없음) */
 .sm-adtest-own { font: var(--fs-5)/var(--lh-tight) var(--font); color: #5b6170; }
 .sm-adtest-go { flex: none; display: flex; align-items: center; min-height: 44px; padding: 0 12px; border-radius: 12px; background: #1b1f3a; color: #fff; font: bold var(--fs-4)/var(--lh-tight) var(--font); text-decoration: none; }
 .sm-snow { position: absolute; inset: 0; z-index: 1; width: 100%; height: 100%; pointer-events: none; }   /* 3D 눈(겨울만, js/store-map.js initSnow) */

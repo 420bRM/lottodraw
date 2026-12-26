@@ -7,14 +7,13 @@
  */
 (function () {
     'use strict';
-    const BR = [   // [이름, 한 줄, 바탕, 글자, 줄임]
-        ['메고커피', 'MEGO COFFEE', '#ffd84a', '#2b1d10', 'MG'], ['빽다빵', '저가 커피 · 빵', '#f2c200', '#3a2208', '빽'],
-        ['박가네', '김밥 · 분식', '#d7262e', '#fff35c', '박'], ['다있소', '생활용품', '#e60012', '#ffffff', '다'],
-        ['파리바켓', 'BAKERY', '#0d2c6c', '#ffffff', 'P'], ['교춘치킨', 'CHICKEN', '#161616', '#d9ac52', '교'],
-        ['스타북스', '북카페', '#00704a', '#ffffff', 'S'], ['CV', '편의점 24', '#6a2c91', '#a8dc5a', 'CV'],
-        ['N blog', '동네맛집일기', '#03c75a', '#ffffff', 'N'], ['T story', '코인 공부 노트', '#eb531f', '#ffffff', 'T'],
-        ['TrueVolumes', 'truevolumes.com', '#ffffff', '#1f4bff', 'TV'], ['맘스터취', 'BURGER', '#c8102e', '#ffffff', '맘'],
-        ['올리브엉', '헬스 · 뷰티', '#8cc63f', '#123d12', 'O'],
+    // 12/26 사장님 — 우리 사이트 풀네임 로고로 시험. [이름, 한 줄, 대표색, 글자색, 줄임, 글자 로고 조각[[글자, 색]]]
+    const BR = [
+        ['TrueVolumes.com', '코인 거래량 분석', '#1f4bff', '#ffffff', 'TV', [['True', '#111827'], ['Volumes', '#1f4bff'], ['.com', '#6b7280']]],
+        ['lottodraw.kr', '로또 번호 · 판매점 지도', '#003087', '#ffffff', 'LD', [['lottodraw', '#003087'], ['.kr', '#6b7280']]],
+        ['detailcrop.com', '상세컷 자르기', '#0f766e', '#ffffff', 'DC', [['detail', '#111827'], ['crop', '#0f766e'], ['.com', '#6b7280']]],
+        ['recompmate.com', '체성분 · 운동 기록', '#111111', '#ffffff', 'RM', [['RECOMP', '#111111'], ['mate', '#111111'], ['.com', '#6b7280']]],
+        ['bigart.gallery', '대형 작품 액자', '#e8431e', '#ffffff', 'BA', [['BIG', '#191c1d'], ['ART', '#e8431e'], ['.gallery', '#6b7280']]],
     ];
     const S3 = Math.sqrt(3), LAT0 = 36, LNG0 = 127.5, KY = 110.95, KX = 111.32 * Math.cos(LAT0 * Math.PI / 180);
     const hash = k => { let h = 2166136261; for (let i = 0; i < k.length; i++) h = Math.imul(h ^ k.charCodeAt(i), 16777619); h ^= h >>> 13; return (Math.imul(h, 1274126177) ^ (h >>> 16)) >>> 0; };
@@ -25,7 +24,7 @@
     function start(o) {
         const { map, HX } = o;
         let mode = String(new URLSearchParams(location.search).get('adtest') || '4');
-        if (!/^(4|6|10)$/.test(mode)) mode = '4';
+        if (!/^(4|6|10|11)$/.test(mode)) mode = '11';
         const box = map.getContainer();
         const cv = document.createElement('canvas');
         cv.className = 'sm-adtest';
@@ -36,7 +35,7 @@
         // 시험 표시 · 시안 바꾸기
         const bar = document.createElement('div');
         bar.className = 'sm-adtest-bar';
-        bar.innerHTML = '<b>광고 시험 · 가짜 광고</b>' + ['4', '6', '10'].map(m => `<button type="button" data-m="${m}">${m}번</button>`).join('');
+        bar.innerHTML = '<b>광고 시험 · 가짜 광고</b>' + ['4', '6', '10', '11'].map(m => `<button type="button" data-m="${m}">${m}번</button>`).join('');
         box.appendChild(bar);
         const paintBar = () => bar.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.m === mode)));
         bar.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; mode = b.dataset.m; paintBar(); bubble.hidden = true; map.triggerRepaint(); });
@@ -56,20 +55,18 @@
         function fillCard(k) {
             const b = adOf(k), ow = o.owner(k);
             card.textContent = '';
-            const logo = el('i', 'sm-adtest-logo', b ? b[4] : '');
-            if (b) { logo.style.background = b[2]; logo.style.color = b[3]; }
+            if (!b) return;
             const mid = el('div', 'sm-adtest-mid');
             const top = el('div', 'sm-adtest-top');
-            if (b) top.append(el('b', 'sm-adtest-tag', '광고'));
+            top.append(el('b', 'sm-adtest-tag', '광고'));
             const bl = o.block ? o.block(k) : ['', ''];
             top.append(el('span', '', [bl[0] || '블록', bl[1]].filter(Boolean).join(' · ')));
-            mid.append(top, el('strong', '', b ? b[0] + ' — ' + b[1] : '이 블록의 광고 자리가 비어 있습니다'));
-            const own = el('span', 'sm-adtest-own', '주인 · ' + (ow && ow[0] ? ow[0] : '없음'));
-            mid.append(own);
-            const site = b && /blog|story|\./i.test(b[0] + b[1]);
-            const go = el('a', 'sm-adtest-go', b ? (site ? '사이트 보기' : '가게 보기') : '광고 넣기');
+            const word = el('strong', 'sm-adtest-word');
+            b[5].forEach(([t, c]) => { const sp = el('span', '', t); sp.style.color = c; word.append(sp); });
+            mid.append(top, word, el('span', 'sm-adtest-own', b[1] + ' · 주인 ' + (ow && ow[0] ? ow[0] : '없음')));
+            const go = el('a', 'sm-adtest-go', '사이트 보기');
             go.href = '#'; go.addEventListener('click', e => e.preventDefault());
-            card.append(logo, mid, go);
+            card.append(mid, go);
         }
         function placeCard() {
             // 채팅 줄과 같은 너비로 그 바로 위에(12/26 사장님 — 겹쳤다). 로땅 판이 더 높으면 판 위에
@@ -163,6 +160,24 @@
                     const tr = pts[0], dx = p0.x + (tr.x - p0.x) * 0.55, dy = p0.y + (tr.y - p0.y) * 0.55;
                     if (!isC) { g.globalAlpha = Math.max(0.3, op); g.beginPath(); g.arc(dx, dy, Math.max(3, Math.min(6, rad * 0.06)), 0, 6.2832); g.fillStyle = b[2]; g.fill(); g.lineWidth = 1; g.strokeStyle = '#121829'; g.stroke(); g.globalAlpha = 1; }
                     else { const top = pts.reduce((m, p) => (p.y < m.y ? p : m), pts[0]); bub = { x: p0.x, y: top.y, b }; }
+                } else if (mode === '11') {
+                    // 11번(12/26 사장님 — "중앙에 광고, 풀네임 로고, 로고 뒤 색 · 배경 효과는 빼"): 블록 가운데 위쪽에 글자 로고만.
+                    // 가운데 블록은 크게 · 진하게, 나머지는 작게 · 거리만큼 투명. 점령자 이름(지도 글자)은 블록 가운데 그대로 그 아래
+                    const tgt = isC ? 1 : 0, cur = alpha.get(k) || 0, nx = cur + (tgt - cur) * Math.min(1, dt / 90);
+                    if (Math.abs(nx - tgt) > 0.01) moving = true;
+                    if (nx > 0.01) alpha.set(k, nx); else alpha.delete(k);
+                    const base = Math.max(10, Math.min(15, rad * 0.13)), fs = base + (Math.max(14, Math.min(24, rad * 0.2)) - base) * nx;
+                    const a1 = Math.max(0.2, op) + (1 - Math.max(0.2, op)) * nx;
+                    if (rad >= 26 || nx > 0.5) {
+                        g.globalAlpha = a1; g.font = `800 ${fs}px ${FONT}`; g.textBaseline = 'middle'; g.textAlign = 'left';
+                        const ws = b[5].map(([t]) => g.measureText(t).width), tw = ws.reduce((x, y) => x + y, 0);
+                        let x = p0.x - tw / 2; const y = p0.y - rad * 0.34;
+                        g.lineJoin = 'round'; g.lineWidth = 3; g.strokeStyle = 'rgba(255,255,255,.92)';
+                        b[5].forEach(([t], i) => { g.strokeText(t, x, y); x += ws[i]; });
+                        x = p0.x - tw / 2;
+                        b[5].forEach(([t, c], i) => { g.fillStyle = c; g.fillText(t, x, y); x += ws[i]; });
+                        g.globalAlpha = 1;
+                    }
                 } else {
                     // 10번(12/26 사장님 — "반쪽으로 하지 말고 작은 육각형을 우측 코너에"): 블록 오른쪽 위 꼭짓점 쪽에 작은 육각형 로고.
                     // 가운데 블록은 크게 · 원색 · 흰 테두리, 나머지는 거리만큼 투명. 점령자 이름은 블록 가운데 그대로
@@ -194,7 +209,7 @@
                 bubble.hidden = false;
                 bubble.style.transform = `translate(${Math.round(bub.x)}px, ${Math.round(bub.y)}px) translate(-50%, -100%)`;
             } else bubble.hidden = true;
-            if (center) { const ck = center + (o.block && o.block(center)[0] ? '' : '?'); if (ck !== cardKey) { cardKey = ck; fillCard(center); } card.hidden = false; placeCard(); } else card.hidden = true;
+            if (center && adOf(center)) { const ck = center + (o.block && o.block(center)[0] ? '' : '?'); if (ck !== cardKey) { cardKey = ck; fillCard(center); } card.hidden = false; placeCard(); } else { card.hidden = true; cardKey = null; }
             if (moving) map.triggerRepaint();
             void pc;
         }
