@@ -167,6 +167,7 @@ async function route(request, env, ctx) {
     if (path === '/api/tap' && method === 'POST') return tap(request, env);
     if (path === '/api/arrive' && method === 'POST') return adLand(request, env);   // 광고 유입(주소에 'ad' 를 넣으면 광고 차단기가 막는다)
     if (path === '/api/view' && method === 'POST') return view(request, env);
+    if (path === '/api/hexview' && method === 'POST') return hexView(request, env);
     if (path === '/api/views' && method === 'GET') return getViews(request, env, url);
 
     if (path.startsWith('/api/admin/')) {
@@ -1500,6 +1501,21 @@ async function view(request, env) {
     return json(request, env, await community(env, 'view', { post }));
 }
 
+// 로땅 블록 노출(js/store-map.js hexSeen, 2026-12-26 — 블록 광고 값을 정하기 전에 블록마다 하루 몇 번 보이는지 잰다).
+// c: 화면 가운데에 2초 넘게 머문 블록, v: 화면에 보인 블록. 같은 브라우저 · 블록 · 종류는 하루 한 번(브라우저가 거른다), 한 번에 300개까지.
+// 블록 이름("q,r")만 받고 기기 · 회원 · 위치는 받지 않는다. 우리 사이트(Origin)에서 온 것만, 같은 IP 1분 60번까지(VIEW_LIMIT)
+const HEX_KEY = /^-?\d{1,4},-?\d{1,4}$/;
+async function hexView(request, env) {
+    if (!allowedOrigin(request, env)) throw new HttpError(403, 'bad_origin', '허용되지 않은 사이트입니다.');
+    const raw = await readJson(request);
+    const pick = a => (Array.isArray(a) ? [...new Set(a.map(String).filter(k => HEX_KEY.test(k)))].slice(0, 300) : []);
+    const c = pick(raw && raw.c), v = pick(raw && raw.v);
+    if (!env.COMMUNITY || BOT_UA.test(request.headers.get('User-Agent') || '') || (!c.length && !v.length)) return new Response(null, { status: 204, headers: corsHeaders(request, env) });
+    await limited(env.VIEW_LIMIT, 'hv:' + (request.headers.get('CF-Connecting-IP') || 'local'));
+    await community(env, 'hexView', { c, v, now: Date.now() });
+    return new Response(null, { status: 204, headers: corsHeaders(request, env) });
+}
+
 // 글별 조회수. 누구나 본다(목록은 카드의 글 이름을 한 번에 보낸다)
 async function getViews(request, env, url) {
     const ids = String(url.searchParams.get('ids') || '').split(',').map(s => s.trim()).filter(Boolean);
@@ -1686,6 +1702,12 @@ async function admin(request, env, sub, method, url) {
     if (sub === '/taps' && method === 'GET') {
         if (!env.COMMUNITY) throw new HttpError(503, 'no_store', '집계 저장소가 없습니다.');
         return json(request, env, await community(env, 'taps'));
+    }
+    // 로땅 블록 노출(날짜별 · 블록별) — 최근 days 일(기본 14)
+    if (sub === '/hexviews' && method === 'GET') {
+        if (!env.COMMUNITY) throw new HttpError(503, 'no_store', '집계 저장소가 없습니다.');
+        const days = Math.max(1, Math.min(60, Number(url.searchParams.get('days')) || 14));
+        return json(request, env, await community(env, 'hexViews', { days }));
     }
     // 광고 유입(utm) 집계 (날짜별 · 캠페인별)
     if (sub === '/inflow' && method === 'GET') {

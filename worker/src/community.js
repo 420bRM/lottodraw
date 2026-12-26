@@ -1189,6 +1189,24 @@ const OPS = {
         return { counted, base: rec.n, until: rec.until || null, at: rec.at || null };
     },
 
+    // 로땅 블록 노출(index.js /api/hexview). 한국 날짜 하루에 한 줄 { "q,r": [가운데, 보임] }. 한 줄에 블록 6,000개까지(저장 한도 128KB 안)
+    async hexView({ c, v, now }) {
+        const k = 'hv:' + kstDay(now);
+        const day = (await this.storage.get(k)) || {};
+        let n = Object.keys(day).length;
+        const bump = (key, i) => { let r = day[key]; if (!r) { if (n >= 6000) return; r = day[key] = [0, 0]; n++; } r[i]++; };
+        c.forEach(key => bump(key, 0));
+        v.forEach(key => bump(key, 1));
+        await this.storage.put(k, day);
+        return { ok: true };
+    },
+    // 관리자 페이지: 최근 days 일, 최근 날짜가 먼저 — [{ day, cells: { "q,r": [가운데, 보임] } }]
+    async hexViews({ days }) {
+        const out = [];
+        await this.each('hv:', (v, k) => { out.push({ day: k.slice(3), cells: v }); });
+        return { days: out.reverse().slice(0, days) };
+    },
+
     // 관리자 페이지: 날짜별 집계, 최근 날짜가 먼저
     async taps() {
         const days = [];

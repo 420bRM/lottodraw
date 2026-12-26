@@ -118,6 +118,7 @@
             await loadOrders();
             loadMembers();
             loadTaps();
+            loadHexViews();
             loadInflow();
             loadChat();
             loadComments();
@@ -450,6 +451,38 @@
         ]);
         fill('taps-days', recent.map(d => rowOf(d, byDay.get(d) || {})));
         $('taps-sum').textContent = `오늘 공유 ${((today['gen-share'] || 0) + (today['post-share'] || 0) + (today['post-sns'] || 0)).toLocaleString('ko-KR')} · 출력 ${(today['gen-print'] || 0).toLocaleString('ko-KR')}`;
+    }
+
+    // 로땅 블록 노출(2026-12-26): 날짜별 합계 · 최근 7일 블록별(블록 번호는 store-map-blocks.json 으로)
+    let hexBlocks = null;
+    async function loadHexViews() {
+        try {
+            const r = await call('/hexviews?days=30');
+            $('hexviews-card').hidden = false;
+            if (!hexBlocks) hexBlocks = await fetch('store-map-blocks.json').then(x => (x.ok ? x.json() : null)).catch(() => null);
+            renderHexViews(r.days || []);
+            say('hexviews-status', `${when(Date.now())} 기준`);
+        } catch (err) {
+            $('hexviews-card').hidden = err.status === 503;
+            if (err.status !== 503) say('hexviews-status', '블록 노출을 불러오지 못했습니다: ' + err.message, true);
+        }
+    }
+    function renderHexViews(days) {
+        const n = x => (x || 0).toLocaleString('ko-KR');
+        const tot = d => Object.values(d.cells).reduce((a, r) => [a[0] + r[0], a[1] + r[1], a[2] + 1], [0, 0, 0]);
+        const head = (t, hs) => { t.textContent = ''; t.appendChild(el('thead', {}, [el('tr', {}, hs.map(h => el('th', { text: h })))])); };
+        const td = $('hexviews-days');
+        head(td, ['날짜', '가운데', '보임', '블록 수', '블록당 가운데']);
+        td.appendChild(el('tbody', {}, days.map(d => { const [c, v, k] = tot(d); return el('tr', {}, [d.day, n(c), n(v), n(k), k ? (c / k).toFixed(1) : '0'].map(x => el('td', { text: x }))); })));
+        const week = days.slice(0, 7), sum = new Map();
+        week.forEach(d => Object.entries(d.cells).forEach(([k, r]) => { const s = sum.get(k) || [0, 0]; s[0] += r[0]; s[1] += r[1]; sum.set(k, s); }));
+        const name = k => { const b = hexBlocks && hexBlocks.b && hexBlocks.b[k]; return b ? [b[0], b[1], b[2]].filter(Boolean).join(' ') : k; };
+        const tt = $('hexviews-top');
+        head(tt, ['블록', '가운데 (7일)', '보임 (7일)', '하루 가운데']);
+        tt.appendChild(el('tbody', {}, [...sum.entries()].sort((a, b) => b[1][0] - a[1][0] || b[1][1] - a[1][1]).slice(0, 50)
+            .map(([k, s]) => el('tr', {}, [name(k), n(s[0]), n(s[1]), (s[0] / Math.max(1, week.length)).toFixed(1)].map(x => el('td', { text: x }))))));
+        const w = week.reduce((a, d) => { const t = tot(d); return [a[0] + t[0], a[1] + t[1]]; }, [0, 0]);
+        $('hexviews-sum').textContent = `최근 7일 가운데 ${n(w[0])} · 보임 ${n(w[1])} · 블록 ${n(sum.size)}`;
     }
 
     // 결제 흐름: 같은 하루 집계(e:<날짜>)의 결제 종류. 단계별 수와 주문률 · 입금률
@@ -885,10 +918,11 @@
             if (t) login(t);
         });
         $('admin-logout').addEventListener('click', logout);
-        $('admin-reload').addEventListener('click', () => { loadOrders(); loadMembers(); loadTaps(); loadInflow(); });
+        $('admin-reload').addEventListener('click', () => { loadOrders(); loadMembers(); loadTaps(); loadHexViews(); loadInflow(); });
         $('inflow-reload').addEventListener('click', loadInflow);
         $('inflow-range').addEventListener('change', () => { if (inflowDays) renderInflow(inflowDays); });
         $('taps-reload').addEventListener('click', loadTaps);
+        $('hexviews-reload').addEventListener('click', loadHexViews);
         $('members-reload').addEventListener('click', loadMembers);
         $('chat-reload').addEventListener('click', loadChat);
         $('hexn-form').addEventListener('submit', e => { e.preventDefault(); const t = $('hexn-text').value.trim(); if (t) saveHexNotice(t); });
