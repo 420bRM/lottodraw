@@ -1,7 +1,22 @@
 {
-  "totalDraws": 1255,
-  "lastUpdated": "2026-12-19",
+  "totalDraws": 1256,
+  "lastUpdated": "2026-12-26",
   "draws": [
+    {
+      "round": 1256,
+      "date": "2026-12-26",
+      "numbers": [
+        9,
+        10,
+        15,
+        21,
+        23,
+        40
+      ],
+      "bonus": 28,
+      "firstPrizeWinners": 15,
+      "firstPrizeAmount": 2011547200
+    },
     {
       "round": 1255,
       "date": "2026-12-19",
