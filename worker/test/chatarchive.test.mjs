@@ -81,6 +81,10 @@ test('채팅 보관: 탈퇴하면 채팅방 메시지를 지우고 보관본에�
         if (url.endsWith('/files/delete_v2')) { const p = JSON.parse(init.body).path; db.deleted.push(p); const had = db.files.delete(p); return new Response('{}', { status: had ? 200 : 409 }); }
         return db.fetcher(url, init);
     };
+    // 채팅방은 7일 지난 메시지를 보이지 않는다(KEEP_MS). 시험 날짜가 고정이라 시계를 그날로 맞춘다 — 안 그러면 12/18 부터 저절로 실패
+    const realNow = Date.now;
+    Date.now = () => kst(2026, 12, 11, 13);
+    try {
     await put(storage, kst(2026, 12, 9, 10), { nick: '떠날사람', text: '혼자 쓴 날', sub: 'BYE' });
     await put(storage, kst(2026, 12, 10, 10), { nick: '떠날사람', text: '안녕', sub: 'BYE' });
     await put(storage, kst(2026, 12, 10, 11), { nick: '남을사람', text: '반가워요', sub: 'STAY' });
@@ -95,4 +99,5 @@ test('채팅 보관: 탈퇴하면 채팅방 메시지를 지우고 보관본에�
     assert.ok(!db.files.has('/chat/2026/2026-12-09.json'), '그 회원 것만 있던 날은 파일을 지운다');
     assert.deepEqual(db.files.get('/chat/2026/2026-12-10.json').messages.map(m => m.nick), ['남을사람']);
     assert.equal(await storage.get('arch:erase'), undefined, '다 훑으면 줄을 비운다');
+    } finally { Date.now = realNow; }
 });
