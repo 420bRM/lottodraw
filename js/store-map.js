@@ -3950,6 +3950,9 @@
             maxBounds: [[118, 30], [138, 42]], attributionControl: { compact: true }, dragRotate: !EMBED, pitchWithRotate: !EMBED, touchPitch: !EMBED,
             cooperativeGestures: EMBED,
             hash: EMBED ? false : 'map',   // 주소 끝 #map=줌/위도/경도/방향/기울기 — 보던 화면을 링크로 나눌 수 있다
+            // 지도 스타일 · 타일 목록(tilejson)은 받을 때마다 새것인지 묻는다(2026-12-29 — PC 한 대에서 지도가 하얗게만 나왔다. 시크릿 창은 정상:
+            // 브라우저에 오래 남은 스타일이 이미 없어진 타일 판을 가리키면 지도가 아예 안 그려진다). 바뀌지 않았으면 서버가 304 로 짧게 답한다
+            transformRequest: (url, type) => (type === 'Style' || type === 'Source' ? { url, cache: 'no-cache' } : undefined),
         });
         // 오른쪽 아래는 나중에 단 것이 위로 쌓인다: 축척 막대 → 확대/축소 → 내 위치 → 북쪽 보기
         if (EMBED) map.touchZoomRotate.disableRotation();
