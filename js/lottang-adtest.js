@@ -7,17 +7,24 @@
  */
 (function () {
     'use strict';
-    // 12/26 사장님 — 우리 사이트 풀네임 로고로 시험. [이름, 한 줄, 대표색, 글자색, 줄임, 글자 로고 조각[[글자, 색]]]
+    // 12/26 사장님 — 우리 사이트 풀네임 로고로 시험. [이름, 한 줄, 대표색, 글자색, 줄임, 글자 로고 조각[[글자, 색]], 주소]
     const BR = [
-        ['TrueVolumes.com', '코인 거래량 분석', '#1f4bff', '#ffffff', 'TV', [['True', '#111827'], ['Volumes', '#1f4bff'], ['.com', '#6b7280']]],
-        ['lottodraw.kr', '로또 번호 · 판매점 지도', '#003087', '#ffffff', 'LD', [['lottodraw', '#003087'], ['.kr', '#6b7280']]],
-        ['detailcrop.com', '상세컷 자르기', '#0f766e', '#ffffff', 'DC', [['detail', '#111827'], ['crop', '#0f766e'], ['.com', '#6b7280']]],
-        ['recompmate.com', '체성분 · 운동 기록', '#111111', '#ffffff', 'RM', [['RECOMP', '#111111'], ['mate', '#111111'], ['.com', '#6b7280']]],
-        ['bigart.gallery', '대형 작품 액자', '#e8431e', '#ffffff', 'BA', [['BIG', '#191c1d'], ['ART', '#e8431e'], ['.gallery', '#6b7280']]],
+        ['TrueVolumes.com', '코인 거래량 분석', '#1f4bff', '#ffffff', 'TV', [['True', '#111827'], ['Volumes', '#1f4bff'], ['.com', '#6b7280']], 'https://truevolumes.com/'],
+        ['lottodraw.kr', '로또 번호 · 판매점 지도', '#003087', '#ffffff', 'LD', [['lottodraw', '#003087'], ['.kr', '#6b7280']], 'https://lottodraw.kr/'],
+        ['detailcrop.com', '상세컷 자르기', '#0f766e', '#ffffff', 'DC', [['detail', '#111827'], ['crop', '#0f766e'], ['.com', '#6b7280']], 'https://detailcrop.com/'],
+        ['recompmate.com', '체성분 · 운동 기록', '#111111', '#ffffff', 'RM', [['RECOMP', '#111111'], ['mate', '#111111'], ['.com', '#6b7280']], 'https://recompmate.com/'],
+        ['bigart.gallery', '대형 작품 액자', '#e8431e', '#ffffff', 'BA', [['BIG', '#191c1d'], ['ART', '#e8431e'], ['.gallery', '#6b7280']], 'https://bigart.gallery/'],
     ];
     const S3 = Math.sqrt(3), LAT0 = 36, LNG0 = 127.5, KY = 110.95, KX = 111.32 * Math.cos(LAT0 * Math.PI / 180);
     const hash = k => { let h = 2166136261; for (let i = 0; i < k.length; i++) h = Math.imul(h ^ k.charCodeAt(i), 16777619); h ^= h >>> 13; return (Math.imul(h, 1274126177) ^ (h >>> 16)) >>> 0; };
-    const adOf = k => { const h = hash(k); return h % 9 === 0 ? null : BR[h % BR.length]; };
+    // '광고 넣기'(12/29)로 이 기기에 걸어 둔 시험 광고 — localStorage lt-adtest-mine { "q,r": 광고 } (서버 · 결제 없음)
+    const MINE_KEY = 'lt-adtest-mine';
+    let mine = {}; try { mine = JSON.parse(localStorage.getItem(MINE_KEY) || '{}') || {}; } catch (e) { mine = {}; }
+    const saveMine = () => { try { localStorage.setItem(MINE_KEY, JSON.stringify(mine)); } catch (e) { /* 저장 못 해도 이번 화면엔 보인다 */ } };
+    const adOf = k => { if (mine[k]) return mine[k].ad; const h = hash(k); return h % 9 === 0 ? null : BR[h % BR.length]; };
+    // 광고로 나가는 주소: 광고 효과를 잴 수 있게 utm 을 붙인다
+    const outUrl = b => { try { const u = new URL(b[6]); u.searchParams.set('utm_source', 'lottodraw'); u.searchParams.set('utm_medium', 'block_ad'); u.searchParams.set('utm_campaign', 'adtest'); return u.href; } catch (e) { return b[6]; } };
+    const go = b => { if (b && b[6]) window.open(outUrl(b), '_blank', 'noopener'); };
     const fall = d => d <= 1 ? 1 - 0.45 * Math.max(0, (d - 0.35) / 0.65) : d <= 2 ? 0.55 - 0.3 * (d - 1) : d <= 3 ? 0.25 - 0.18 * (d - 2) : Math.max(0.03, 0.07 - (d - 3) * 0.02);
     const FONT = "'Pretendard', 'Noto Sans KR', system-ui, sans-serif";
 
@@ -38,7 +45,7 @@
         bar.innerHTML = '<b>광고 시험 · 가짜 광고</b>' + ['4', '6', '10', '11'].map(m => `<button type="button" data-m="${m}">${m}번</button>`).join('');
         box.appendChild(bar);
         const paintBar = () => bar.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.m === mode)));
-        bar.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; mode = b.dataset.m; paintBar(); bubble.hidden = true; map.triggerRepaint(); });
+        bar.addEventListener('click', e => { const b = e.target.closest('button[data-m]'); if (!b) return; mode = b.dataset.m; paintBar(); bubble.hidden = true; map.triggerRepaint(); });
         paintBar();
         // 6번 말풍선(DOM — 글자가 또렷하고, 자리를 옮길 때 CSS 로 부드럽게)
         const bubble = document.createElement('div');
@@ -64,9 +71,9 @@
             const word = el('strong', 'sm-adtest-word');
             b[5].forEach(([t, c]) => { const sp = el('span', '', t); sp.style.color = c; word.append(sp); });
             mid.append(top, word, el('span', 'sm-adtest-own', b[1] + ' · 주인 ' + (ow && ow[0] ? ow[0] : '없음')));
-            const go = el('a', 'sm-adtest-go', '사이트 보기');
-            go.href = '#'; go.addEventListener('click', e => e.preventDefault());
-            card.append(mid, go);
+            const a = el('a', 'sm-adtest-go', '사이트 보기');
+            a.href = outUrl(b); a.target = '_blank'; a.rel = 'noopener';
+            card.append(mid, a);
         }
         function placeCard() {
             // 채팅 줄과 같은 너비로 그 바로 위에(12/26 사장님 — 겹쳤다). 로땅 판이 더 높으면 판 위에
@@ -90,7 +97,7 @@
         const ringCache = new Map(), ctrCache = new Map();
         const ring = k => { let r = ringCache.get(k); if (!r) { r = HX.ringOf(k).slice(0, 6); ringCache.set(k, r); } return r; };
         const ctr = k => { let c = ctrCache.get(k); if (!c) { c = HX.centerOf(k); ctrCache.set(k, c); } return c; };
-        const alpha = new Map(); let lastCenter = null, lastT = 0;
+        const alpha = new Map(); let lastCenter = null, lastT = 0, hits = [];
 
         function frac(lng, lat) {
             const x = (lng - LNG0) * KX, y = (lat - LAT0) * KY;
@@ -118,6 +125,7 @@
             const [w, h] = size();
             g.clearRect(0, 0, w, h);
             const cells = o.cells();
+            hits = [];
             const z = map.getZoom();
             if (!cells || z < 11.5) { bubble.hidden = true; card.hidden = true; return; }
             // 판정 자리 = 보이는 지도의 정가운데(위 도구줄 아래 ~ 아래 카드 · 채팅 줄 · 로땅 판 위). 지도 중심(padding 이 들어감)과 다를 수 있다
@@ -156,6 +164,7 @@
                     const p = ll ? map.project([ll[1], ll[0]]) : p0;
                     const s = Math.max(18, Math.min(40, rad * 0.42)) * (isC ? 1.3 : 1);
                     g.globalAlpha = op; pin(p.x, p.y, s, b); g.globalAlpha = 1;
+                    hits.push([p.x - s / 2, p.y - s * 1.25, s, s * 1.25, b]);
                 } else if (mode === '6') {
                     const tr = pts[0], dx = p0.x + (tr.x - p0.x) * 0.55, dy = p0.y + (tr.y - p0.y) * 0.55;
                     if (!isC) { g.globalAlpha = Math.max(0.3, op); g.beginPath(); g.arc(dx, dy, Math.max(3, Math.min(6, rad * 0.06)), 0, 6.2832); g.fillStyle = b[2]; g.fill(); g.lineWidth = 1; g.strokeStyle = '#121829'; g.stroke(); g.globalAlpha = 1; }
@@ -181,6 +190,7 @@
                         x = p0.x - tw / 2;
                         b[5].forEach(([t, c], i) => { g.fillStyle = c; g.fillText(t, x, y); x += ws[i]; });
                         g.globalAlpha = 1;
+                        hits.push([p0.x - tw / 2 - 4, y - fs * 0.7, tw + 8, fs * 1.4, b]);
                     }
                 } else {
                     // 10번(12/26 사장님 — "반쪽으로 하지 말고 작은 육각형을 우측 코너에"): 블록 오른쪽 위 꼭짓점 쪽에 작은 육각형 로고.
@@ -198,6 +208,7 @@
                     g.fillStyle = b[3]; g.textAlign = 'center'; g.textBaseline = 'middle';
                     g.font = `900 ${Math.max(9, hr * (b[4].length > 1 ? 0.62 : 0.85))}px ${FONT}`; g.fillText(b[4], hx, hy + 0.5);
                     g.globalAlpha = 1;
+                    hits.push([hx - hr, hy - hr, hr * 2, hr * 2, b]);
                 }
             }
             moveNames(false);   // 12/26: 10번도 이름은 블록 가운데 그대로
@@ -218,7 +229,65 @@
             void pc;
         }
         map.on('render', draw);
+        // 지도 위 로고를 누르면 그 사이트로(12/29 사장님). 겹치면 나중에 그린 것(가운데에 가까운 것)
+        map.on('click', e => { for (let i = hits.length - 1; i >= 0; i--) { const [x, y, w2, h2, b] = hits[i]; if (e.point.x >= x && e.point.x <= x + w2 && e.point.y >= y && e.point.y <= y + h2) { go(b); return; } } });
+        bubble.style.pointerEvents = 'auto'; bubble.style.cursor = 'pointer';
+        bubble.addEventListener('click', () => { const k = lastCenter; if (k) go(adOf(k)); });
+        initForm();
         map.triggerRepaint();
+
+        // 광고 넣기(12/29 사장님 — 시험): 지금 가운데 블록에 내 광고를 이 기기에만 걸어 본다. 결제 · 심사 · 서버 없음
+        function initForm() {
+            const add = el('button', 'sm-adtest-add', '+ 광고 넣기'); add.type = 'button';
+            bar.appendChild(add);
+            const dlg = el('div', 'sm-adtest-form'); dlg.hidden = true; dlg.setAttribute('role', 'dialog'); dlg.setAttribute('aria-label', '블록 광고 넣기');
+            box.appendChild(dlg);
+            const today = new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10), plus = n => new Date(Date.now() + (9 * 3600 + n * 86400) * 1000).toISOString().slice(0, 10);
+            dlg.innerHTML = `<div class="sm-adtest-form-head"><b>블록 광고 넣기</b><button type="button" class="sm-adtest-x" aria-label="닫기">×</button></div>
+<p class="sm-adtest-blk"></p>
+<label>사이트 주소<input type="url" name="url" placeholder="https://" autocomplete="off" required></label>
+<label>로고 글자<input type="text" name="name" maxlength="24" placeholder="예: mysite.com" required></label>
+<div class="sm-adtest-row"><label>강조 색<input type="color" name="color" value="#1f4bff"></label><label>한 줄 소개<input type="text" name="line" maxlength="30"></label></div>
+<div class="sm-adtest-row"><label>시작<input type="date" name="from" value="${today}"></label><label>끝<input type="date" name="to" value="${plus(6)}"></label></div>
+<label>하루 입찰가(원)<input type="number" name="bid" min="1000" step="100" value="1000" inputmode="numeric"></label>
+<p class="sm-adtest-sum"></p>
+<p class="sm-adtest-err" role="alert"></p>
+<div class="sm-adtest-row"><button type="button" class="sm-adtest-save">시험으로 걸기</button><button type="button" class="sm-adtest-del">내 시험 광고 지우기</button></div>
+<p class="sm-adtest-note">시험이라 결제 · 심사 없이 이 기기 지도에만 걸립니다.</p>`;
+            const f = n => dlg.querySelector(`[name="${n}"]`), errEl = dlg.querySelector('.sm-adtest-err');
+            let key = null;
+            const days = () => { const a = Date.parse(f('from').value), b = Date.parse(f('to').value); return a && b && b >= a ? Math.round((b - a) / 86400000) + 1 : 0; };
+            const sum = () => { const n = days(), bid = Math.max(0, Math.round(+f('bid').value || 0)); dlg.querySelector('.sm-adtest-sum').textContent = n ? `${n}일 × ${bid.toLocaleString('ko-KR')}원 = 최대 ${(n * bid).toLocaleString('ko-KR')}원 (낙찰된 날만 · 부가세 별도)` : '끝 날짜가 시작보다 빠릅니다.'; };
+            dlg.addEventListener('input', sum);
+            function open() {
+                key = lastCenter;
+                if (!key) return;
+                const bl = o.block ? o.block(key) : ['', ''], m = mine[key];
+                dlg.querySelector('.sm-adtest-blk').textContent = '블록 ' + ([bl[0], bl[1]].filter(Boolean).join(' · ') || key) + ' (지금 화면 가운데)';
+                if (m) { f('url').value = m.ad[6]; f('name').value = m.ad[0]; f('color').value = m.ad[2]; f('line').value = m.ad[1]; f('bid').value = m.bid; f('from').value = m.from; f('to').value = m.to; }
+                dlg.querySelector('.sm-adtest-del').hidden = !m;
+                errEl.textContent = ''; sum(); dlg.hidden = false; f('url').focus();
+            }
+            const close = () => { dlg.hidden = true; add.focus(); };
+            add.addEventListener('click', () => (dlg.hidden ? open() : close()));
+            dlg.querySelector('.sm-adtest-x').addEventListener('click', close);
+            dlg.addEventListener('keydown', e => { if (e.key === 'Escape') close(); });
+            dlg.querySelector('.sm-adtest-save').addEventListener('click', () => {
+                let u; try { u = new URL(f('url').value.trim()); } catch (e) { u = null; }
+                if (!u || !/^https?:$/.test(u.protocol) || !/\./.test(u.hostname)) { errEl.textContent = '사이트 주소를 https:// 로 시작하게 적어 주세요.'; f('url').focus(); return; }
+                const name = f('name').value.trim();
+                if (!name) { errEl.textContent = '로고 글자를 적어 주세요.'; f('name').focus(); return; }
+                const bid = Math.round(+f('bid').value || 0);
+                if (bid < 1000) { errEl.textContent = '하루 입찰가는 1,000원부터입니다.'; f('bid').focus(); return; }
+                if (!days()) { errEl.textContent = '끝 날짜가 시작보다 빠릅니다.'; return; }
+                const col = f('color').value, dot = name.lastIndexOf('.');
+                const segs = dot > 0 ? [[name.slice(0, dot), col], [name.slice(dot), '#6b7280']] : [[name, col]];
+                const ad = [name, f('line').value.trim() || u.hostname, col, '#ffffff', name.replace(/^www\./, '').slice(0, 2).toUpperCase(), segs, u.href];
+                mine[key] = { ad, bid, from: f('from').value, to: f('to').value, at: Date.now() };
+                saveMine(); cardKey = null; close(); map.triggerRepaint();
+            });
+            dlg.querySelector('.sm-adtest-del').addEventListener('click', () => { if (key) delete mine[key]; saveMine(); cardKey = null; close(); map.triggerRepaint(); });
+        }
     }
     window.LottangAdTest = { start };
 })();
