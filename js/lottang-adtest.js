@@ -2,7 +2,7 @@
  * 주소에 ?adtest=4 · 6 · 10 을 붙였을 때만 js/store-map.js 가 불러온다. 광고는 모두 가짜(상호를 바꾼 예시)이고 서버에 아무것도 보내지 않는다.
  *   4  가게 핀: 블록 안 실제 판매점 자리에 핀 모양 로고
  *   6  가운데만 말풍선: 다른 블록은 작은 점, 화면 가운데 블록 위에만 말풍선 광고가 떠서 따라다님
- *   10 가운데만 펼침: 화면 가운데 블록만 광고로 채워지고 점령자 이름은 위 리본으로
+ *   10 코너 작은 육각형 · 11 블록 가운데 글자 로고 · 12 11번 + 3D 에서는 블록 위에 세운 간판(전투 ⚔️ 처럼)
  * 공통: 화면 가운데 블록 100%, 둘레 6칸 55%, 그 바깥 12칸 25%, 더 바깥 7% → 3%. 칸 단위 소수 거리로 재서 움직이는 동안 이어지게 변한다.
  */
 (function () {
@@ -31,7 +31,7 @@
     function start(o) {
         const { map, HX } = o;
         let mode = String(new URLSearchParams(location.search).get('adtest') || '4');
-        if (!/^(4|6|10|11)$/.test(mode)) mode = '11';
+        if (!/^(4|6|10|11|12)$/.test(mode)) mode = '11';
         const box = map.getContainer();
         const cv = document.createElement('canvas');
         cv.className = 'sm-adtest';
@@ -42,7 +42,7 @@
         // 시험 표시 · 시안 바꾸기
         const bar = document.createElement('div');
         bar.className = 'sm-adtest-bar';
-        bar.innerHTML = '<b>광고 시험 · 가짜 광고</b>' + ['4', '6', '10', '11'].map(m => `<button type="button" data-m="${m}">${m}번</button>`).join('');
+        bar.innerHTML = '<b>광고 시험</b>' + ['4', '6', '10', '11', '12'].map(m => `<button type="button" data-m="${m}">${m}번</button>`).join('');
         box.appendChild(bar);
         const paintBar = () => bar.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.m === mode)));
         bar.addEventListener('click', e => { const b = e.target.closest('button[data-m]'); if (!b) return; mode = b.dataset.m; paintBar(); bubble.hidden = true; map.triggerRepaint(); });
@@ -149,7 +149,8 @@
             const now = performance.now(), dt = Math.min(64, now - (lastT || now)); lastT = now;
             if (center !== lastCenter) lastCenter = center;
             let moving = false;
-            list.sort((a, b) => b[1] - a[1]);   // 먼 칸부터 그려 가운데가 위로
+            if (mode === '12' && map.getPitch() > 20) list.sort((a, b) => map.project(ctr(a[0])).y - map.project(ctr(b[0])).y);   // 세운 간판: 화면 뒤(위)부터 그려 앞 간판이 가린다
+            else list.sort((a, b) => b[1] - a[1]);   // 먼 칸부터 그려 가운데가 위로
             let bub = null;
             for (const [k, d, stores] of list) {
                 const b = adOf(k);
@@ -169,7 +170,7 @@
                     const tr = pts[0], dx = p0.x + (tr.x - p0.x) * 0.55, dy = p0.y + (tr.y - p0.y) * 0.55;
                     if (!isC) { g.globalAlpha = Math.max(0.3, op); g.beginPath(); g.arc(dx, dy, Math.max(3, Math.min(6, rad * 0.06)), 0, 6.2832); g.fillStyle = b[2]; g.fill(); g.lineWidth = 1; g.strokeStyle = '#121829'; g.stroke(); g.globalAlpha = 1; }
                     else { const top = pts.reduce((m, p) => (p.y < m.y ? p : m), pts[0]); bub = { x: p0.x, y: top.y, b }; }
-                } else if (mode === '11') {
+                } else if (mode === '11' || mode === '12') {
                     // 11번(12/26 사장님 — "중앙에 광고, 풀네임 로고, 로고 뒤 색 · 배경 효과는 빼"): 블록 가운데 위쪽에 글자 로고만.
                     // 가운데 블록은 크게 · 진하게, 나머지는 작게 · 거리만큼 투명. 점령자 이름(지도 글자)은 블록 가운데 그대로 그 아래
                     const tgt = isC ? 1 : 0, cur = alpha.get(k) || 0, nx = cur + (tgt - cur) * Math.min(1, dt / 90);
@@ -184,7 +185,14 @@
                     if (fs >= 8) {
                         g.globalAlpha = a1; g.font = `800 ${fs}px ${FONT}`; g.textBaseline = 'middle'; g.textAlign = 'left';
                         const ws = b[5].map(([t]) => g.measureText(t).width), tw = ws.reduce((x, y) => x + y, 0);
-                        let x = p0.x - tw / 2; const y = p0.y - rad * 0.34;
+                        // 12번(12/29 사장님 — "전투 표시처럼 3D 로"): 지도를 기울이면(20° 넘게) 블록 위에 세운 간판 — 땅 그림자 · 기둥 · 그 위에 글자 로고(늘 화면을 본다). 2D 는 11번과 같다
+                        const stand = mode === '12' && map.getPitch() > 20;
+                        const y = stand ? p0.y - Math.max(fs * 2, rad * 0.6) : p0.y - rad * 0.34;
+                        if (stand) {
+                            g.save(); g.globalAlpha = a1 * 0.35; g.beginPath(); g.ellipse(p0.x, p0.y, Math.max(5, fs * 0.8), Math.max(2, fs * 0.22), 0, 0, 6.2832); g.fillStyle = '#121829'; g.fill(); g.restore();
+                            g.globalAlpha = a1; g.beginPath(); g.moveTo(p0.x, p0.y); g.lineTo(p0.x, y + fs * 0.62); g.lineWidth = Math.max(1.5, fs * 0.12); g.strokeStyle = '#8a93a6'; g.lineCap = 'round'; g.stroke();
+                        }
+                        let x = p0.x - tw / 2;
                         g.lineJoin = 'round'; g.lineWidth = 3; g.strokeStyle = 'rgba(255,255,255,.92)';
                         b[5].forEach(([t], i) => { g.strokeText(t, x, y); x += ws[i]; });
                         x = p0.x - tw / 2;
