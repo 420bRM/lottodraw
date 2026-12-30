@@ -34,8 +34,10 @@
 
     function start(o) {
         const { map, HX } = o;
+        // 시험 환경(점령 자료 없음)에서 세운 아이디를 보려면 주소에 &fakeowner=1 — 블록 셋에 하나꼴로 가짜 주인
+        if (/[?&]fakeowner=1/.test(location.search)) { const real = o.owner, NK = ['토스트구워와', '킹오브강남', '로갤러', 'Lv999로또헌터']; o.owner = k => real(k) || (hash(k) % 3 === 0 ? [NK[hash(k) % 4]] : null); }
         let mode = String(new URLSearchParams(location.search).get('adtest') || '4');
-        if (!/^(4|6|10|11|12|13|14)$/.test(mode)) mode = '11';
+        if (!/^(4|6|10|11|12|13|14|15)$/.test(mode)) mode = '11';
         const box = map.getContainer();
         const cv = document.createElement('canvas');
         cv.className = 'sm-adtest';
@@ -46,7 +48,7 @@
         // 시험 표시 · 시안 바꾸기
         const bar = document.createElement('div');
         bar.className = 'sm-adtest-bar';
-        bar.innerHTML = '<b>광고 시험</b>' + ['4', '6', '10', '11', '12', '13', '14'].map(m => `<button type="button" data-m="${m}">${m}번</button>`).join('');
+        bar.innerHTML = '<b>광고 시험</b>' + ['4', '6', '10', '11', '12', '13', '14', '15'].map(m => `<button type="button" data-m="${m}">${m}번</button>`).join('');
         box.appendChild(bar);
         const paintBar = () => bar.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.m === mode)));
         bar.addEventListener('click', e => { const b = e.target.closest('button[data-m]'); if (!b) return; mode = b.dataset.m; paintBar(); bubble.hidden = true; map.triggerRepaint(); });
@@ -98,11 +100,18 @@
             nameMoved = on;
             map.setPaintProperty('terr-name', 'text-translate', on ? ['interpolate', ['exponential', 2], ['zoom'], 11, ['literal', [-2, 4]], 16, ['literal', [-63, 120]]] : ['literal', [0, 0]]);
         }
+        let namesHidden = null;
+        function hideNames(on) {
+            if (!on && namesHidden !== true) { namesHidden = false; return; }   // 숨긴 적이 없으면 건드리지 않는다(판매점 화면 등에서는 원래 꺼져 있음)
+            if (namesHidden === on || !map.getLayer('terr-name')) return;
+            namesHidden = on;
+            map.setLayoutProperty('terr-name', 'visibility', on ? 'none' : 'visible');
+        }
         let cardKey = null;
         const ringCache = new Map(), ctrCache = new Map();
         const ring = k => { let r = ringCache.get(k); if (!r) { r = HX.ringOf(k).slice(0, 6); ringCache.set(k, r); } return r; };
         const ctr = k => { let c = ctrCache.get(k); if (!c) { c = HX.centerOf(k); ctrCache.set(k, c); } return c; };
-        const alpha = new Map(); let lastCenter = null, lastT = 0, hits = [];
+        const alpha = new Map(); let lastCenter = null, lastT = 0, hits = [], dpr0 = 1;
 
         function frac(lng, lat) {
             const x = (lng - LNG0) * KX, y = (lat - LAT0) * KY;
@@ -116,6 +125,7 @@
             const dpr = Math.min(2, window.devicePixelRatio || 1), w = box.clientWidth, h = box.clientHeight;
             if (cv.width !== Math.round(w * dpr) || cv.height !== Math.round(h * dpr)) { cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); }
             g.setTransform(dpr, 0, 0, dpr, 0, 0);
+            dpr0 = dpr;
             return [w, h];
         }
         function rr(x, y, w, h, r) { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); }
@@ -175,6 +185,42 @@
                     const tr = pts[0], dx = p0.x + (tr.x - p0.x) * 0.55, dy = p0.y + (tr.y - p0.y) * 0.55;
                     if (!isC) { g.globalAlpha = Math.max(0.3, op); g.beginPath(); g.arc(dx, dy, Math.max(3, Math.min(6, rad * 0.06)), 0, 6.2832); g.fillStyle = b[2]; g.fill(); g.lineWidth = 1; g.strokeStyle = '#121829'; g.stroke(); g.globalAlpha = 1; }
                     else { const top = pts.reduce((m, p) => (p.y < m.y ? p : m), pts[0]); bub = { x: p0.x, y: top.y, b }; }
+                } else if (mode === '15') {
+                    // 15번(12/30 사장님 — "아이디가 3D 로 뜨고 광고는 평면으로, 육각형 놓이는 것처럼 원근을 고려"):
+                    // 광고는 블록 땅에 그린 글씨처럼 눕힌다 — 블록 중심 둘레 지도 좌표 세 점(동 · 남 100m)을 화면에 투영해 그 축으로 그린다(블록 하나 안에서는 원근을 평면 기울기로 근사).
+                    // 블록 가운데에서 남쪽으로 조금(세운 아이디 기둥과 안 겹치게). 글자 폭은 블록 폭(1,039m)의 78%
+                    const tgt = isC ? 1 : 0, cur = alpha.get(k) || 0, nx = cur + (tgt - cur) * Math.min(1, dt / 90);
+                    if (Math.abs(nx - tgt) > 0.01) moving = true;
+                    if (nx > 0.01) alpha.set(k, nx); else alpha.delete(k);
+                    if (rad < 18) continue;
+                    const c = ctr(k), mLng = 100 / (111320 * Math.cos(c[1] * Math.PI / 180)), mLat = 100 / 110950;
+                    const pe = map.project([c[0] + mLng, c[1]]), ps = map.project([c[0], c[1] - mLat]);
+                    const ax = [(pe.x - p0.x) / 100, (pe.y - p0.y) / 100], ay = [(ps.x - p0.x) / 100, (ps.y - p0.y) / 100];
+                    const oy = 230;   // 블록 중심에서 남쪽 230m
+                    const a1 = Math.max(0.2, op) + (1 - Math.max(0.2, op)) * nx;
+                    const im = b[7] ? imgOf(b[7], () => map.triggerRepaint()) : null;
+                    g.save();
+                    g.setTransform(dpr0 * ax[0], dpr0 * ax[1], dpr0 * ay[0], dpr0 * ay[1], dpr0 * (p0.x + ay[0] * oy), dpr0 * (p0.y + ay[1] * oy));
+                    g.globalAlpha = a1;
+                    let tw, th;
+                    if (im) { const sc = Math.min(810 / im.naturalWidth, 260 / im.naturalHeight); tw = im.naturalWidth * sc; th = im.naturalHeight * sc; g.drawImage(im, -tw / 2, -th / 2, tw, th); }
+                    else {
+                        g.font = `800 100px ${FONT}`;
+                        const w100 = b[5].reduce((x, [t]) => x + g.measureText(t).width, 0);
+                        const fs = Math.min(180, 100 * 810 / Math.max(1, w100)) * (0.9 + 0.1 * nx);
+                        g.font = `800 ${fs}px ${FONT}`; g.textBaseline = 'middle'; g.textAlign = 'left';
+                        const ws = b[5].map(([t]) => g.measureText(t).width); tw = ws.reduce((x, y) => x + y, 0); th = fs * 1.3;
+                        let x = -tw / 2;
+                        g.lineJoin = 'round'; g.lineWidth = fs * 0.16; g.strokeStyle = 'rgba(255,255,255,.9)';
+                        b[5].forEach(([t], i) => { g.strokeText(t, x, 0); x += ws[i]; });
+                        x = -tw / 2;
+                        b[5].forEach(([t, col], i) => { g.fillStyle = col; g.fillText(t, x, 0); x += ws[i]; });
+                    }
+                    g.restore();
+                    // 누르는 자리: 눕힌 글자 네 모서리의 화면 위치를 감싸는 네모
+                    const cs = [[-tw / 2, -th / 2], [tw / 2, -th / 2], [tw / 2, th / 2], [-tw / 2, th / 2]].map(([u, v]) => [p0.x + ay[0] * oy + ax[0] * u + ay[0] * v, p0.y + ay[1] * oy + ax[1] * u + ay[1] * v]);
+                    const xs = cs.map(q => q[0]), ys = cs.map(q => q[1]);
+                    hits.push([Math.min(...xs), Math.min(...ys), Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys), b]);
                 } else if (/^1[1-4]$/.test(mode)) {
                     // 11번(12/26 사장님 — "중앙에 광고, 풀네임 로고, 로고 뒤 색 · 배경 효과는 빼"): 블록 가운데 위쪽에 글자 로고만.
                     // 가운데 블록은 크게 · 진하게, 나머지는 작게 · 거리만큼 투명. 점령자 이름(지도 글자)은 블록 가운데 그대로 그 아래
@@ -236,6 +282,27 @@
                 }
             }
             moveNames(false);   // 12/26: 10번도 이름은 블록 가운데 그대로
+            // 15번: 지도를 20° 넘게 기울이면 점령자 아이디를 블록 가운데 기둥 위에 세운다(지도 글자 층 terr-name 은 그동안 숨김). 2D 는 지도 글자 그대로
+            const standNames = mode === '15' && map.getPitch() > 20;
+            hideNames(standNames);
+            if (standNames) {
+                const own = list.filter(([k]) => o.owner(k) && o.owner(k)[0]).map(([k, d]) => [k, d, map.project(ctr(k))]).sort((a, b) => a[2].y - b[2].y);
+                g.textAlign = 'center'; g.textBaseline = 'middle';
+                for (const [k, d, p0] of own) {
+                    const pts = ring(k).map(p => map.project(p)), rad = Math.max(...pts.map(p => Math.hypot(p.x - p0.x, p.y - p0.y)));
+                    if (rad < 18) continue;
+                    const isC = k === center, name = o.owner(k)[0], fs = isC ? 13 : 12;
+                    const hgt = Math.max(22, Math.min(64, rad * 0.55)) * (isC ? 1.15 : 1);
+                    g.globalAlpha = isC ? 1 : Math.max(0.55, fall(d));
+                    g.beginPath(); g.ellipse(p0.x, p0.y, 6, 2.5, 0, 0, 6.2832); g.fillStyle = 'rgba(18,24,41,.35)'; g.fill();
+                    g.beginPath(); g.moveTo(p0.x, p0.y); g.lineTo(p0.x, p0.y - hgt); g.lineWidth = 2; g.strokeStyle = '#8a93a6'; g.stroke();
+                    g.font = `700 ${fs}px ${FONT}`;
+                    const w2 = g.measureText(name).width + 16, y2 = p0.y - hgt - 10;
+                    rr(p0.x - w2 / 2, y2 - 10, w2, 20, 10); g.fillStyle = isC ? '#1b1f3a' : 'rgba(27,31,58,.88)'; g.fill();
+                    g.fillStyle = '#ffffff'; g.fillText(name, p0.x, y2 + 0.5);
+                }
+                g.globalAlpha = 1;
+            }
             if (mode === '6' && bub) {
                 const b = bub.b, key = b[0];
                 if (bubble.dataset.k !== key) {
