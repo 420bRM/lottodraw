@@ -25,13 +25,17 @@
     // 광고로 나가는 주소: 광고 효과를 잴 수 있게 utm 을 붙인다
     const outUrl = b => { try { const u = new URL(b[6]); u.searchParams.set('utm_source', 'lottodraw'); u.searchParams.set('utm_medium', 'block_ad'); u.searchParams.set('utm_campaign', 'adtest'); return u.href; } catch (e) { return b[6]; } };
     const go = b => { if (b && b[6]) window.open(outUrl(b), '_blank', 'noopener'); };
+    // 광고 넣기에서 올린 로고 그림(12/29 사장님): b[7] = data URL. 처음 그릴 때 읽고, 다 읽으면 지도를 다시 그린다
+    const imgs = new Map();
+    const imgOf = (src, onload) => { let im = imgs.get(src); if (!im) { im = new Image(); im.onload = onload; im.src = src; imgs.set(src, im); } return im.complete && im.naturalWidth ? im : null; };
+    const STILL = !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
     const fall = d => d <= 1 ? 1 - 0.45 * Math.max(0, (d - 0.35) / 0.65) : d <= 2 ? 0.55 - 0.3 * (d - 1) : d <= 3 ? 0.25 - 0.18 * (d - 2) : Math.max(0.03, 0.07 - (d - 3) * 0.02);
     const FONT = "'Pretendard', 'Noto Sans KR', system-ui, sans-serif";
 
     function start(o) {
         const { map, HX } = o;
         let mode = String(new URLSearchParams(location.search).get('adtest') || '4');
-        if (!/^(4|6|10|11|12)$/.test(mode)) mode = '11';
+        if (!/^(4|6|10|11|12|13|14)$/.test(mode)) mode = '11';
         const box = map.getContainer();
         const cv = document.createElement('canvas');
         cv.className = 'sm-adtest';
@@ -42,7 +46,7 @@
         // 시험 표시 · 시안 바꾸기
         const bar = document.createElement('div');
         bar.className = 'sm-adtest-bar';
-        bar.innerHTML = '<b>광고 시험</b>' + ['4', '6', '10', '11', '12'].map(m => `<button type="button" data-m="${m}">${m}번</button>`).join('');
+        bar.innerHTML = '<b>광고 시험</b>' + ['4', '6', '10', '11', '12', '13', '14'].map(m => `<button type="button" data-m="${m}">${m}번</button>`).join('');
         box.appendChild(bar);
         const paintBar = () => bar.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.m === mode)));
         bar.addEventListener('click', e => { const b = e.target.closest('button[data-m]'); if (!b) return; mode = b.dataset.m; paintBar(); bubble.hidden = true; map.triggerRepaint(); });
@@ -69,7 +73,8 @@
             const bl = o.block ? o.block(k) : ['', ''];
             top.append(el('span', '', [bl[0] || '블록', bl[1]].filter(Boolean).join(' · ')));
             const word = el('strong', 'sm-adtest-word');
-            b[5].forEach(([t, c]) => { const sp = el('span', '', t); sp.style.color = c; word.append(sp); });
+            if (b[7]) { const im = el('img', 'sm-adtest-img'); im.src = b[7]; im.alt = b[0]; word.append(im); }
+            else b[5].forEach(([t, c]) => { const sp = el('span', '', t); sp.style.color = c; word.append(sp); });
             mid.append(top, word, el('span', 'sm-adtest-own', b[1] + ' · 주인 ' + (ow && ow[0] ? ow[0] : '없음')));
             const a = el('a', 'sm-adtest-go', '사이트 보기');
             a.href = outUrl(b); a.target = '_blank'; a.rel = 'noopener';
@@ -149,7 +154,7 @@
             const now = performance.now(), dt = Math.min(64, now - (lastT || now)); lastT = now;
             if (center !== lastCenter) lastCenter = center;
             let moving = false;
-            if (mode === '12' && map.getPitch() > 20) list.sort((a, b) => map.project(ctr(a[0])).y - map.project(ctr(b[0])).y);   // 세운 간판: 화면 뒤(위)부터 그려 앞 간판이 가린다
+            if (/^1[234]$/.test(mode) && map.getPitch() > 20) list.sort((a, b) => map.project(ctr(a[0])).y - map.project(ctr(b[0])).y);   // 세운 간판: 화면 뒤(위)부터 그려 앞 간판이 가린다
             else list.sort((a, b) => b[1] - a[1]);   // 먼 칸부터 그려 가운데가 위로
             let bub = null;
             for (const [k, d, stores] of list) {
@@ -170,35 +175,46 @@
                     const tr = pts[0], dx = p0.x + (tr.x - p0.x) * 0.55, dy = p0.y + (tr.y - p0.y) * 0.55;
                     if (!isC) { g.globalAlpha = Math.max(0.3, op); g.beginPath(); g.arc(dx, dy, Math.max(3, Math.min(6, rad * 0.06)), 0, 6.2832); g.fillStyle = b[2]; g.fill(); g.lineWidth = 1; g.strokeStyle = '#121829'; g.stroke(); g.globalAlpha = 1; }
                     else { const top = pts.reduce((m, p) => (p.y < m.y ? p : m), pts[0]); bub = { x: p0.x, y: top.y, b }; }
-                } else if (mode === '11' || mode === '12') {
+                } else if (/^1[1-4]$/.test(mode)) {
                     // 11번(12/26 사장님 — "중앙에 광고, 풀네임 로고, 로고 뒤 색 · 배경 효과는 빼"): 블록 가운데 위쪽에 글자 로고만.
                     // 가운데 블록은 크게 · 진하게, 나머지는 작게 · 거리만큼 투명. 점령자 이름(지도 글자)은 블록 가운데 그대로 그 아래
+                    // 12 · 13 · 14번(12/29 사장님 — "전투 표시처럼 3D 로", "간판 다듬기"): 지도를 20° 넘게 기울였을 때만 선다. 2D 는 11번과 같다
+                    //   12 모든 광고가 기둥 위 간판 · 13 가운데 블록만 일어서고(0.28초에 걸쳐 솟음) 나머지는 누운 글자 · 14 기둥 없이 떠서 천천히 오르내림
                     const tgt = isC ? 1 : 0, cur = alpha.get(k) || 0, nx = cur + (tgt - cur) * Math.min(1, dt / 90);
                     if (Math.abs(nx - tgt) > 0.01) moving = true;
                     if (nx > 0.01) alpha.set(k, nx); else alpha.delete(k);
+                    const maxW = rad * 1.732 * 0.8, grow = 0.82 + 0.18 * nx;
+                    const im = b[7] ? imgOf(b[7], () => map.triggerRepaint()) : null;
                     // 글자 로고는 블록 폭 안에 맞춘다(12/26 사장님 — "블록 넘치지 않도록"): 로고 줄 높이에서 블록 폭의 80%
                     g.font = `800 10px ${FONT}`;
                     const w10 = b[5].reduce((x, [t]) => x + g.measureText(t).width, 0) / 10;
-                    const fitFs = (rad * 1.732 * 0.8) / Math.max(1, w10);
-                    const fs = Math.min(fitFs, isC || nx > 0.5 ? 26 : 18) * (0.82 + 0.18 * nx);
+                    let fs = Math.min(maxW / Math.max(1, w10), isC || nx > 0.5 ? 26 : 18) * grow, tw = 0, th = 0, ws = null;
+                    if (im) { const mh = (isC || nx > 0.5 ? 44 : 30) * grow, sc = Math.min(maxW / im.naturalWidth, mh / im.naturalHeight); tw = im.naturalWidth * sc; th = im.naturalHeight * sc; fs = th / 1.4; }
                     const a1 = Math.max(0.2, op) + (1 - Math.max(0.2, op)) * nx;
                     if (fs >= 8) {
-                        g.globalAlpha = a1; g.font = `800 ${fs}px ${FONT}`; g.textBaseline = 'middle'; g.textAlign = 'left';
-                        const ws = b[5].map(([t]) => g.measureText(t).width), tw = ws.reduce((x, y) => x + y, 0);
-                        // 12번(12/29 사장님 — "전투 표시처럼 3D 로"): 지도를 기울이면(20° 넘게) 블록 위에 세운 간판 — 땅 그림자 · 기둥 · 그 위에 글자 로고(늘 화면을 본다). 2D 는 11번과 같다
-                        const stand = mode === '12' && map.getPitch() > 20;
-                        const y = stand ? p0.y - Math.max(fs * 2, rad * 0.6) : p0.y - rad * 0.34;
-                        if (stand) {
-                            g.save(); g.globalAlpha = a1 * 0.35; g.beginPath(); g.ellipse(p0.x, p0.y, Math.max(5, fs * 0.8), Math.max(2, fs * 0.22), 0, 0, 6.2832); g.fillStyle = '#121829'; g.fill(); g.restore();
-                            g.globalAlpha = a1; g.beginPath(); g.moveTo(p0.x, p0.y); g.lineTo(p0.x, y + fs * 0.62); g.lineWidth = Math.max(1.5, fs * 0.12); g.strokeStyle = '#8a93a6'; g.lineCap = 'round'; g.stroke();
+                        g.font = `800 ${fs}px ${FONT}`; g.textBaseline = 'middle'; g.textAlign = 'left';
+                        if (!im) { ws = b[5].map(([t]) => g.measureText(t).width); tw = ws.reduce((x, y) => x + y, 0); th = fs * 1.4; }
+                        const tilt = map.getPitch() > 20 && mode !== '11';
+                        const up = !tilt ? 0 : mode === '13' ? nx : 1;
+                        const yFlat = p0.y - rad * 0.34, yStand = p0.y - Math.max(th * 1.45, rad * 0.6);
+                        const bob = mode === '14' && tilt && !STILL ? Math.sin(performance.now() / 700 + (hash(k) % 628) / 100) * th * 0.12 : 0;
+                        if (bob) moving = true;
+                        const y = yFlat + (yStand - yFlat) * up + bob;
+                        if (up > 0.05) {
+                            g.save(); g.globalAlpha = a1 * 0.35 * up; g.beginPath(); g.ellipse(p0.x, p0.y, Math.max(5, th * 0.6), Math.max(2, th * 0.16), 0, 0, 6.2832); g.fillStyle = '#121829'; g.fill(); g.restore();
+                            if (mode !== '14') { g.globalAlpha = a1 * up; g.beginPath(); g.moveTo(p0.x, p0.y); g.lineTo(p0.x, y + th * 0.45); g.lineWidth = Math.max(1.5, th * 0.08); g.strokeStyle = '#8a93a6'; g.lineCap = 'round'; g.stroke(); }
                         }
-                        let x = p0.x - tw / 2;
-                        g.lineJoin = 'round'; g.lineWidth = 3; g.strokeStyle = 'rgba(255,255,255,.92)';
-                        b[5].forEach(([t], i) => { g.strokeText(t, x, y); x += ws[i]; });
-                        x = p0.x - tw / 2;
-                        b[5].forEach(([t, c], i) => { g.fillStyle = c; g.fillText(t, x, y); x += ws[i]; });
+                        g.globalAlpha = a1;
+                        if (im) g.drawImage(im, p0.x - tw / 2, y - th / 2, tw, th);
+                        else {
+                            let x = p0.x - tw / 2;
+                            g.lineJoin = 'round'; g.lineWidth = 3; g.strokeStyle = 'rgba(255,255,255,.92)';
+                            b[5].forEach(([t], i) => { g.strokeText(t, x, y); x += ws[i]; });
+                            x = p0.x - tw / 2;
+                            b[5].forEach(([t, c], i) => { g.fillStyle = c; g.fillText(t, x, y); x += ws[i]; });
+                        }
                         g.globalAlpha = 1;
-                        hits.push([p0.x - tw / 2 - 4, y - fs * 0.7, tw + 8, fs * 1.4, b]);
+                        hits.push([p0.x - tw / 2 - 4, y - th / 2, tw + 8, th, b]);
                     }
                 } else {
                     // 10번(12/26 사장님 — "반쪽으로 하지 말고 작은 육각형을 우측 코너에"): 블록 오른쪽 위 꼭짓점 쪽에 작은 육각형 로고.
@@ -255,6 +271,8 @@
 <p class="sm-adtest-blk"></p>
 <label>사이트 주소<input type="url" name="url" placeholder="https://" autocomplete="off" required></label>
 <label>로고 글자<input type="text" name="name" maxlength="24" placeholder="예: mysite.com" required></label>
+<label>로고 그림 (PNG · 배경 없는 그림, 고르지 않으면 글자 로고)<input type="file" name="img" accept="image/png,image/webp,image/jpeg,image/svg+xml"></label>
+<div class="sm-adtest-prev" hidden><img alt="고른 로고"><button type="button" class="sm-adtest-imgdel">그림 빼기</button></div>
 <div class="sm-adtest-row"><label>강조 색<input type="color" name="color" value="#1f4bff"></label><label>한 줄 소개<input type="text" name="line" maxlength="30"></label></div>
 <div class="sm-adtest-row"><label>시작<input type="date" name="from" value="${today}"></label><label>끝<input type="date" name="to" value="${plus(6)}"></label></div>
 <label>하루 입찰가(원)<input type="number" name="bid" min="1000" step="100" value="1000" inputmode="numeric"></label>
@@ -263,7 +281,24 @@
 <div class="sm-adtest-row"><button type="button" class="sm-adtest-save">시험으로 걸기</button><button type="button" class="sm-adtest-del">내 시험 광고 지우기</button></div>
 <p class="sm-adtest-note">시험이라 결제 · 심사 없이 이 기기 지도에만 걸립니다.</p>`;
             const f = n => dlg.querySelector(`[name="${n}"]`), errEl = dlg.querySelector('.sm-adtest-err');
-            let key = null;
+            let key = null, pic = null;
+            const prev = dlg.querySelector('.sm-adtest-prev');
+            const showPic = () => { prev.hidden = !pic; if (pic) prev.querySelector('img').src = pic; };
+            // 고른 그림은 긴 변 400px 로 줄여 PNG 로(이 기기 저장소에 넣으므로 작게). 투명은 그대로
+            f('img').addEventListener('change', () => {
+                const file = f('img').files && f('img').files[0];
+                if (!file) return;
+                if (file.size > 5 * 1024 * 1024) { errEl.textContent = '그림은 5MB 까지입니다.'; return; }
+                const url = URL.createObjectURL(file), im = new Image();
+                im.onload = () => {
+                    const sc = Math.min(1, 400 / Math.max(im.naturalWidth || 400, im.naturalHeight || 400)), w = Math.max(1, Math.round((im.naturalWidth || 400) * sc)), h = Math.max(1, Math.round((im.naturalHeight || 400) * sc));
+                    const c = document.createElement('canvas'); c.width = w; c.height = h; c.getContext('2d').drawImage(im, 0, 0, w, h);
+                    pic = c.toDataURL('image/png'); URL.revokeObjectURL(url); errEl.textContent = ''; showPic();
+                };
+                im.onerror = () => { URL.revokeObjectURL(url); errEl.textContent = '그림을 읽지 못했습니다.'; };
+                im.src = url;
+            });
+            dlg.querySelector('.sm-adtest-imgdel').addEventListener('click', () => { pic = null; f('img').value = ''; showPic(); });
             const days = () => { const a = Date.parse(f('from').value), b = Date.parse(f('to').value); return a && b && b >= a ? Math.round((b - a) / 86400000) + 1 : 0; };
             const sum = () => { const n = days(), bid = Math.max(0, Math.round(+f('bid').value || 0)); dlg.querySelector('.sm-adtest-sum').textContent = n ? `${n}일 × ${bid.toLocaleString('ko-KR')}원 = 최대 ${(n * bid).toLocaleString('ko-KR')}원 (낙찰된 날만 · 부가세 별도)` : '끝 날짜가 시작보다 빠릅니다.'; };
             dlg.addEventListener('input', sum);
@@ -272,6 +307,7 @@
                 if (!key) return;
                 const bl = o.block ? o.block(key) : ['', ''], m = mine[key];
                 dlg.querySelector('.sm-adtest-blk').textContent = '블록 ' + ([bl[0], bl[1]].filter(Boolean).join(' · ') || key) + ' (지금 화면 가운데)';
+                pic = m ? m.ad[7] || null : null; f('img').value = ''; showPic();
                 if (m) { f('url').value = m.ad[6]; f('name').value = m.ad[0]; f('color').value = m.ad[2]; f('line').value = m.ad[1]; f('bid').value = m.bid; f('from').value = m.from; f('to').value = m.to; }
                 dlg.querySelector('.sm-adtest-del').hidden = !m;
                 errEl.textContent = ''; sum(); dlg.hidden = false; f('url').focus();
@@ -290,7 +326,7 @@
                 if (!days()) { errEl.textContent = '끝 날짜가 시작보다 빠릅니다.'; return; }
                 const col = f('color').value, dot = name.lastIndexOf('.');
                 const segs = dot > 0 ? [[name.slice(0, dot), col], [name.slice(dot), '#6b7280']] : [[name, col]];
-                const ad = [name, f('line').value.trim() || u.hostname, col, '#ffffff', name.replace(/^www\./, '').slice(0, 2).toUpperCase(), segs, u.href];
+                const ad = [name, f('line').value.trim() || u.hostname, col, '#ffffff', name.replace(/^www\./, '').slice(0, 2).toUpperCase(), segs, u.href, pic || undefined];
                 mine[key] = { ad, bid, from: f('from').value, to: f('to').value, at: Date.now() };
                 saveMine(); cardKey = null; close(); map.triggerRepaint();
             });
