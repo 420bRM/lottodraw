@@ -90,7 +90,9 @@
             let bottom = br.bottom;
             [chat, terrEl].forEach(e => { if (!vis(e)) return; const r = e.getBoundingClientRect(); if (r.height && r.top > br.top + br.height / 2 && r.top < bottom) bottom = r.top; });
             card.style.bottom = Math.max(8, br.bottom - bottom + 8) + 'px';
-            if (vis(chat)) { const r = chat.getBoundingClientRect(); card.style.left = (r.left - br.left) + 'px'; card.style.right = 'auto'; card.style.width = r.width + 'px'; card.style.maxWidth = 'none'; }
+            const chatR = vis(chat) ? chat.getBoundingClientRect() : null;
+            // 휴대폰은 채팅이 긴 줄이라 그 너비에 맞춘다. PC 는 채팅이 작은 단추라(12/30 — 카드가 단추 폭으로 눌려 글이 잘렸다) 기본 너비로
+            if (chatR && chatR.width >= 240) { const r = chatR; card.style.left = (r.left - br.left) + 'px'; card.style.right = 'auto'; card.style.width = r.width + 'px'; card.style.maxWidth = 'none'; }
             else { card.style.left = ''; card.style.right = ''; card.style.width = ''; card.style.maxWidth = ''; }
         }
         // 10번: 점령자 이름(지도 글자 층 terr-name)을 블록 아래 왼쪽 반으로 비킨다 — 광고는 대각선 위 절반
